@@ -1,0 +1,412 @@
+/* Reusable iPhone UI Preview Workbench & Frame (zero build dependencies) */
+:root {
+  --workbench-bg: #e9ecf1;
+  --workbench-bar: #ffffff;
+  --workbench-border: #d0d5dd;
+  --workbench-ink: #14181f;
+  --workbench-muted: #525b66;
+  --device-bezel: #181a1f;
+  --device-ring: #2d313a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--workbench-bg);
+  color: var(--workbench-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.preview-workbench {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.workbench-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--workbench-bar);
+  border-bottom: 1px solid var(--workbench-border);
+  padding: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workbench-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workbench-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--workbench-ink);
+}
+
+.workbench-disclaimer {
+  font-size: 12px;
+  font-weight: 600;
+  color: #302683;
+  background: rgba(48, 38, 131, 0.08);
+  border: 1px solid rgba(48, 38, 131, 0.22);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.workbench-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wb-select,
+.wb-toggle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--workbench-ink);
+  background: #f5f6f8;
+  border: 1px solid var(--workbench-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.wb-toggle.is-active {
+  background: #302683;
+  border-color: #302683;
+  color: #ffffff;
+}
+
+.design-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: #302683;
+  background: rgba(48, 38, 131, 0.08);
+  border: 1px solid rgba(48, 38, 131, 0.22);
+  border-radius: 999px;
+  padding: 4px 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.design-note[data-design="ios"] {
+  color: #2C67AE;
+  background: rgba(44, 103, 174, 0.10);
+  border-color: rgba(44, 103, 174, 0.26);
+}
+
+.design-note[data-design="grid"] {
+  color: #14181F;
+  background: #f0f1f4;
+  border-color: #14181f;
+  border-radius: 4px;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px 36px;
+}
+
+.ios-device {
+  width: var(--device-w, 393px);
+  height: var(--device-h, 852px);
+  background: var(--device-bezel);
+  border-radius: var(--device-radius, 48px);
+  padding: 12px;
+  border: 2px solid var(--device-ring);
+  display: flex;
+  flex-direction: column;
+  transition: width 0.18s ease, height 0.18s ease, border-radius 0.18s ease;
+}
+
+.ios-device[data-preset="se"] {
+  --device-w: 375px;
+  --device-h: 667px;
+  --device-radius: 32px;
+}
+
+.ios-device[data-preset="iphone15"] {
+  --device-w: 393px;
+  --device-h: 852px;
+  --device-radius: 48px;
+}
+
+.ios-device[data-preset="iphone16pro"] {
+  --device-w: 402px;
+  --device-h: 874px;
+  --device-radius: 50px;
+}
+
+.ios-screen {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  background: var(--canvas);
+  color: var(--ink-primary);
+  border-radius: calc(var(--device-radius, 48px) - 10px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.ios-statusbar {
+  height: 46px;
+  padding: 12px 24px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  position: relative;
+  background: var(--canvas);
+}
+
+.ios-device[data-preset="se"] .ios-statusbar {
+  height: 28px;
+  padding: 4px 14px;
+}
+
+.ios-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 28px;
+  background: #000000;
+  border-radius: 999px;
+}
+
+.ios-device[data-preset="se"] .ios-island {
+  display: none;
+}
+
+.ios-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ios-navbar {
+  padding: 6px 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ios-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ios-nav-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-icon-btn,
+.ios-nav-btn,
+.ios-nav-back {
+  background: transparent;
+  border: none;
+  color: var(--brand-primary);
+  padding: 4px 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ios-icon-btn:hover,
+.ios-nav-btn:hover,
+.ios-nav-back:hover {
+  background: var(--surface-subtle);
+}
+
+.ios-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+  scrollbar-width: thin;
+}
+
+.ios-tabbar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 6px 4px 2px;
+  flex-shrink: 0;
+}
+
+.ios-tab {
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-tertiary);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ios-tab.is-active {
+  color: var(--brand-primary);
+}
+
+.ios-home-indicator {
+  height: 20px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ios-home-indicator::after {
+  content: "";
+  width: 126px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-tertiary);
+  opacity: 0.45;
+}
+
+.ios-device[data-preset="se"] .ios-home-indicator {
+  display: none;
+}
+
+/* Modal / Sheet inside iPhone viewport */
+.ios-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 30;
+}
+
+.ios-sheet {
+  background: var(--canvas);
+  height: 91%;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ios-sheet-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ios-sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* Design variation frame refinements */
+.ios-screen[data-design="editorial"] .ios-navbar {
+  border-bottom: none;
+  padding-bottom: 6px;
+}
+
+.ios-screen[data-design="editorial"] .ios-tabbar {
+  background: var(--canvas);
+  border-top: 1px solid var(--border);
+}
+
+.ios-screen[data-design="editorial"] .ios-home-indicator {
+  background: var(--canvas);
+}
+
+.ios-screen[data-design="editorial"] .ios-sheet {
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
+  border-top: none;
+}
+
+.ios-screen[data-design="editorial"] .ios-sheet-header {
+  background: var(--canvas);
+}
+
+.ios-screen[data-design="ios"] .ios-navbar {
+  border-bottom: 0.5px solid var(--border);
+}
+
+.ios-screen[data-design="ios"] .ios-tabbar {
+  border-top: 0.5px solid var(--border);
+}
+
+.ios-screen[data-design="grid"] .ios-navbar {
+  border-bottom: 2px solid var(--ink-primary);
+}
+
+.ios-screen[data-design="grid"] .ios-tabbar {
+  background: var(--canvas);
+  border-top: 2px solid var(--ink-primary);
+}
+
+.ios-screen[data-design="grid"] .ios-home-indicator {
+  background: var(--canvas);
+}
+
+.ios-screen[data-design="grid"] .ios-sheet {
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  border-top: 2px solid var(--ink-primary);
+}
+
+.ios-screen[data-design="grid"] .ios-sheet-header {
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}

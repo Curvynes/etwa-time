@@ -1,0 +1,4002 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BbcStudent — BBC Brand Portal iOS UI Preview</title>
+  <link rel="stylesheet" href="ios-frame.css" />
+  <style>
+    @font-face {
+      font-family: "Titillium Web";
+      src: url("../BbcStudent/Resources/Fonts/TitilliumWeb-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Titillium Web";
+      src: url("../BbcStudent/Resources/Fonts/TitilliumWeb-SemiBold.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Titillium Web";
+      src: url("../BbcStudent/Resources/Fonts/TitilliumWeb-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+
+    /* Official BBC Brand Portal («Room to Grow») & 3 Design Variations */
+    .ios-screen {
+      --sbb-red: #EB0000;
+      font-family: "Titillium Web", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Variation 1: Bbc Editorial (berufsbildungscenter.ch inspired) */
+    .ios-screen[data-design="editorial"][data-theme="light"] {
+      --brand-primary: #302683;
+      --brand-blue: #2C67AE;
+      --brand-light-blue: #4FAEE6;
+      --mystic-blue: #0069B4;
+      --brand-magenta: #AF1280;
+      --victory-green: #95C11E;
+      --victory-dark-green: #009640;
+      --interior-blue: #0089B6;
+      --interior-green: #006B47;
+      --interior-red: #E8393B;
+      --positive: #009640;
+      --warning: #B25E09;
+      --critical: #E8393B;
+      --canvas: #FFFFFF;
+      --surface: #F8F8F8;
+      --surface-subtle: #EFEFF4;
+      --border: rgba(20, 24, 31, 0.08);
+      --ink-primary: #11131A;
+      --ink-secondary: #4D5361;
+      --ink-tertiary: #7A8291;
+    }
+
+    .ios-screen[data-design="editorial"][data-theme="dark"] {
+      --brand-primary: #9B91FF;
+      --brand-blue: #5FAEE8;
+      --brand-light-blue: #70C2F2;
+      --mystic-blue: #4BA3E3;
+      --brand-magenta: #E673BF;
+      --victory-green: #A9D632;
+      --victory-dark-green: #4CD980;
+      --interior-blue: #4DBAE0;
+      --interior-green: #3BAE82;
+      --interior-red: #F26B63;
+      --positive: #4CD980;
+      --warning: #F2A93B;
+      --critical: #F26B63;
+      --canvas: #0A0B0F;
+      --surface: #15171F;
+      --surface-subtle: #1E212D;
+      --border: rgba(255, 255, 255, 0.08);
+      --ink-primary: #F5F6FA;
+      --ink-secondary: #A6ADBE;
+      --ink-tertiary: #717A8D;
+    }
+
+    /* Variation 2: Swiss iOS Native (iOS 17 insetGrouped + SBB Mobile) */
+    .ios-screen[data-design="ios"][data-theme="light"] {
+      --brand-primary: #2C67AE;
+      --brand-blue: #2C67AE;
+      --brand-light-blue: #4FAEE6;
+      --mystic-blue: #0069B4;
+      --brand-magenta: #AF1280;
+      --victory-green: #95C11E;
+      --victory-dark-green: #009640;
+      --interior-blue: #0089B6;
+      --interior-green: #006B47;
+      --interior-red: #E8393B;
+      --positive: #009640;
+      --warning: #B25E09;
+      --critical: #E8393B;
+      --canvas: #F2F2F7;
+      --surface: #FFFFFF;
+      --surface-subtle: #E5E5EA;
+      --border: rgba(60, 60, 67, 0.16);
+      --ink-primary: #000000;
+      --ink-secondary: #58585E;
+      --ink-tertiary: #8E8E93;
+    }
+
+    .ios-screen[data-design="ios"][data-theme="dark"] {
+      --brand-primary: #5FAEE8;
+      --brand-blue: #5FAEE8;
+      --brand-light-blue: #70C2F2;
+      --mystic-blue: #4BA3E3;
+      --brand-magenta: #E673BF;
+      --victory-green: #A9D632;
+      --victory-dark-green: #34C759;
+      --interior-blue: #4DBAE0;
+      --interior-green: #3BAE82;
+      --interior-red: #FF453A;
+      --positive: #34C759;
+      --warning: #FF9F0A;
+      --critical: #FF453A;
+      --canvas: #000000;
+      --surface: #1C1C1E;
+      --surface-subtle: #2C2C2E;
+      --border: rgba(84, 84, 88, 0.45);
+      --ink-primary: #FFFFFF;
+      --ink-secondary: #AEAEB2;
+      --ink-tertiary: #8E8E93;
+    }
+
+    /* Variation 3: Swiss Grid (International Typographic Style) */
+    .ios-screen[data-design="grid"][data-theme="light"] {
+      --brand-primary: #302683;
+      --brand-blue: #2C67AE;
+      --brand-light-blue: #4FAEE6;
+      --mystic-blue: #0069B4;
+      --brand-magenta: #AF1280;
+      --victory-green: #95C11E;
+      --victory-dark-green: #007E36;
+      --interior-blue: #0089B6;
+      --interior-green: #006B47;
+      --interior-red: #D92B2E;
+      --positive: #007E36;
+      --warning: #A65200;
+      --critical: #D92B2E;
+      --canvas: #FAFAFA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F0F1F4;
+      --border: #D4D8E0;
+      --ink-primary: #101318;
+      --ink-secondary: #484F5B;
+      --ink-tertiary: #737B88;
+    }
+
+    .ios-screen[data-design="grid"][data-theme="dark"] {
+      --brand-primary: #9E94FF;
+      --brand-blue: #67B4EE;
+      --brand-light-blue: #70C2F2;
+      --mystic-blue: #52A8E6;
+      --brand-magenta: #E673BF;
+      --victory-green: #A9D632;
+      --victory-dark-green: #4CD980;
+      --interior-blue: #4DBAE0;
+      --interior-green: #3BAE82;
+      --interior-red: #F26B63;
+      --positive: #4CD980;
+      --warning: #F2A93B;
+      --critical: #F26B63;
+      --canvas: #101216;
+      --surface: #171A20;
+      --surface-subtle: #20242D;
+      --border: #2E3440;
+      --ink-primary: #F2F4F8;
+      --ink-secondary: #A6AEBC;
+      --ink-tertiary: #727B8B;
+    }
+
+    /* Official 135° BBC Brand Gradients (used for 3px hero ribbons and Course icon tiles) */
+    .grad-mystic   { background: linear-gradient(135deg, #0069B4 0%, #302689 100%); }
+    .grad-blue     { background: linear-gradient(135deg, #4FAEE6 0%, #2C67AE 100%); }
+    .grad-green    { background: linear-gradient(135deg, #009640 0%, #006B47 100%); }
+    .grad-purple   { background: linear-gradient(135deg, #AF1280 0%, #302683 100%); }
+    .grad-red      { background: linear-gradient(135deg, #E8393B 0%, #AF1280 100%); }
+
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Calm HeroSummaryCard: crisp surface + 3px gradient ribbon + surfaceSubtle metric strip */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-ribbon {
+      height: 3px;
+      width: 100%;
+    }
+
+    .hero-inner {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-tertiary);
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .hero-sub {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--ink-secondary);
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .hero-metric-cell {
+      padding: 9px 10px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .hero-metric-cell:last-child { border-right: none; }
+
+    .hero-m-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-tertiary);
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    .hero-m-val {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-top: 2px;
+      color: var(--ink-primary);
+    }
+
+    .hero-m-detail {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    /* Section containers & rows */
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .link-action {
+      background: transparent;
+      border: none;
+      color: var(--brand-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .card-padded { padding: 14px 15px; }
+    .divider { height: 1px; background: var(--border); }
+
+    .list-row {
+      padding: 11px 14px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      background: transparent;
+      width: 100%;
+      border: none;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .list-row.is-clickable { cursor: pointer; }
+    .list-row.is-clickable:hover { background: var(--surface-subtle); }
+
+    .row-main {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .accent-bar {
+      width: 3px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .bar-extranet { background: var(--brand-blue); }
+    .bar-moodle   { background: var(--brand-magenta); }
+    .bar-ical     { background: var(--interior-blue); }
+    .bar-outlook  { background: var(--mystic-blue); }
+    .bar-pass     { background: var(--positive); }
+    .bar-fail     { background: var(--critical); }
+    .bar-warn     { background: var(--warning); }
+
+    .row-title { font-size: 14px; font-weight: 600; color: var(--ink-primary); line-height: 1.3; }
+    .row-sub { font-size: 12px; color: var(--ink-secondary); line-height: 1.35; }
+    .row-meta { font-size: 11px; color: var(--ink-tertiary); }
+
+    /* Quiet typographic SourceBadge (5.5px colored dot + muted label, no pill border) */
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+
+    .source-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-extranet { background: var(--brand-blue); }
+    .dot-moodle   { background: var(--brand-magenta); }
+    .dot-ical     { background: var(--interior-blue); }
+    .dot-outlook  { background: var(--mystic-blue); }
+    .dot-positive { background: var(--positive); }
+    .dot-warning  { background: var(--warning); }
+    .dot-critical { background: var(--critical); }
+    .dot-muted    { background: var(--ink-tertiary); }
+
+    /* Restrained GradeBadge (8px rounded rectangle) */
+    .grade-badge {
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 46px;
+      text-align: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      align-self: center;
+      background: transparent;
+      font-family: inherit;
+    }
+
+    .grade-pass { color: var(--positive); background: rgba(0, 150, 64, 0.08); border: 1px solid rgba(0, 150, 64, 0.22); }
+    .grade-fail { color: var(--critical); background: rgba(232, 57, 59, 0.08); border: 1px solid rgba(232, 57, 59, 0.22); }
+
+    .weight-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    /* Course code tile with BBC Brand Gradients restored */
+    .course-tile {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand-primary);
+    }
+
+    /* StatusBanner */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .banner-warn {
+      color: var(--ink-primary);
+      background: rgba(178, 94, 9, 0.09);
+      border: 1px solid rgba(178, 94, 9, 0.24);
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+    }
+
+    /* Buttons & Inputs */
+    .btn-primary,
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      justify-content: center;
+      background: var(--brand-primary);
+      border: 1px solid var(--brand-primary);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-primary);
+    }
+
+    .search-input,
+    .field-input,
+    .field-select {
+      width: 100%;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink-primary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      box-sizing: border-box;
+    }
+
+    .chip-btn {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip-btn.is-active {
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+      background: rgba(48, 38, 131, 0.08);
+    }
+
+    /* Custom Accessible Role="Switch" Controls (Zero native checkbox inputs) */
+    .ui-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+
+    .ui-switch:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ui-switch:focus-visible .ui-switch-track {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+
+    /* Editorial: custom rounded purple pill switches */
+    .ios-screen[data-design="editorial"] .ui-switch-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .ios-screen[data-design="editorial"] .ui-switch-sm .ui-switch-track {
+      width: 38px;
+      height: 21px;
+    }
+    .ios-screen[data-design="editorial"] .ui-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.16s ease;
+    }
+    .ios-screen[data-design="editorial"] .ui-switch-sm .ui-switch-thumb {
+      width: 15px;
+      height: 15px;
+    }
+    .ios-screen[data-design="editorial"] .ui-switch.is-on .ui-switch-track {
+      background: #302683;
+      border-color: #302683;
+    }
+    .ios-screen[data-design="editorial"][data-theme="dark"] .ui-switch.is-on .ui-switch-track {
+      background: #7F74EC;
+      border-color: #7F74EC;
+    }
+    .ios-screen[data-design="editorial"] .ui-switch.is-on .ui-switch-thumb {
+      transform: translateX(20px);
+    }
+    .ios-screen[data-design="editorial"] .ui-switch-sm.is-on .ui-switch-thumb {
+      transform: translateX(17px);
+    }
+    .ios-screen[data-design="editorial"] .ui-switch-check {
+      display: none;
+    }
+
+    /* iOS Native: authentic green (#009640) toggle pills */
+    .ios-screen[data-design="ios"] .ui-switch-track {
+      width: 46px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.24);
+      position: relative;
+      transition: background 0.16s ease;
+    }
+    .ios-screen[data-design="ios"][data-theme="dark"] .ui-switch-track {
+      background: rgba(120, 120, 128, 0.36);
+    }
+    .ios-screen[data-design="ios"] .ui-switch-sm .ui-switch-track {
+      width: 40px;
+      height: 24px;
+    }
+    .ios-screen[data-design="ios"] .ui-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 0.16s ease;
+    }
+    .ios-screen[data-design="ios"] .ui-switch-sm .ui-switch-thumb {
+      width: 20px;
+      height: 20px;
+    }
+    .ios-screen[data-design="ios"] .ui-switch.is-on .ui-switch-track {
+      background: #009640;
+    }
+    .ios-screen[data-design="ios"] .ui-switch.is-on .ui-switch-thumb {
+      transform: translateX(18px);
+    }
+    .ios-screen[data-design="ios"] .ui-switch-sm.is-on .ui-switch-thumb {
+      transform: translateX(16px);
+    }
+    .ios-screen[data-design="ios"] .ui-switch-check {
+      display: none;
+    }
+
+    /* Swiss Grid: crisp square Swiss checkmarks */
+    .ios-screen[data-design="grid"] .ui-switch-track {
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--surface);
+      border: 1.5px solid var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .ios-screen[data-design="grid"] .ui-switch-sm .ui-switch-track {
+      width: 19px;
+      height: 19px;
+    }
+    .ios-screen[data-design="grid"] .ui-switch-thumb {
+      display: none;
+    }
+    .ios-screen[data-design="grid"] .ui-switch-check {
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.1s ease, transform 0.1s ease;
+    }
+    .ios-screen[data-design="grid"] .ui-switch.is-on .ui-switch-track {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+    }
+    .ios-screen[data-design="grid"] .ui-switch.is-on .ui-switch-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* SBB Mobile-Style Timetable & Weather widgets */
+    .sbb-period-wrap {
+      padding: 10px 12px 0;
+    }
+
+    .sbb-period-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .sbb-period-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    .sbb-period-btn.is-active {
+      background: var(--surface);
+      color: var(--ink-primary);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .sbb-route-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .sbb-route-text {
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.3;
+    }
+
+    .sbb-brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--critical);
+      background: rgba(232, 57, 59, 0.1);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sbb-conn-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sbb-conn-row {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 12px 14px;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sbb-conn-row:hover {
+      background: var(--surface-subtle);
+    }
+
+    .sbb-conn-top {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .sbb-time-dep,
+    .sbb-time-arr {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .sbb-time-arr {
+      text-align: right;
+    }
+
+    .sbb-delay {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--warning);
+      margin-left: 2px;
+    }
+
+    .sbb-track-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .sbb-track-dur {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      line-height: 1.1;
+    }
+
+    .sbb-track-line {
+      width: 100%;
+      height: 10px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sbb-track-line::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      height: 1.5px;
+      background: var(--ink-tertiary);
+      opacity: 0.6;
+    }
+
+    .sbb-track-end {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink-secondary);
+    }
+
+    .sbb-track-end.left { left: 0; }
+    .sbb-track-end.right { right: 0; }
+
+    .sbb-track-dot {
+      position: relative;
+      z-index: 1;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--brand-primary);
+    }
+
+    .sbb-track-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .sbb-conn-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .sbb-pills-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .sbb-line-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+
+    .sbb-plat-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .sbb-pin-pill {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      background: rgba(48, 38, 131, 0.08);
+      border-radius: 5px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    .sbb-expand-chev {
+      color: var(--ink-tertiary);
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .sbb-expand-chev.is-expanded {
+      transform: rotate(90deg);
+      color: var(--brand-primary);
+    }
+
+    .sbb-expanded-panel {
+      padding: 10px 14px 12px;
+      background: var(--surface-subtle);
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sbb-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sbb-leg-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sbb-leg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .sbb-step-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .sbb-step-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sbb-step-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      flex-shrink: 0;
+    }
+
+    .sbb-step-dot.is-hollow {
+      background: var(--surface);
+      border: 2px solid var(--brand-primary);
+    }
+
+    .sbb-leg-spine {
+      margin-left: 3px;
+      padding-left: 11px;
+      border-left: 1.5px solid var(--brand-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sbb-transfer-strip {
+      margin: 2px 0 2px 3px;
+      padding: 4px 10px;
+      border-left: 1.5px dashed var(--ink-tertiary);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border-radius: 6px;
+    }
+
+    .sbb-pin-btn {
+      align-self: flex-start;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .sbb-pin-btn.is-pinned {
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+      background: rgba(48, 38, 131, 0.08);
+    }
+
+    .weather-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .weather-card {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .weather-campus-street {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: var(--ink-secondary);
+      white-space: normal;
+      overflow-wrap: break-word;
+      margin-bottom: 2px;
+    }
+
+    /* ==============================================================
+       Variation 1: Bbc Editorial (berufsbildungscenter.ch)
+       ============================================================== */
+    .ios-screen[data-design="editorial"] .hero-ribbon,
+    .ios-screen[data-design="editorial"] .accent-bar {
+      display: none;
+    }
+
+    .ios-screen[data-design="editorial"] .card,
+    .ios-screen[data-design="editorial"] .hero-card,
+    .ios-screen[data-design="editorial"] .weather-card {
+      border: none;
+      border-radius: 20px;
+      background: var(--surface);
+    }
+
+    .ios-screen[data-design="editorial"] .hero-title {
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .ios-screen[data-design="editorial"] .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .ios-screen[data-design="editorial"] .hero-metrics {
+      background: var(--canvas);
+      border: none;
+      border-radius: 14px;
+    }
+
+    .ios-screen[data-design="editorial"] .btn-primary {
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #302683 0%, #AF1280 100%);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .ios-screen[data-design="editorial"] .btn-secondary {
+      border-radius: 999px;
+      border: none;
+      background: var(--surface);
+    }
+
+    .ios-screen[data-design="editorial"] .segmented,
+    .ios-screen[data-design="editorial"] .sbb-period-bar {
+      border: none;
+      border-radius: 999px;
+      padding: 3px;
+      background: var(--surface-subtle);
+    }
+
+    .ios-screen[data-design="editorial"] .seg-btn,
+    .ios-screen[data-design="editorial"] .sbb-period-btn {
+      border-radius: 999px;
+    }
+
+    .ios-screen[data-design="editorial"] .seg-btn.is-active {
+      background: var(--canvas);
+      border: none;
+      color: var(--brand-primary);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-period-btn.is-active {
+      background: linear-gradient(135deg, #302683 0%, #AF1280 100%);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .ios-screen[data-design="editorial"] .chip-btn {
+      border-radius: 999px;
+      border: none;
+      background: var(--surface-subtle);
+      padding: 4px 10px;
+    }
+
+    .ios-screen[data-design="editorial"] .chip-btn.is-active {
+      background: linear-gradient(135deg, #302683 0%, #AF1280 100%);
+      color: #ffffff;
+    }
+
+    .ios-screen[data-theme="dark"] .sbb-pin-pill,
+    .ios-screen[data-theme="dark"] .sbb-pin-btn.is-pinned {
+      background: rgba(155, 145, 255, 0.16);
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-brand-tag {
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+      border-radius: 999px;
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-line-pill {
+      background: var(--canvas);
+      border: none;
+      border-radius: 999px;
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-expanded-panel {
+      border-top: 1px solid var(--border);
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-transfer-strip,
+    .ios-screen[data-design="editorial"] .sbb-pin-btn {
+      background: var(--canvas);
+    }
+
+    .ios-screen[data-design="editorial"] .day-pill.is-selected {
+      background: linear-gradient(135deg, #302683 0%, #AF1280 100%);
+    }
+
+    .ios-screen[data-design="editorial"] .sbb-route-bar {
+      background: transparent;
+    }
+
+    .ios-screen[data-design="editorial"] .search-input {
+      background: var(--surface);
+      border: none;
+      border-radius: 14px;
+    }
+
+    .ios-screen[data-design="editorial"] .field-input,
+    .ios-screen[data-design="editorial"] .field-select {
+      background: var(--canvas);
+      border-radius: 12px;
+    }
+
+    /* ==============================================================
+       Variation 2: Swiss iOS Native (iOS 17 insetGrouped + SBB Red)
+       ============================================================== */
+    .ios-screen[data-design="ios"] .hero-ribbon {
+      display: none;
+    }
+
+    .ios-screen[data-design="ios"] .hero-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+
+    .ios-screen[data-design="ios"] .hero-inner {
+      padding: 4px 2px 4px;
+      gap: 8px;
+    }
+
+    .ios-screen[data-design="ios"] .hero-metrics {
+      background: var(--surface);
+      border: none;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .ios-screen[data-design="ios"] .hero-metric-cell {
+      border-right: 0.5px solid var(--border);
+    }
+
+    .ios-screen[data-design="ios"] .card,
+    .ios-screen[data-design="ios"] .weather-card {
+      background: var(--surface);
+      border: none;
+      border-radius: 12px;
+    }
+
+    .ios-screen[data-design="ios"] .divider {
+      height: 0.5px;
+      margin-left: 14px;
+    }
+
+    .ios-screen[data-design="ios"] .section-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--ink-secondary);
+      padding-left: 4px;
+    }
+
+    .ios-screen[data-design="ios"] .segmented,
+    .ios-screen[data-design="ios"] .sbb-period-bar {
+      background: var(--surface-subtle);
+      border: none;
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .ios-screen[data-design="ios"] .seg-btn.is-active,
+    .ios-screen[data-design="ios"] .sbb-period-btn.is-active {
+      background: var(--surface);
+      border: none;
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .ios-screen[data-design="ios"] .btn-primary,
+    .ios-screen[data-design="ios"] .btn-secondary {
+      border: none;
+      border-radius: 12px;
+    }
+
+    .ios-screen[data-design="ios"] .search-input {
+      background: var(--surface-subtle);
+      border: none;
+      border-radius: 10px;
+    }
+
+    .ios-screen[data-design="ios"] .sbb-brand-tag {
+      background: var(--sbb-red);
+      color: #ffffff;
+    }
+
+    .ios-screen[data-design="ios"] .sbb-line-pill {
+      background: var(--sbb-red);
+      border-color: var(--sbb-red);
+      color: #ffffff;
+      border-radius: 4px;
+    }
+
+    .ios-screen[data-design="ios"] .sbb-track-dot {
+      border-color: var(--sbb-red);
+    }
+
+    .ios-screen[data-design="ios"] .chip-btn.is-active {
+      background: rgba(44, 103, 174, 0.14);
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+    }
+
+    /* ==============================================================
+       Variation 3: Swiss Grid (International Typographic Style)
+       ============================================================== */
+    .ios-screen[data-design="grid"] .hero-ribbon,
+    .ios-screen[data-design="grid"] .accent-bar {
+      display: none;
+    }
+
+    .ios-screen[data-design="grid"] .card,
+    .ios-screen[data-design="grid"] .weather-card {
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .ios-screen[data-design="grid"] .hero-card {
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--ink-primary);
+    }
+
+    .ios-screen[data-design="grid"] .section-header {
+      border-top: 2px solid var(--ink-primary);
+      padding-top: 7px;
+      margin-bottom: 7px;
+    }
+
+    .ios-screen[data-design="grid"] .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .ios-screen[data-design="grid"] .hero-metrics {
+      border-radius: 4px;
+    }
+
+    .ios-screen[data-design="grid"] .course-tile,
+    .ios-screen[data-design="grid"] .grade-badge,
+    .ios-screen[data-design="grid"] .weight-tag,
+    .ios-screen[data-design="grid"] .chip-btn,
+    .ios-screen[data-design="grid"] .sbb-line-pill,
+    .ios-screen[data-design="grid"] .sbb-brand-tag,
+    .ios-screen[data-design="grid"] .sbb-pin-btn,
+    .ios-screen[data-design="grid"] .btn-primary,
+    .ios-screen[data-design="grid"] .btn-secondary,
+    .ios-screen[data-design="grid"] .segmented,
+    .ios-screen[data-design="grid"] .seg-btn,
+    .ios-screen[data-design="grid"] .sbb-period-bar,
+    .ios-screen[data-design="grid"] .sbb-period-btn,
+    .ios-screen[data-design="grid"] .search-input,
+    .ios-screen[data-design="grid"] .field-input,
+    .ios-screen[data-design="grid"] .field-select,
+    .ios-screen[data-design="grid"] .day-pill,
+    .ios-screen[data-design="grid"] .banner {
+      border-radius: 4px;
+    }
+
+    .ios-screen[data-design="grid"] .seg-btn.is-active,
+    .ios-screen[data-design="grid"] .sbb-period-btn.is-active {
+      background: var(--ink-primary);
+      color: var(--canvas);
+      border-color: var(--ink-primary);
+    }
+
+    .ios-screen[data-design="grid"] .chip-btn.is-active {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: var(--canvas);
+    }
+
+    .ios-screen[data-design="grid"] .sbb-brand-tag {
+      color: var(--ink-primary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--ink-primary);
+    }
+
+    .ios-screen[data-design="grid"] .sbb-line-pill {
+      background: var(--surface);
+      border: 1px solid var(--ink-primary);
+    }
+
+    .ios-screen[data-design="grid"] .num {
+      font-family: "SF Mono", "Cascadia Mono", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Calculator & BMS specific */
+    .bms-crit-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+    }
+
+    .crit-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .crit-pass { color: var(--positive); background: rgba(0, 150, 64, 0.12); }
+    .crit-fail { color: var(--critical); background: rgba(232, 57, 59, 0.12); }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 64px 64px 24px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Calendar Grids */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 8px;
+    }
+
+    .day-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 7px 2px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--ink-primary);
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .day-pill.is-selected {
+      background: var(--brand-blue);
+      color: #ffffff;
+    }
+
+    .day-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--brand-blue); }
+    .day-pill.is-selected .day-dot { background: #ffffff; }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 10px;
+    }
+
+    .month-weekday { text-align: center; font-size: 10px; font-weight: 600; color: var(--ink-tertiary); }
+
+    .c-pos   { color: var(--positive); }
+    .c-crit  { color: var(--critical); }
+    .c-warn  { color: var(--warning); }
+    .c-brand { color: var(--brand-primary); }
+  </style>
+</head>
+<body>
+<div class="preview-workbench">
+  <header class="workbench-bar">
+    <div class="workbench-title-group">
+      <span class="workbench-title">BbcStudent — BBC Brand Portal Preview</span>
+      <span class="workbench-disclaimer">Design Preview (Static Layout Mockup — Not Swift Runtime)</span>
+    </div>
+    <div class="workbench-controls">
+      <select id="designSelect" class="wb-select" aria-label="Design Variation">
+        <option value="editorial" selected>1 · Bbc Editorial</option>
+        <option value="ios">2 · Swiss iOS Native</option>
+        <option value="grid">3 · Swiss Grid</option>
+      </select>
+      <span id="designNote" class="design-note" data-design="editorial"></span>
+      <select id="presetSelect" class="wb-select" aria-label="iPhone Size">
+        <option value="se">iPhone SE (375 x 667)</option>
+        <option value="iphone15" selected>iPhone 15 (393 x 852)</option>
+        <option value="iphone16pro">iPhone 16 Pro (402 x 874)</option>
+      </select>
+      <button id="langToggle" class="wb-toggle" type="button">Lang: DE</button>
+      <button id="themeToggle" class="wb-toggle" type="button">Theme: Light</button>
+      <button id="offlineToggle" class="wb-toggle" type="button">Offline Banner: Off</button>
+      <button id="emptyToggle" class="wb-toggle" type="button">State: Connected</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="ios-device" id="iosDevice" data-preset="iphone15">
+      <div class="ios-screen" id="iosScreen" data-theme="light" data-design="editorial">
+        <div class="ios-statusbar">
+          <span class="num">9:41</span>
+          <div class="ios-island"></div>
+          <div class="ios-status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor" aria-hidden="true">
+              <rect x="0" y="7" width="2.5" height="4" rx="0.6"/>
+              <rect x="4" y="5" width="2.5" height="6" rx="0.6"/>
+              <rect x="8" y="2.5" width="2.5" height="8.5" rx="0.6"/>
+              <rect x="12" y="0" width="2.5" height="11" rx="0.6"/>
+            </svg>
+            <svg width="21" height="11" viewBox="0 0 21 11" fill="none" stroke="currentColor" aria-hidden="true">
+              <rect x="0.8" y="1" width="16.5" height="9" rx="2" stroke-width="1.2"/>
+              <rect x="2.3" y="2.5" width="13.5" height="6" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="18.2" y="3.8" width="1.8" height="3.4" rx="0.8" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="ios-navbar" id="iosNavbar"></div>
+        <div class="ios-content" id="iosContent"></div>
+
+        <nav class="ios-tabbar" id="iosTabBar" aria-label="Primary sections"></nav>
+        <div class="ios-home-indicator"></div>
+
+        <div class="ios-sheet-backdrop" id="iosSheetBackdrop" style="display:none;">
+          <div class="ios-sheet" id="iosSheet"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Illustrative static UI preview data ONLY for browser design inspection on Windows.
+  // Never compiled into BbcStudent.xcodeproj.
+  const COURSE_GRADIENTS = ["grad-mystic", "grad-blue", "grad-green", "grad-purple"];
+
+  const STR = {
+    de: {
+      tabDashboard: "Übersicht", tabGrades: "Noten", tabHours: "Arbeitszeit", tabCalendar: "Kalender", tabCourses: "Kurse",
+      navOverview: "Übersicht", navGrades: "Noten", navHours: "Arbeitszeit", navCalendar: "Kalender", navCourses: "Kurse",
+      settings: "Einstellungen", done: "Fertig", cancel: "Abbrechen", save: "Speichern", reset: "Zurücksetzen",
+      todayLabel: "MONTAG, 23. NOVEMBER", greeting: "Hallo, Lernender",
+      syncedAt: "Stand 9:38", cachedOffline: "Zwischengespeicherte Daten (9:38). Offline-Modus.",
+      connectTitle: "Bbc-Konten verbinden", connectBody: "Extranet-Zeiterfassung, Noten und Moodle-Kurse synchronisieren.",
+      connectAction: "Konten verbinden",
+      hoursToday: "Heute erfasst", latestGrade: "Letzte Note", deadlines: "Abgaben",
+      ongoing: "laufend", activeShift: "Stempelung läuft", upcomingShort: "Anstehend",
+      todayNextUp: "Kalender heute", viewCalendar: "Kalender", upcomingDeadlines: "Anstehende Moodle-Abgaben",
+      announcements: "Mitteilungen & Updates", quickCourses: "Schnellzugriff: Kurse", all: "Alle",
+      // Customize, SBB, Weather, Exams
+      customizeOverview: "Übersicht anpassen", widgetOrder: "Module & Reihenfolge",
+      upcomingExams: "Anstehende Prüfungen", noExams: "Keine Prüfungen geplant.", addExam: "+ Prüfung",
+      trainToday: "Zug heute", sbbModeApi: "SBB Live-API", sbbModeManual: "Manuell",
+      homeStation: "Bahnhof Zuhause", workStation: "Bahnhof Arbeitsort / Schule",
+      reverseDir: "Richtung umkehren", tapToPin: "Verbindung antippen für Umsteigen-Details & Stammzug",
+      pinnedTrain: "Stammzug", addTrain: "+ Zug hinzufügen",
+      setArrivalTime: "Ankunftszeit festlegen", arrivesBy: "Ankunft bis",
+      morningLabel: "Morgen", eveningLabel: "Abend",
+      arrShort: "Ank.", depShort: "Abf.",
+      morningArrivalToggle: "Morgen: Ankunft bis", eveningDepartureToggle: "Abend: Abfahrt ab",
+      bbcCampusesLabel: "Bbc-Standort wählen",
+      pinTrainAction: "Als Stammzug fixieren", unpinTrainAction: "Stammzug fixiert",
+      transferWord: "Umsteigen", transferIn: "Umsteigen in", directTrain: "Direkt",
+      activeWord: "aktiv",
+      designNotes: {
+        editorial: "Bbc Editorial · #FFFFFF / #F8F8F8 · 20px Flächen · Purple→Pink Pill-CTAs",
+        ios: "Swiss iOS Native · iOS 17 insetGrouped · #2C67AE · #009640 Switches",
+        grid: "Swiss Grid · 4px Ecken · 2px Regeln · Tabular-Rhythmus"
+      },
+      weatherTitle: "Wetter", homeLabel: "Zuhause", workplaceLabel: "Arbeitsort",
+      // Outlook Calendars
+      calendarsBtn: "Kalender", outlookTitle: "Outlook & Kalender auswählen",
+      outlookConnected: "Outlook verbunden", outlookConnect: "Mit Outlook verbinden",
+      outlookHint: "Wähle aus, welche Outlook- und Schulkalender im Kalender und in der Übersicht erscheinen.",
+      // Grades
+      gradesEyebrow: "EXTRANET GRADEBOOK", academicOverview: "Notenübersicht",
+      recorded: "Erfasst", latest: "Neueste", weightedAvg: "Gew. Schnitt",
+      segGrades: "Noten", segBMS: "BMS", segCalc: "Rechner",
+      modeChrono: "Chronologisch", modeSubject: "Nach Fach",
+      filterGrades: "Fächer, Semester oder Notizen filtern",
+      editWeight: "Gewichtung anpassen", weight: "Gewichtung", weightHint: "Beispiele: 1, 0.5, 1/20, 2",
+      moodleTotals: "Moodle Kursresultate", openGradebook: "Vollständiges GradeBook öffnen",
+      // BMS
+      bmsTitle: "BMS Promotions-Check",
+      bmsPassedTitle: "Semester bestanden", bmsFailedTitle: "Du bestehst dieses Semester nicht",
+      bmsPassedSub: "Alle drei BMS-Promotionskriterien sind erfüllt.",
+      bmsFailedSub: "Mindestens ein Promotionskriterium ist nicht erfüllt.",
+      bmsCritAvg: "Gesamtschnitt aller Fächer ≥ 4.0",
+      bmsCritCount: "Max. 2 ungenügende Fächer (< 4.0)",
+      bmsCritDeficit: "Max. 2.0 Minuspunkte unter 4.0",
+      bmsSubjectsTitle: "BMS-Fächer & Durchschnitte",
+      bmsScenarioLabel: "Vorschau-Szenario",
+      bmsCountLabel: "Ungenügend", bmsDeficitLabel: "Minuspunkte", bmsAverageLabel: "Schnitt",
+      // Calculator
+      calcPreload: "Aus Fach vorladen", calcBlank: "Leere Berechnung", calcEntries: "Noten & Gewichtungen",
+      calcAdd: "+ Note hinzufügen", calcCurrAvg: "Aktueller Schnitt", calcHalf: "Zeugnisnote (0.5)",
+      calcTargetTitle: "Wunschnoten-Rechner", calcTargetAvg: "Wunschschnitt", calcNextWeight: "Gewicht nächste Prüfung",
+      calcRequired: "Benötigte Note", calcSecured: "Bereits erreicht", calcImpossible: "Rechnerisch > 6.0",
+      // Hours
+      hoursEyebrow: "ZEITERFASSUNG", hoursTitle: "Arbeitszeit",
+      flextime: "Gleitzeit", vacation: "Ferien", comp: "Kompensation",
+      dailyTarget: "Tagessoll", periodsWorkModel: "Perioden & Arbeitszeitmodell",
+      thisWeek: "Diese Woche", thisMonth: "Dieser Monat (erfasst)", targetWord: "Soll",
+      completions: "Monatsabschlüsse", recordHours: "Arbeitszeit erfassen / bearbeiten", released: "Freigegeben",
+      // Calendar & Courses
+      agenda: "Agenda", week: "Woche", month: "Monat", todayWord: "Heute", allDay: "Ganztägig",
+      noEventsDay: "Keine Termine an diesem Tag.", noEventsSelected: "Keine aktiven Kalender für diese Ansicht gewählt.",
+      searchCourses: "Kurse durchsuchen", materials: "Unterlagen", assignments: "Aufgaben",
+      announcementsTab: "Ankündigungen", openCourseMoodle: "Kurs in Moodle öffnen", openWord: "Öffnen",
+      // Settings
+      accounts: "Konten", connected: "Verbunden", notConnected: "Nicht verbunden",
+      lastSynced: "Zuletzt synchronisiert", displayLanguage: "Anzeige & Sprache",
+      language: "Sprache", appearance: "Erscheinungsbild", light: "Hell", dark: "Dunkel",
+      about: "Über die App", version: "Version",
+      keychainNote: "Zugangsdaten und OAuth-Tokens bleiben ausschliesslich lokal im Apple Keychain gespeichert.",
+      daysSingular: "Tag", daysPlural: "Tage",
+      widgetNames: {
+        summary: "Übersicht-Kopfzeile",
+        trainToday: "Zug heute (SBB)",
+        weather: "Wetter (Zuhause & Arbeitsort)",
+        calendarToday: "Kalender heute",
+        upcomingExams: "Anstehende Prüfungen",
+        upcomingDeadlines: "Moodle-Abgaben",
+        announcements: "Mitteilungen & Updates",
+        quickCourses: "Schnellzugriff: Kurse"
+      }
+    },
+    en: {
+      tabDashboard: "Dashboard", tabGrades: "Grades", tabHours: "Hours", tabCalendar: "Calendar", tabCourses: "Courses",
+      navOverview: "Overview", navGrades: "Grades", navHours: "Working Hours", navCalendar: "Calendar", navCourses: "Courses",
+      settings: "Settings", done: "Done", cancel: "Cancel", save: "Save", reset: "Reset",
+      todayLabel: "MONDAY, 23. NOVEMBER", greeting: "Hello, Student",
+      syncedAt: "Synced 9:38", cachedOffline: "Showing cached data from 9:38. Offline mode.",
+      connectTitle: "Connect your BBCAG accounts", connectBody: "Sign in to Extranet and Moodle to synchronize your timetable, grades, hours, and courses.",
+      connectAction: "Connect Accounts",
+      hoursToday: "Hours Today", latestGrade: "Latest Grade", deadlines: "Deadlines",
+      ongoing: "Ongoing", activeShift: "Clock running", upcomingShort: "Upcoming",
+      todayNextUp: "Calendar Today", viewCalendar: "Calendar", upcomingDeadlines: "Upcoming Moodle Deadlines",
+      announcements: "Recent Announcements & Updates", quickCourses: "Quick Access: Courses", all: "All",
+      // Customize, SBB, Weather, Exams
+      customizeOverview: "Customize Overview", widgetOrder: "Widgets & Order",
+      upcomingExams: "Upcoming Exams", noExams: "No upcoming exams scheduled.", addExam: "+ Exam",
+      trainToday: "Train Today", sbbModeApi: "SBB Live API", sbbModeManual: "Manual Entry",
+      homeStation: "Home Station", workStation: "Workplace / School Station",
+      reverseDir: "Reverse Direction", tapToPin: "Tap a connection for transfer steps & pinning",
+      pinnedTrain: "Pinned", addTrain: "+ Add Train",
+      setArrivalTime: "Set Arrival Time", arrivesBy: "Arrives by",
+      morningLabel: "Morning", eveningLabel: "Evening",
+      arrShort: "Arr.", depShort: "Dep.",
+      morningArrivalToggle: "Morning: Arrive by", eveningDepartureToggle: "Evening: Depart from",
+      bbcCampusesLabel: "Choose Bbc Campus",
+      pinTrainAction: "Pin as usual train", unpinTrainAction: "Pinned usual train",
+      transferWord: "Transfer", transferIn: "Transfer at", directTrain: "Direct",
+      activeWord: "active",
+      designNotes: {
+        editorial: "Bbc Editorial · #FFFFFF / #F8F8F8 · 20px Blocks · Purple→Pink Pill CTAs",
+        ios: "Swiss iOS Native · iOS 17 insetGrouped · #2C67AE · #009640 Switches",
+        grid: "Swiss Grid · 4px Corners · 2px Rules · Tabular Rhythm"
+      },
+      weatherTitle: "Weather", homeLabel: "Home", workplaceLabel: "Workplace",
+      // Outlook Calendars
+      calendarsBtn: "Calendars", outlookTitle: "Outlook & Calendar Sources",
+      outlookConnected: "Outlook Connected", outlookConnect: "Connect Outlook",
+      outlookHint: "Pick which Outlook, school, and Bbc calendars appear in Calendar and Overview.",
+      // Grades
+      gradesEyebrow: "EXTRANET GRADEBOOK", academicOverview: "Academic Overview",
+      recorded: "Recorded", latest: "Latest", weightedAvg: "Weighted Avg",
+      segGrades: "Grades", segBMS: "BMS", segCalc: "Calculator",
+      modeChrono: "Chronological", modeSubject: "By Subject",
+      filterGrades: "Filter subjects, semesters, or notes",
+      editWeight: "Adjust Weighting", weight: "Weight", weightHint: "Examples: 1, 0.5, 1/20, 2",
+      moodleTotals: "Moodle Course Totals", openGradebook: "Open Full GradeBook",
+      // BMS
+      bmsTitle: "BMS Promotion Check",
+      bmsPassedTitle: "Semester Passed", bmsFailedTitle: "You will not pass this semester",
+      bmsPassedSub: "All three BMS promotion criteria are currently met.",
+      bmsFailedSub: "One or more BMS promotion criteria are not met.",
+      bmsCritAvg: "Overall subject average ≥ 4.0",
+      bmsCritCount: "At most 2 subjects below 4.0",
+      bmsCritDeficit: "At most 2.0 total deficit below 4.0",
+      bmsSubjectsTitle: "BMS Subjects & Averages",
+      bmsScenarioLabel: "Preview Scenario",
+      bmsCountLabel: "Below 4.0", bmsDeficitLabel: "Deficit Pts", bmsAverageLabel: "Overall Avg",
+      // Calculator
+      calcPreload: "Load from Subject", calcBlank: "Blank Calculation", calcEntries: "Grades & Weights",
+      calcAdd: "+ Add Grade", calcCurrAvg: "Current Average", calcHalf: "Half-Grade (0.5)",
+      calcTargetTitle: "Target Grade Calculator", calcTargetAvg: "Target Average", calcNextWeight: "Next Exam Weight",
+      calcRequired: "Required Grade", calcSecured: "Already secured", calcImpossible: "Exceeds 6.0",
+      // Hours
+      hoursEyebrow: "TIMESHEET BALANCES", hoursTitle: "Working Hours",
+      flextime: "Flextime", vacation: "Vacation", comp: "Comp Days",
+      dailyTarget: "Daily Target", periodsWorkModel: "Periods & Work Model",
+      thisWeek: "This Week", thisMonth: "This Month (Logged)", targetWord: "Target",
+      completions: "Monthly Completions", recordHours: "Record or Edit Hours", released: "Released",
+      // Calendar & Courses
+      agenda: "Agenda", week: "Week", month: "Month", todayWord: "Today", allDay: "All day",
+      noEventsDay: "No events scheduled for this day.", noEventsSelected: "No active calendars selected for this view.",
+      searchCourses: "Search courses", materials: "Materials", assignments: "Assignments",
+      announcementsTab: "Announcements", openCourseMoodle: "Open Course in Moodle", openWord: "Open",
+      // Settings
+      accounts: "Accounts", connected: "Connected", notConnected: "Not Connected",
+      lastSynced: "Last synced", displayLanguage: "Display & Language",
+      language: "Language", appearance: "Appearance", light: "Light", dark: "Dark",
+      about: "About", version: "Version",
+      keychainNote: "Credentials and OAuth tokens are stored exclusively on-device in the iOS Keychain.",
+      daysSingular: "day", daysPlural: "days",
+      widgetNames: {
+        summary: "Summary Header",
+        trainToday: "Train Today (SBB)",
+        weather: "Weather (Home & Workplace)",
+        calendarToday: "Calendar Today",
+        upcomingExams: "Upcoming Exams",
+        upcomingDeadlines: "Moodle Deadlines",
+        announcements: "Announcements & Updates",
+        quickCourses: "Quick Access: Courses"
+      }
+    }
+  };
+
+  const BBC_CAMPUSES = {
+    bern: {
+      key: "bern",
+      name: "Bbc Bern",
+      city: "Bern",
+      district: "Bern-Bümpliz",
+      street: "Bahnhöheweg 70, 3018 Bern",
+      sbb: "Bern Bümpliz Süd",
+      temp: 6, low: 2, high: 8, rain: 20, icon: "partly",
+      descDe: "Teilweise bewölkt", descEn: "Partly cloudy"
+    },
+    zurich: {
+      key: "zurich",
+      name: "Bbc Zürich",
+      city: "Zürich",
+      district: "Zürich-Altstetten",
+      street: "Max-Högger-Strasse 2, 8048 Zürich",
+      sbb: "Zürich Altstetten",
+      temp: 4, low: 1, high: 6, rain: 60, icon: "rain",
+      descDe: "Leichter Regen", descEn: "Light rain"
+    },
+    stgallen: {
+      key: "stgallen",
+      name: "Bbc St. Gallen",
+      city: "St. Gallen",
+      district: "St. Gallen",
+      street: "Bogenstrasse 9, 9000 St. Gallen",
+      sbb: "St. Gallen",
+      temp: 3, low: 0, high: 5, rain: 35, icon: "cloud",
+      descDe: "Stark bewölkt", descEn: "Cloudy"
+    }
+  };
+
+  const CITIES = {
+    "Bern":        { temp: 6, low: 2, high: 8,  rain: 20, icon: "partly", descDe: "Teilweise bewölkt", descEn: "Partly cloudy" },
+    "Zollikofen":  { temp: 5, low: 1, high: 7,  rain: 25, icon: "partly", descDe: "Leicht bewölkt", descEn: "Partly cloudy" },
+    "Thun":        { temp: 7, low: 3, high: 9,  rain: 10, icon: "sun",    descDe: "Überwiegend klar", descEn: "Mainly clear" },
+    "Biel/Bienne": { temp: 6, low: 2, high: 8,  rain: 30, icon: "cloud",  descDe: "Bewölkt", descEn: "Overcast" },
+    "Zürich":      { temp: 4, low: 1, high: 6,  rain: 60, icon: "rain",   descDe: "Leichter Regen", descEn: "Light rain" },
+    "Basel":       { temp: 8, low: 4, high: 10, rain: 15, icon: "sun",    descDe: "Sonnig", descEn: "Sunny" },
+    "St. Gallen":  { temp: 3, low: 0, high: 5,  rain: 35, icon: "cloud",  descDe: "Stark bewölkt", descEn: "Cloudy" }
+  };
+
+  const SBB_STATIONS = [
+    "Bern", "Bern Bümpliz Süd", "Zollikofen", "Ostermundigen", "Thun",
+    "Biel/Bienne", "Zürich Altstetten", "Zürich HB", "Basel SBB", "St. Gallen"
+  ];
+
+  const PREVIEW = {
+    grades: [
+      { id: "g1", module: "Modul 187: Betriebssysteme", grade: 5.5, weightRaw: "1", date: "18.11.2026", semester: "1. Semester", comment: "Praxisauftrag Linux", bms: false },
+      { id: "g2", module: "Modul 117: Netzinfrastruktur", grade: 5.0, weightRaw: "0.5", date: "12.11.2026", semester: "1. Semester", comment: "Subnetting", bms: false },
+      { id: "g3", module: "Mathematik", grade: 5.5, weightRaw: "1", date: "15.11.2026", semester: "1. Semester", comment: "Algebra Prüfung 1", bms: true },
+      { id: "g4", module: "Mathematik", grade: 5.0, weightRaw: "1/20", date: "08.11.2026", semester: "1. Semester", comment: "Kurztest Gleichungen", bms: true },
+      { id: "g5", module: "Französisch", grade: 3.0, weightRaw: "1", date: "06.11.2026", semester: "1. Semester", comment: "Vocabulaire & Grammaire", bms: true },
+      { id: "g6", module: "Deutsch", grade: 5.0, weightRaw: "1", date: "02.11.2026", semester: "1. Semester", comment: "Textanalyse", bms: true },
+      { id: "g7", module: "Englisch", grade: 4.5, weightRaw: "0.5", date: "29.10.2026", semester: "1. Semester", comment: "Writing Task", bms: true },
+      { id: "g8", module: "Geschichte und Politik", grade: 5.5, weightRaw: "1", date: "22.10.2026", semester: "1. Semester", comment: "Bundesstaat", bms: true }
+    ],
+    todayRecords: [
+      { from: "8:00", to: "11:45", duration: "3h 45m", active: false },
+      { from: "12:30", to: null, duration: "1h 15m", active: true }
+    ],
+    completions: [
+      { monthDe: "Oktober 2026", monthEn: "October 2026", flex: "+4h 15m", vacDays: 18 },
+      { monthDe: "September 2026", monthEn: "September 2026", flex: "+2h 30m", vacDays: 20 },
+      { monthDe: "August 2026", monthEn: "August 2026", flex: "+0h 45m", vacDays: 25 }
+    ],
+    calendars: [
+      { id: "outlook-work", title: "Outlook — Berufsbildung / Arbeit", sourceTitle: "Exchange · bruno@bbcag.ch", color: "#0069B4", isOutlook: true },
+      { id: "outlook-exams", title: "Outlook — Schule & Prüfungen", sourceTitle: "Exchange · bruno@bbcag.ch", color: "#E8393B", isOutlook: true },
+      { id: "outlook-private", title: "Outlook — Privat", sourceTitle: "Outlook Personal", color: "#006B47", isOutlook: true },
+      { id: "extranet-school", title: "Bbc Extranet Schultage", sourceTitle: "Extranet", color: "#2C67AE", isOutlook: false },
+      { id: "moodle-deadlines", title: "Moodle Abgaben", sourceTitle: "Moodle", color: "#AF1280", isOutlook: false },
+      { id: "ical-school", title: "iCal Stundenplan", sourceTitle: "iCal", color: "#0089B6", isOutlook: false }
+    ],
+    events: [
+      { id: "ev1", calId: "extranet-school", day: 23, allDay: true, titleDe: "Berufsschule (Mo / Di)", titleEn: "Berufsschule (Mon / Tue)", sub: "Extranet · BE", source: "Extranet", cat: "School Day" },
+      { id: "ev2", calId: "ical-school", day: 23, time: "8:15", end: "11:45", titleDe: "M187 Praxis: Shell & WSL", titleEn: "M187 Praxis: Shell & WSL", sub: "Bbc Bern · Raum 204", source: "iCal", cat: "Lesson" },
+      { id: "ev3", calId: "outlook-work", day: 23, time: "14:00", end: "14:45", titleDe: "Daily Standup Team App", titleEn: "Team App Daily Standup", sub: "Outlook Arbeit · MS Teams", source: "Outlook", cat: "Event" },
+      { id: "ev4", calId: "moodle-deadlines", day: 24, time: "17:00", end: "", titleDe: "Abgabe Netzwerk-Dokumentation", titleEn: "Abgabe Netzwerk-Dokumentation", sub: "Modul 117", source: "Moodle", cat: "Deadline" },
+      { id: "ev5", calId: "outlook-exams", day: 25, time: "10:15", end: "11:45", titleDe: "Prüfung Mathematik: Gleichungen", titleEn: "Math Exam: Equations", sub: "gibb Bern · Zi. 308", source: "Outlook", cat: "Exam" },
+      { id: "ev6", calId: "outlook-private", day: 26, time: "18:30", end: "20:00", titleDe: "Training", titleEn: "Training", sub: "Outlook Privat", source: "Outlook", cat: "Event" },
+      { id: "ev7", calId: "moodle-deadlines", day: 27, time: "23:59", end: "", titleDe: "Reflexion Basiswoche 14", titleEn: "Reflexion Basiswoche 14", sub: "Basislehrjahr ICT", source: "Moodle", cat: "Deadline" },
+      { id: "ev8", calId: "ical-school", day: 28, time: "08:15", end: "09:45", titleDe: "LB2 Modul 117 Netzinfrastruktur", titleEn: "LB2 Module 117 Network Exam", sub: "Bbc Bern · Lab 104", source: "iCal", cat: "Exam" }
+    ],
+    courses: [
+      {
+        id: 187, short: "M187", full: "Modul 187: ICT-Arbeitsplatz mit Betriebssystem in Betrieb nehmen",
+        category: "Basislehrjahr", progress: 72,
+        summary: "Grundlagen zu Betriebssystemen, Virtualisierung, Linux-CLI und Windows Subsystem for Linux.",
+        sections: [
+          {
+            name: "Woche 1 — Einführung & WSL",
+            modules: [
+              { title: "Arbeitsblatt Betriebssysteme", file: "M187_Arbeitsblatt_01.pdf", size: "420 KB" },
+              { title: "WSL Installationsanleitung", file: "WSL_Setup_Bbc.pdf", size: "1.1 MB" }
+            ]
+          },
+          {
+            name: "Woche 2 — Dateisystem & Berechtigungen",
+            modules: [{ title: "Linux Command Cheatsheet", file: "Linux_CLI_Reference.pdf", size: "285 KB" }]
+          }
+        ],
+        assignments: [{ name: "Dokumentation EduNet Setup", due: "28.11.2026, 17:00", intro: "Screenshots und Kurzdokumentation der installierten WSL-Umgebung einreichen." }],
+        announcements: [{ subject: "Prüfungshinweis M187", author: "Lehrperson Bbc", date: "20.11.2026, 10:15", body: "Bitte bringt für die praktische Überprüfung am kommenden Dienstag euren eigenen Laptop mit funktionierendem WSL-Image mit." }]
+      },
+      {
+        id: 129, short: "M129", full: "Modul 129: LAN-Komponenten in Betrieb nehmen",
+        category: "Basislehrjahr", progress: 64,
+        summary: "Switching, VLANs, Spanning Tree und Layer-2 Fehleranalyse.",
+        sections: [{ name: "VLANs & Trunking", modules: [{ title: "Lab Switch Konfiguration", file: "M129_VLAN_Lab.pdf", size: "540 KB" }] }],
+        assignments: [], announcements: []
+      },
+      {
+        id: 117, short: "M117", full: "Modul 117: Informatik- und Netzinfrastruktur realisieren",
+        category: "Basislehrjahr", progress: 55,
+        summary: "IPv4-Subnetting, Switching, Routing und kleine Unternehmensnetzwerke.",
+        sections: [{ name: "Netzwerk-Grundlagen", modules: [{ title: "Subnetting Aufgabenblatt", file: "M117_Subnetting.pdf", size: "310 KB" }] }],
+        assignments: [{ name: "Abgabe Netzwerk-Dokumentation", due: "24.11.2026, 17:00", intro: "Adressierungsplan und Packet-Tracer Topologie als PDF/PKT hochladen." }],
+        announcements: []
+      },
+      { id: 319, short: "M319", full: "Modul 319: Applikationen entwerfen und implementieren", category: "Basislehrjahr", progress: 40, summary: "Algorithmen, Kontrollstrukturen, Datentypen und sauberes Testing.", sections: [], assignments: [], announcements: [] }
+    ]
+  };
+
+  const state = {
+    design: "editorial", // editorial | ios | grid
+    lang: "de",
+    tab: "dashboard",
+    theme: "light",
+    offline: false,
+    empty: false,
+    // Configurable Overview state
+    widgets: [
+      { kind: "summary", enabled: true },
+      { kind: "trainToday", enabled: true },
+      { kind: "weather", enabled: true },
+      { kind: "calendarToday", enabled: true },
+      { kind: "upcomingExams", enabled: true },
+      { kind: "upcomingDeadlines", enabled: true },
+      { kind: "announcements", enabled: true },
+      { kind: "quickCourses", enabled: true }
+    ],
+    commute: {
+      mode: "sbbAPI", // sbbAPI | manual
+      selectedCampus: "zurich",
+      homeStation: "Bern",
+      workStation: "Zürich Altstetten",
+      period: "morning", // morning | evening
+      useMorningArrival: true,
+      morningArrivalTime: "07:39",
+      useEveningDeparture: true,
+      eveningDepartureTime: "17:05",
+      expandedId: null,
+      pinnedSig: null,
+      manualTrains: [
+        { id: "mt1", line: "IC 8", from: "Bern", to: "Zürich Altstetten", dep: "06:24", arr: "07:39", platform: "7" }
+      ]
+    },
+    weather: { homeCity: "Bern", workCity: "Zürich", workCampus: "zurich" },
+    manualExams: [],
+    // Outlook Calendar state
+    outlookConnected: true,
+    selectedCalIds: ["outlook-work", "outlook-exams", "extranet-school", "moodle-deadlines", "ical-school"],
+    // Grades state
+    gradesSubTab: "grades", // grades | bms | calc
+    gradesMode: "chronological",
+    gradesSearch: "",
+    customWeights: {},
+    bmsRoundHalf: true,
+    bmsScenario: "live", // live | borderline | fail
+    calcRows: [
+      { id: 1, label: "Algebra Prüfung 1", grade: "5.5", weight: "1" },
+      { id: 2, label: "Kurztest Gleichungen", grade: "5.0", weight: "1/20" },
+      { id: 3, label: "Prüfung 2", grade: "4.5", weight: "0.5" }
+    ],
+    calcTarget: "5.0",
+    calcNextWeight: "1",
+    calMode: "agenda",
+    calDay: 23,
+    coursesSearch: "",
+    selectedCourseId: null,
+    courseTab: "materials",
+    sheet: null
+  };
+
+  const ICONS = {
+    dashboard: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
+    grades:    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5v4.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>',
+    hours:     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    calendar:  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    courses:   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    gear:      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    sliders:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    calPlus:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v5M9.5 15.5h5"/></svg>',
+    swap:      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4"/></svg>',
+    back:      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>',
+    chev:      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>'
+  };
+
+  function weatherSvg(kind) {
+    if (kind === "sun") {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    }
+    if (kind === "rain") {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue)" stroke-width="1.8"><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.3A7 7 0 1 0 4 14.9"/><path d="M8 19v2M12 19v2M16 19v2"/></svg>';
+    }
+    if (kind === "cloud") {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-secondary)" stroke-width="1.8"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+    }
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue)" stroke-width="1.8"><circle cx="9" cy="9" r="3" stroke="var(--warning)"/><path d="M17.5 19H9a5 5 0 0 1-.5-9.97A6 6 0 0 1 20 12.5a3.5 3.5 0 0 1-2.5 6.5z"/></svg>';
+  }
+
+  function L() { return STR[state.lang]; }
+
+  function parseWeight(raw) {
+    if (raw == null) return null;
+    const s = String(raw).trim().replace(",", ".");
+    if (!s) return null;
+    if (s.includes("/")) {
+      const [a, b] = s.split("/").map(Number);
+      if (b > 0 && a > 0 && Number.isFinite(a) && Number.isFinite(b)) return a / b;
+      return null;
+    }
+    const v = Number(s);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  }
+
+  function roundHalf(val) {
+    return Math.round(val * 2) / 2;
+  }
+
+  function weightForGrade(g) {
+    const raw = state.customWeights[g.id] ?? g.weightRaw;
+    return { raw, val: parseWeight(raw) ?? 1.0 };
+  }
+
+  function sourceTag(source, customColorCls) {
+    const dotCls = customColorCls || (
+      source === "Extranet" ? "dot-extranet"
+        : source === "Moodle" ? "dot-moodle"
+        : source === "Outlook" ? "dot-outlook"
+        : source === "iCal" ? "dot-ical" : "dot-muted"
+    );
+    return `<span class="source-tag"><span class="source-dot ${dotCls}"></span>${source}</span>`;
+  }
+
+  function sourceBarClass(source) {
+    if (source === "Extranet") return "bar-extranet";
+    if (source === "Moodle") return "bar-moodle";
+    if (source === "Outlook") return "bar-outlook";
+    return "bar-ical";
+  }
+
+  function courseGradientClass(id) {
+    return COURSE_GRADIENTS[Math.abs(id) % COURSE_GRADIENTS.length];
+  }
+
+  function parseHHmmMins(hhmm) {
+    if (typeof hhmm !== "string") return null;
+    const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const h = Number(m[1]), min = Number(m[2]);
+    if (!Number.isInteger(h) || !Number.isInteger(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  function formatMinsHHmm(mins) {
+    const norm = ((mins % 1440) + 1440) % 1440;
+    const h = Math.floor(norm / 60);
+    const m = norm % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function switchHtml({ on, disabled = false, label = "", attrs = "", small = false }) {
+    const safeLabel = String(label || "").replace(/"/g, "&quot;");
+    return `<button type="button" role="switch" aria-checked="${Boolean(on)}" aria-label="${safeLabel}" class="ui-switch ${small ? "ui-switch-sm" : ""} ${on ? "is-on" : ""}" ${disabled ? "disabled" : ""} ${attrs}><span class="ui-switch-track"><span class="ui-switch-thumb"></span><svg class="ui-switch-check" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 6.2L4.8 8.8L9.8 3.2"/></svg></span></button>`;
+  }
+
+  function formatDurationMins(mins) {
+    if (mins < 60) return `${mins} min`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+  }
+
+  function pickTransferHubs(from, to) {
+    const candidates = ["Bern", "Zürich HB", "Olten", "Winterthur", "Burgdorf"];
+    const picked = candidates.filter(c => c !== from && c !== to);
+    return [picked[0] || "Olten", picked[1] || "Bern"];
+  }
+
+  function buildCorridorTemplates(from, to) {
+    const pair = `${from}__${to}`;
+    const [hub1, hub2] = pickTransferHubs(from, to);
+
+    if (from === to) {
+      return [
+        { delay: 0, morningOffset: 0, eveningOffset: 4, legsSpec: [{ line: "S2", from, to, mins: 4, depPlat: "1", arrPlat: "2", waitBefore: 0 }] },
+        { delay: 0, morningOffset: 15, eveningOffset: 19, legsSpec: [{ line: "S1", from, to, mins: 5, depPlat: "2", arrPlat: "1", waitBefore: 0 }] },
+        { delay: 0, morningOffset: 30, eveningOffset: 34, legsSpec: [{ line: "S3", from, to, mins: 4, depPlat: "3", arrPlat: "1", waitBefore: 0 }] }
+      ];
+    }
+
+    if (pair === "Bern__Zürich Altstetten") {
+      return [
+        {
+          delay: 0, morningOffset: 0, eveningOffset: 4,
+          legsSpec: [
+            { line: "IC 8", from: "Bern", to: "Zürich HB", mins: 56, depPlat: "7", arrPlat: "34", waitBefore: 0 },
+            { line: "S12", from: "Zürich HB", to: "Zürich Altstetten", mins: 5, depPlat: "41", arrPlat: "2", waitBefore: 14 }
+          ]
+        },
+        {
+          delay: 2, morningOffset: 11, eveningOffset: 19,
+          legsSpec: [
+            { line: "IC 1", from: "Bern", to: "Zürich HB", mins: 56, depPlat: "8", arrPlat: "33", waitBefore: 0 },
+            { line: "S5", from: "Zürich HB", to: "Zürich Altstetten", mins: 6, depPlat: "43", arrPlat: "3", waitBefore: 10 }
+          ]
+        },
+        {
+          delay: 0, morningOffset: 26, eveningOffset: 35,
+          legsSpec: [
+            { line: "RE 1", from: "Bern", to: "Zürich Altstetten", mins: 84, depPlat: "5", arrPlat: "4", waitBefore: 0 }
+          ]
+        }
+      ];
+    }
+
+    if (pair === "Zürich Altstetten__Bern") {
+      return [
+        {
+          delay: 0, morningOffset: 0, eveningOffset: 4,
+          legsSpec: [
+            { line: "S12", from: "Zürich Altstetten", to: "Zürich HB", mins: 5, depPlat: "1", arrPlat: "42", waitBefore: 0 },
+            { line: "IC 8", from: "Zürich HB", to: "Bern", mins: 56, depPlat: "32", arrPlat: "7", waitBefore: 14 }
+          ]
+        },
+        {
+          delay: 2, morningOffset: 11, eveningOffset: 19,
+          legsSpec: [
+            { line: "S5", from: "Zürich Altstetten", to: "Zürich HB", mins: 6, depPlat: "2", arrPlat: "41", waitBefore: 0 },
+            { line: "IC 1", from: "Zürich HB", to: "Bern", mins: 56, depPlat: "31", arrPlat: "8", waitBefore: 10 }
+          ]
+        },
+        {
+          delay: 0, morningOffset: 26, eveningOffset: 35,
+          legsSpec: [
+            { line: "RE 1", from: "Zürich Altstetten", to: "Bern", mins: 84, depPlat: "4", arrPlat: "5", waitBefore: 0 }
+          ]
+        }
+      ];
+    }
+
+    if (pair === "Bern__Bern Bümpliz Süd") {
+      return [
+        { delay: 0, morningOffset: 0, eveningOffset: 4, legsSpec: [{ line: "S2", from: "Bern", to: "Bern Bümpliz Süd", mins: 7, depPlat: "2", arrPlat: "1", waitBefore: 0 }] },
+        { delay: 2, morningOffset: 13, eveningOffset: 18, legsSpec: [{ line: "S1", from: "Bern", to: "Bern Bümpliz Süd", mins: 8, depPlat: "1", arrPlat: "2", waitBefore: 0 }] },
+        {
+          delay: 0, morningOffset: 22, eveningOffset: 31,
+          legsSpec: [
+            { line: "S3", from: "Bern", to: "Bern Weissenbühl", mins: 5, depPlat: "4", arrPlat: "1", waitBefore: 0 },
+            { line: "S2", from: "Bern Weissenbühl", to: "Bern Bümpliz Süd", mins: 9, depPlat: "2", arrPlat: "1", waitBefore: 5 }
+          ]
+        }
+      ];
+    }
+
+    if (pair === "Bern Bümpliz Süd__Bern") {
+      return [
+        { delay: 0, morningOffset: 0, eveningOffset: 4, legsSpec: [{ line: "S2", from: "Bern Bümpliz Süd", to: "Bern", mins: 7, depPlat: "2", arrPlat: "2", waitBefore: 0 }] },
+        { delay: 2, morningOffset: 13, eveningOffset: 18, legsSpec: [{ line: "S1", from: "Bern Bümpliz Süd", to: "Bern", mins: 8, depPlat: "1", arrPlat: "1", waitBefore: 0 }] },
+        {
+          delay: 0, morningOffset: 22, eveningOffset: 31,
+          legsSpec: [
+            { line: "S2", from: "Bern Bümpliz Süd", to: "Bern Weissenbühl", mins: 9, depPlat: "2", arrPlat: "2", waitBefore: 0 },
+            { line: "S3", from: "Bern Weissenbühl", to: "Bern", mins: 5, depPlat: "1", arrPlat: "4", waitBefore: 5 }
+          ]
+        }
+      ];
+    }
+
+    if (from === "Bern Bümpliz Süd" || to === "Bern Bümpliz Süd") {
+      const toBbc = to === "Bern Bümpliz Süd";
+      return [
+        {
+          delay: 0, morningOffset: 0, eveningOffset: 5,
+          legsSpec: toBbc
+            ? [
+                { line: "IC 6", from, to: "Bern", mins: 22, depPlat: "3", arrPlat: "5", waitBefore: 0 },
+                { line: "S2", from: "Bern", to, mins: 7, depPlat: "2", arrPlat: "1", waitBefore: 6 }
+              ]
+            : [
+                { line: "S2", from, to: "Bern", mins: 7, depPlat: "2", arrPlat: "2", waitBefore: 0 },
+                { line: "IC 6", from: "Bern", to, mins: 22, depPlat: "5", arrPlat: "3", waitBefore: 6 }
+              ]
+        },
+        {
+          delay: 2, morningOffset: 14, eveningOffset: 19,
+          legsSpec: toBbc
+            ? [
+                { line: "RE 1", from, to: "Bern", mins: 25, depPlat: "4", arrPlat: "8", waitBefore: 0 },
+                { line: "S1", from: "Bern", to, mins: 8, depPlat: "1", arrPlat: "2", waitBefore: 7 }
+              ]
+            : [
+                { line: "S1", from, to: "Bern", mins: 8, depPlat: "1", arrPlat: "1", waitBefore: 0 },
+                { line: "RE 1", from: "Bern", to, mins: 25, depPlat: "8", arrPlat: "4", waitBefore: 7 }
+              ]
+        },
+        {
+          delay: 0, morningOffset: 28, eveningOffset: 34,
+          legsSpec: [{ line: "S2", from, to, mins: 29, depPlat: "2", arrPlat: "1", waitBefore: 0 }]
+        }
+      ];
+    }
+
+    if (from === "St. Gallen" || to === "St. Gallen") {
+      const toSG = to === "St. Gallen";
+      const longCorridor = from === "Bern" || to === "Bern" || from === "Basel SBB" || to === "Basel SBB";
+      return [
+        {
+          delay: 0, morningOffset: 0, eveningOffset: 4,
+          legsSpec: [{ line: "IC 1", from, to, mins: longCorridor ? 129 : 62, depPlat: "6", arrPlat: "3", waitBefore: 0 }]
+        },
+        {
+          delay: 2, morningOffset: 14, eveningOffset: 20,
+          legsSpec: toSG
+            ? [
+                { line: "IC 8", from, to: hub1, mins: longCorridor ? 56 : 24, depPlat: "7", arrPlat: "34", waitBefore: 0 },
+                { line: "IC 5", from: hub1, to, mins: longCorridor ? 68 : 38, depPlat: "12", arrPlat: "2", waitBefore: 11 }
+              ]
+            : [
+                { line: "IC 5", from, to: hub1, mins: longCorridor ? 68 : 38, depPlat: "2", arrPlat: "12", waitBefore: 0 },
+                { line: "IC 8", from: hub1, to, mins: longCorridor ? 56 : 24, depPlat: "34", arrPlat: "7", waitBefore: 11 }
+              ]
+        },
+        {
+          delay: 0, morningOffset: 29, eveningOffset: 37,
+          legsSpec: toSG
+            ? [
+                { line: "IR 16", from, to: hub2 === "Winterthur" ? "Winterthur" : hub2, mins: longCorridor ? 78 : 26, depPlat: "4", arrPlat: "5", waitBefore: 0 },
+                { line: "S1", from: hub2 === "Winterthur" ? "Winterthur" : hub2, to, mins: 38, depPlat: "7", arrPlat: "4", waitBefore: 8 }
+              ]
+            : [
+                { line: "S1", from, to: hub2 === "Winterthur" ? "Winterthur" : hub2, mins: 38, depPlat: "4", arrPlat: "7", waitBefore: 0 },
+                { line: "IR 16", from: hub2 === "Winterthur" ? "Winterthur" : hub2, to, mins: longCorridor ? 78 : 26, depPlat: "5", arrPlat: "4", waitBefore: 8 }
+              ]
+        }
+      ];
+    }
+
+    return [
+      {
+        delay: 0, morningOffset: 0, eveningOffset: 5,
+        legsSpec: [
+          { line: "IC 8", from, to: hub1, mins: 26, depPlat: "7", arrPlat: "4", waitBefore: 0 },
+          { line: "S12", from: hub1, to, mins: 18, depPlat: "9", arrPlat: "2", waitBefore: 8 }
+        ]
+      },
+      {
+        delay: 2, morningOffset: 12, eveningOffset: 19,
+        legsSpec: [
+          { line: "IR 16", from, to: hub2, mins: 31, depPlat: "5", arrPlat: "3", waitBefore: 0 },
+          { line: "S5", from: hub2, to, mins: 20, depPlat: "6", arrPlat: "1", waitBefore: 8 }
+        ]
+      },
+      {
+        delay: 0, morningOffset: 24, eveningOffset: 33,
+        legsSpec: [{ line: "RE 1", from, to, mins: 44, depPlat: "3", arrPlat: "2", waitBefore: 0 }]
+      }
+    ];
+  }
+
+  function buildPreviewSBBConnections(cmInput) {
+    const cm = cmInput || state.commute;
+    const period = cm.period === "evening" ? "evening" : "morning";
+    const from = period === "morning" ? cm.homeStation : cm.workStation;
+    const to = period === "morning" ? cm.workStation : cm.homeStation;
+    const useLimit = period === "morning" ? cm.useMorningArrival : cm.useEveningDeparture;
+    const defaultTarget = period === "morning" ? (7 * 60 + 39) : (17 * 60 + 5);
+    const parsedTarget = parseHHmmMins(period === "morning" ? cm.morningArrivalTime : cm.eveningDepartureTime);
+    const targetMins = parsedTarget ?? defaultTarget;
+    const templates = buildCorridorTemplates(from, to);
+
+    const built = templates.map((tpl) => {
+      const totalMins = tpl.legsSpec.reduce((acc, lg) => acc + lg.mins + lg.waitBefore, 0);
+      let depMins, arrMins;
+      if (period === "morning") {
+        arrMins = Math.max(0, targetMins - tpl.morningOffset);
+        depMins = arrMins - totalMins;
+      } else {
+        depMins = targetMins + tpl.eveningOffset;
+        arrMins = depMins + totalMins;
+      }
+
+      let cursor = depMins;
+      const legs = tpl.legsSpec.map((lg) => {
+        cursor += lg.waitBefore;
+        const lDep = cursor;
+        const lArr = cursor + lg.mins;
+        cursor = lArr;
+        return {
+          line: lg.line,
+          from: lg.from,
+          dep: formatMinsHHmm(lDep),
+          depMins: lDep,
+          depPlatform: lg.depPlat,
+          to: lg.to,
+          arr: formatMinsHHmm(lArr),
+          arrMins: lArr,
+          arrPlatform: lg.arrPlat,
+          durationText: formatDurationMins(lg.mins),
+          waitBefore: lg.waitBefore
+        };
+      });
+
+      const lines = legs.map(l => l.line);
+      const transfers = Math.max(0, legs.length - 1);
+      const transferStations = legs.slice(0, -1).map(l => l.to);
+      const depStr = formatMinsHHmm(depMins);
+      const arrStr = formatMinsHHmm(arrMins);
+      const sig = `${lines.join("+")}|${depStr}|${arrStr}`;
+
+      return {
+        id: `${period}|${sig}`,
+        sig,
+        lines,
+        line: lines.join(" → "),
+        dep: depStr,
+        arr: arrStr,
+        depMins,
+        arrMins,
+        dur: formatDurationMins(totalMins),
+        delay: tpl.delay,
+        platform: legs[0].depPlatform,
+        transfers,
+        transferStations,
+        legs
+      };
+    });
+
+    let filtered = built;
+    if (useLimit) {
+      filtered = period === "morning"
+        ? built.filter(c => c.arrMins <= targetMins).sort((a, b) => b.arrMins - a.arrMins)
+        : built.filter(c => c.depMins >= targetMins).sort((a, b) => a.depMins - b.depMins);
+    } else {
+      filtered = [...built].sort((a, b) => a.depMins - b.depMins);
+    }
+
+    return filtered.sort((a, b) => (a.sig === cm.pinnedSig ? -1 : b.sig === cm.pinnedSig ? 1 : 0));
+  }
+
+  function activeEvents() {
+    const base = PREVIEW.events.filter(ev => {
+      if (ev.source === "Outlook" && !state.outlookConnected) return false;
+      return state.selectedCalIds.includes(ev.calId);
+    });
+    return [...base, ...state.manualExams].sort((a, b) => a.day - b.day);
+  }
+
+  function heroCardHtml({ gradient, eyebrow, rightHtml, title, subtitle, metrics }) {
+    return `
+      <div class="hero-card">
+        <div class="hero-ribbon ${gradient}"></div>
+        <div class="hero-inner">
+          <div class="row-between">
+            <span class="hero-eyebrow">${eyebrow}</span>
+            ${rightHtml || ""}
+          </div>
+          <div>
+            <h2 class="hero-title">${title}</h2>
+            ${subtitle ? `<div class="hero-sub">${subtitle}</div>` : ""}
+          </div>
+          ${metrics ? `
+            <div class="hero-metrics">
+              ${metrics.map(m => `
+                <div class="hero-metric-cell">
+                  <div class="hero-m-label">${m.label}</div>
+                  <div class="hero-m-val num ${m.colorClass || ""}">${m.value}</div>
+                  ${m.detail ? `<div class="hero-m-detail num">${m.detail}</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function computeBMS() {
+    let subjectGrades = [];
+    if (state.bmsScenario === "live") {
+      const bySub = {};
+      for (const g of PREVIEW.grades.filter(x => x.bms)) {
+        if (!bySub[g.module]) bySub[g.module] = [];
+        const w = weightForGrade(g).val;
+        bySub[g.module].push({ grade: g.grade, weight: w });
+      }
+      subjectGrades = Object.entries(bySub).map(([name, list]) => {
+        const wSum = list.reduce((a, b) => a + b.weight, 0);
+        const exact = list.reduce((a, b) => a + b.grade * b.weight, 0) / wSum;
+        const effective = state.bmsRoundHalf ? roundHalf(exact) : exact;
+        return { name, exact, rounded: roundHalf(exact), effective };
+      });
+    } else if (state.bmsScenario === "borderline") {
+      subjectGrades = [
+        { name: "Mathematik", exact: 5.5 },
+        { name: "Französisch", exact: 3.0 },
+        { name: "Deutsch", exact: 5.0 },
+        { name: "Englisch", exact: 3.0 },
+        { name: "Geschichte und Politik", exact: 6.0 }
+      ].map(s => ({ ...s, rounded: roundHalf(s.exact), effective: state.bmsRoundHalf ? roundHalf(s.exact) : s.exact }));
+    } else {
+      subjectGrades = [
+        { name: "Mathematik", exact: 5.0 },
+        { name: "Französisch", exact: 2.0 },
+        { name: "Deutsch", exact: 4.5 },
+        { name: "Englisch", exact: 3.5 },
+        { name: "Geschichte und Politik", exact: 5.5 }
+      ].map(s => ({ ...s, rounded: roundHalf(s.exact), effective: state.bmsRoundHalf ? roundHalf(s.exact) : s.exact }));
+    }
+
+    const overall = subjectGrades.reduce((a, b) => a + b.effective, 0) / subjectGrades.length;
+    const belowCount = subjectGrades.filter(s => s.effective < 4.0 - 1e-9).length;
+    const deficit = subjectGrades.reduce((a, b) => a + Math.max(0, 4.0 - b.effective), 0);
+    const meetsAvg = overall >= 4.0 - 1e-9;
+    const meetsCount = belowCount <= 2;
+    const meetsDeficit = deficit <= 2.0 + 1e-9;
+    return {
+      subjects: subjectGrades,
+      overall,
+      belowCount,
+      deficit,
+      meetsAvg,
+      meetsCount,
+      meetsDeficit,
+      passed: meetsAvg && meetsCount && meetsDeficit
+    };
+  }
+
+  function renderNavbar() {
+    const t = L();
+    const titles = {
+      dashboard: t.navOverview, grades: t.navGrades, hours: t.navHours, calendar: t.navCalendar, courses: t.navCourses
+    };
+    const navbar = document.getElementById("iosNavbar");
+    if (state.tab === "courses" && state.selectedCourseId != null) {
+      const c = PREVIEW.courses.find(x => x.id === state.selectedCourseId);
+      navbar.innerHTML = `
+        <button class="ios-nav-back" onclick="goBackCourse()">${ICONS.back}<span>${t.navCourses}</span></button>
+        <span class="ios-nav-title" style="max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c ? c.short : "Course"}</span>
+        <span style="width:60px"></span>
+      `;
+      return;
+    }
+
+    let extraRight = "";
+    if (state.tab === "dashboard") {
+      extraRight = `<button class="ios-nav-btn" aria-label="${t.customizeOverview}" onclick="openCustomize()">${ICONS.sliders}</button>`;
+    } else if (state.tab === "calendar") {
+      extraRight = `<button class="ios-nav-btn" aria-label="${t.outlookTitle}" onclick="openCalendarSources()">${ICONS.calPlus}</button>`;
+    }
+
+    navbar.innerHTML = `
+      <span style="width:${extraRight ? 56 : 32}px"></span>
+      <span class="ios-nav-title">${titles[state.tab]}</span>
+      <div style="display:flex;align-items:center;gap:2px;">
+        ${extraRight}
+        <button class="ios-nav-btn" aria-label="${t.settings}" onclick="openSettings()">${ICONS.gear}</button>
+      </div>
+    `;
+  }
+
+  function renderTabBar() {
+    const t = L();
+    const tabs = [
+      { id: "dashboard", label: t.tabDashboard },
+      { id: "grades",    label: t.tabGrades },
+      { id: "hours",     label: t.tabHours },
+      { id: "calendar",  label: t.tabCalendar },
+      { id: "courses",   label: t.tabCourses }
+    ];
+    document.getElementById("iosTabBar").innerHTML = tabs.map(tb => `
+      <button class="ios-tab ${state.tab === tb.id ? "is-active" : ""}" onclick="switchTab('${tb.id}')">
+        ${ICONS[tb.id]}
+        <span>${tb.label}</span>
+      </button>
+    `).join("");
+  }
+
+  function renderOfflineBanner() {
+    if (!state.offline) return "";
+    return `<div class="banner banner-warn"><span>${L().cachedOffline}</span></div>`;
+  }
+
+  function renderDashboardWidget(kind) {
+    const t = L();
+    const events = activeEvents();
+
+    if (kind === "summary") {
+      const latest = PREVIEW.grades[0];
+      return heroCardHtml({
+        gradient: "grad-mystic",
+        eyebrow: t.todayLabel,
+        rightHtml: sourceTag(t.syncedAt, "dot-positive"),
+        title: t.greeting,
+        metrics: [
+          { label: t.hoursToday, value: "5h 00m", detail: t.activeShift, colorClass: "c-brand" },
+          { label: t.latestGrade, value: latest.grade.toFixed(1), detail: "Modul 187", colorClass: "c-pos" },
+          { label: t.deadlines, value: "2", detail: t.upcomingShort }
+        ]
+      });
+    }
+
+    if (kind === "trainToday") {
+      const cm = state.commute;
+      const campus = cm.selectedCampus ? BBC_CAMPUSES[cm.selectedCampus] : null;
+      const workDisplay = (campus && cm.workStation === campus.sbb)
+        ? `${campus.name} (${cm.workStation})`
+        : cm.workStation;
+      const routeLabel = cm.period === "evening"
+        ? `${workDisplay} → ${cm.homeStation}`
+        : `${cm.homeStation} → ${workDisplay}`;
+      const morningTabLabel = `${t.morningLabel}${cm.useMorningArrival ? ` · ${t.arrShort} ≤ ${cm.morningArrivalTime}` : ""}`;
+      const eveningTabLabel = `${t.eveningLabel}${cm.useEveningDeparture ? ` · ${t.depShort} ≥ ${cm.eveningDepartureTime}` : ""}`;
+
+      let inner = "";
+      if (cm.mode === "manual") {
+        inner = cm.manualTrains.length === 0
+          ? `<button class="list-row is-clickable" onclick="openCustomize()"><span class="row-sub">${t.addTrain}</span></button>`
+          : cm.manualTrains.map((m, i) => `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <div class="list-row" style="align-items:center;">
+                <div class="row-main">
+                  <div class="accent-bar bar-fail"></div>
+                  <div>
+                    <div class="row-title">${m.line || "SBB"} · ${m.from} → ${m.to}</div>
+                    <div class="row-sub num">${m.dep} – ${m.arr}</div>
+                  </div>
+                </div>
+                ${m.platform ? `<span class="row-meta num" style="font-weight:700;">Gl. ${m.platform}</span>` : ""}
+              </div>
+            `).join("");
+      } else {
+        const list = buildPreviewSBBConnections(cm);
+        inner = `
+          <div class="sbb-period-wrap">
+            <div class="sbb-period-bar" role="tablist" aria-label="${t.trainToday}">
+              <button type="button" class="sbb-period-btn ${cm.period === "morning" ? "is-active" : ""}" onclick="setCommutePeriod('morning')">${morningTabLabel}</button>
+              <button type="button" class="sbb-period-btn ${cm.period === "evening" ? "is-active" : ""}" onclick="setCommutePeriod('evening')">${eveningTabLabel}</button>
+            </div>
+          </div>
+          <div class="sbb-route-bar">
+            <span class="sbb-route-text">${routeLabel}</span>
+            <span class="sbb-brand-tag">SBB</span>
+          </div>
+          ${list.map((c, i) => {
+            const pinned = cm.pinnedSig === c.sig;
+            const expanded = cm.expandedId === c.id;
+            const transferSummary = c.transfers > 0
+              ? `${c.transfers}× ${t.transferWord}`
+              : t.directTrain;
+            return `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <div class="sbb-conn-item">
+                <button type="button" class="sbb-conn-row" aria-expanded="${expanded}" onclick="toggleExpandConnection('${c.id}')">
+                  <div class="sbb-conn-top">
+                    <div class="sbb-time-dep num">${c.dep}</div>
+                    <div class="sbb-track-col">
+                      <div class="sbb-track-dur num">${c.dur}</div>
+                      <div class="sbb-track-line">
+                        <span class="sbb-track-end left"></span>
+                        ${c.transfers > 0 ? '<span class="sbb-track-dot"></span>' : ""}
+                        <span class="sbb-track-end right"></span>
+                      </div>
+                      <div class="sbb-track-sub">${transferSummary}${c.transferStations && c.transferStations.length ? ` · ${c.transferStations.join(", ")}` : ""}</div>
+                    </div>
+                    <div class="sbb-time-arr num">
+                      ${c.arr}${c.delay > 0 ? `<span class="sbb-delay">+${c.delay}'</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="sbb-conn-bottom">
+                    <div class="sbb-pills-row">
+                      ${c.lines.map(ln => `<span class="sbb-line-pill num">${ln}</span>`).join("")}
+                      <span class="sbb-plat-tag num">Gl. ${c.platform}</span>
+                      ${pinned ? `<span class="sbb-pin-pill">${t.pinnedTrain}</span>` : ""}
+                    </div>
+                    <span class="sbb-expand-chev ${expanded ? "is-expanded" : ""}">${ICONS.chev}</span>
+                  </div>
+                </button>
+                ${expanded ? `
+                  <div class="sbb-expanded-panel">
+                    <div class="sbb-timeline">
+                      ${c.legs.map((lg, li) => `
+                        ${li > 0 ? `
+                          <div class="sbb-transfer-strip num">
+                            ${t.transferIn} <strong>${lg.from}</strong> · ${lg.waitBefore} min · Gl. ${c.legs[li - 1].arrPlatform} → Gl. ${lg.depPlatform}
+                          </div>
+                        ` : ""}
+                        <div class="sbb-leg-block">
+                          <div class="sbb-leg-meta">
+                            <span class="sbb-line-pill num">${lg.line}</span>
+                            <span class="num">${lg.durationText}</span>
+                          </div>
+                          <div class="sbb-step-row">
+                            <div class="sbb-step-left">
+                              <span class="sbb-step-dot"></span>
+                              <span class="num" style="font-weight:700;">${lg.dep}</span>
+                              <span>${lg.from}</span>
+                            </div>
+                            <span class="row-meta num" style="font-weight:600;">Gl. ${lg.depPlatform}</span>
+                          </div>
+                          <div class="sbb-leg-spine">
+                            <span class="row-meta" style="font-size:10.5px;">→ ${lg.to}</span>
+                          </div>
+                          <div class="sbb-step-row">
+                            <div class="sbb-step-left">
+                              <span class="sbb-step-dot is-hollow"></span>
+                              <span class="num" style="font-weight:700;">${lg.arr}</span>
+                              <span>${lg.to}</span>
+                            </div>
+                            <span class="row-meta num" style="font-weight:600;">Gl. ${lg.arrPlatform}</span>
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                    <button type="button" class="sbb-pin-btn ${pinned ? "is-pinned" : ""}" onclick="pinTrain('${c.sig}')">
+                      ${pinned ? t.unpinTrainAction : t.pinTrainAction}
+                    </button>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        `;
+      }
+      return `
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.trainToday}</h3>
+            ${cm.mode === "sbbAPI" ? `<button type="button" class="link-action" title="${t.reverseDir}" onclick="setCommutePeriod(state.commute.period==='morning'?'evening':'morning')">${ICONS.swap}</button>` : ""}
+          </div>
+          <div class="card">${inner}</div>
+        </div>
+      `;
+    }
+
+    if (kind === "weather") {
+      const h = CITIES[state.weather.homeCity] || CITIES["Bern"];
+      const workCampus = state.weather.workCampus ? BBC_CAMPUSES[state.weather.workCampus] : null;
+      const w = workCampus || CITIES[state.weather.workCity] || CITIES["Zürich"];
+      const workTitle = workCampus ? workCampus.name : state.weather.workCity;
+      return `
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.weatherTitle}</h3>
+          </div>
+          <div class="weather-grid">
+            <div class="weather-card">
+              <div class="row-between">
+                <span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.homeLabel}</span>
+                ${weatherSvg(h.icon)}
+              </div>
+              <div class="row-title">${state.weather.homeCity}</div>
+              <div class="hero-m-val num" style="margin:0;">${h.temp}°C</div>
+              <div class="row-meta">${state.lang === "de" ? h.descDe : h.descEn}</div>
+              <div class="row-meta num">${h.low}°/${h.high}° · ${h.rain}%</div>
+            </div>
+            <div class="weather-card">
+              <div class="row-between">
+                <span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.workplaceLabel}</span>
+                ${weatherSvg(w.icon)}
+              </div>
+              <div class="row-title">${workTitle}</div>
+              ${workCampus ? `<div class="weather-campus-street">${workCampus.street}</div>` : ""}
+              <div class="hero-m-val num" style="margin:0;">${w.temp}°C</div>
+              <div class="row-meta">${state.lang === "de" ? w.descDe : w.descEn}</div>
+              <div class="row-meta num">${w.low}°/${w.high}° · ${w.rain}%</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (kind === "calendarToday") {
+      const todayEv = events.filter(e => e.day === 23);
+      return `
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.todayNextUp}</h3>
+            <button class="link-action" onclick="switchTab('calendar')">${t.viewCalendar}</button>
+          </div>
+          <div class="card">
+            ${todayEv.length === 0
+              ? `<div class="card-padded row-sub">${t.noEventsDay}</div>`
+              : todayEv.map((e, i) => `
+                  ${i > 0 ? '<div class="divider"></div>' : ""}
+                  <div class="list-row">
+                    <div class="row-main">
+                      <div class="accent-bar ${sourceBarClass(e.source)}"></div>
+                      <div>
+                        <div class="row-title">${state.lang === "de" ? e.titleDe : e.titleEn}</div>
+                        <div class="row-sub num">${e.allDay ? t.allDay : e.time + (e.end ? " – " + e.end : "")} · ${e.sub}</div>
+                      </div>
+                    </div>
+                    ${sourceTag(e.source)}
+                  </div>
+                `).join("")
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    if (kind === "upcomingExams") {
+      const exams = events.filter(e => e.cat === "Exam");
+      return `
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.upcomingExams}</h3>
+            <button class="link-action" onclick="openCustomize()">${t.addExam}</button>
+          </div>
+          <div class="card">
+            ${exams.length === 0
+              ? `<div class="card-padded row-sub">${t.noExams}</div>`
+              : exams.map((ex, i) => `
+                  ${i > 0 ? '<div class="divider"></div>' : ""}
+                  <div class="list-row">
+                    <div class="row-main">
+                      <div class="accent-bar bar-fail"></div>
+                      <div>
+                        <div class="row-title">${state.lang === "de" ? ex.titleDe : ex.titleEn}</div>
+                        <div class="row-sub">${ex.sub}</div>
+                      </div>
+                    </div>
+                    <div style="text-align:right">
+                      <div class="row-meta num c-crit" style="font-weight:700">${ex.day}.11, ${ex.time}</div>
+                      ${sourceTag(ex.source)}
+                    </div>
+                  </div>
+                `).join("")
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    if (kind === "upcomingDeadlines") {
+      return `
+        <div>
+          <div class="section-header"><h3 class="section-title">${t.upcomingDeadlines}</h3></div>
+          <div class="card">
+            <div class="list-row">
+              <div class="row-main">
+                <div class="accent-bar bar-moodle"></div>
+                <div>
+                  <div class="row-title">Abgabe Netzwerk-Dokumentation</div>
+                  <div class="row-sub">Modul 117</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div class="row-meta num" style="font-weight:700;color:var(--warning)">24.11, 17:00</div>
+                ${sourceTag("Moodle")}
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="list-row">
+              <div class="row-main">
+                <div class="accent-bar bar-moodle"></div>
+                <div>
+                  <div class="row-title">Dokumentation EduNet Setup</div>
+                  <div class="row-sub">Modul 187</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div class="row-meta num">28.11, 17:00</div>
+                ${sourceTag("Moodle")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (kind === "announcements") {
+      return `
+        <div>
+          <div class="section-header"><h3 class="section-title">${t.announcements}</h3></div>
+          <div class="card">
+            <div class="list-row">
+              <div class="row-main">
+                <div class="accent-bar bar-moodle"></div>
+                <div>
+                  <div class="row-title">Prüfungshinweis M187</div>
+                  <div class="row-sub">Modul 187 · 20.11.2026</div>
+                </div>
+              </div>
+              ${sourceTag("Moodle")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (kind === "quickCourses") {
+      return `
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.quickCourses}</h3>
+            <button class="link-action" onclick="switchTab('courses')">${t.all} (${PREVIEW.courses.length})</button>
+          </div>
+          <div class="card">
+            ${PREVIEW.courses.slice(0, 3).map((c, i) => `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <button class="list-row is-clickable" onclick="openCourse(${c.id})">
+                <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+                  <div class="course-tile ${courseGradientClass(c.id)}">${c.short}</div>
+                  <div style="min-width:0;">
+                    <div class="row-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.full}</div>
+                    <div class="row-meta">${c.category} · <span class="num">${c.progress}%</span></div>
+                  </div>
+                </div>
+                <span style="color:var(--ink-tertiary);display:flex;align-items:center;">${ICONS.chev}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    return "";
+  }
+
+  function renderDashboard() {
+    const t = L();
+    if (state.empty) {
+      return `
+        <div class="stack">
+          ${renderOfflineBanner()}
+          ${heroCardHtml({
+            gradient: "grad-mystic",
+            eyebrow: t.todayLabel,
+            title: t.connectTitle,
+            subtitle: t.connectBody
+          })}
+          <button class="btn-primary" onclick="openSettings()">${t.connectAction}</button>
+          <button class="btn-secondary" onclick="openCustomize()">
+            <span>${t.customizeOverview}</span>
+            <span style="color:var(--ink-tertiary)">${ICONS.chev}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="stack">
+        ${renderOfflineBanner()}
+        ${state.widgets.filter(w => w.enabled).map(w => renderDashboardWidget(w.kind)).join("")}
+      </div>
+    `;
+  }
+
+  function renderGrades() {
+    const t = L();
+    const weightedEval = (() => {
+      let wSum = 0, sSum = 0;
+      for (const g of PREVIEW.grades) {
+        const w = weightForGrade(g).val;
+        wSum += w; sSum += g.grade * w;
+      }
+      return wSum > 0 ? (sSum / wSum).toFixed(2) : "—";
+    })();
+
+    const seg = `
+      <div class="segmented">
+        <button class="seg-btn ${state.gradesSubTab === "grades" ? "is-active" : ""}" onclick="setGradesSubTab('grades')">${t.segGrades}</button>
+        <button class="seg-btn ${state.gradesSubTab === "bms" ? "is-active" : ""}" onclick="setGradesSubTab('bms')">${t.segBMS}</button>
+        <button class="seg-btn ${state.gradesSubTab === "calc" ? "is-active" : ""}" onclick="setGradesSubTab('calc')">${t.segCalc}</button>
+      </div>
+    `;
+
+    if (state.gradesSubTab === "bms") {
+      const res = computeBMS();
+      return `
+        <div class="stack">
+          ${renderOfflineBanner()}
+          ${seg}
+
+          ${heroCardHtml({
+            gradient: res.passed ? "grad-green" : "grad-red",
+            eyebrow: t.bmsTitle,
+            rightHtml: sourceTag(res.passed ? (state.lang === "de" ? "Erfüllt" : "Passing") : (state.lang === "de" ? "Gefährdet" : "At Risk"), res.passed ? "dot-positive" : "dot-critical"),
+            title: res.passed ? t.bmsPassedTitle : t.bmsFailedTitle,
+            subtitle: res.passed ? t.bmsPassedSub : t.bmsFailedSub,
+            metrics: [
+              { label: t.bmsAverageLabel, value: res.overall.toFixed(2), colorClass: res.meetsAvg ? "c-pos" : "c-crit" },
+              { label: t.bmsCountLabel, value: `${res.belowCount} / 2`, colorClass: res.meetsCount ? "" : "c-crit" },
+              { label: t.bmsDeficitLabel, value: `${res.deficit.toFixed(2)}`, detail: "max 2.0", colorClass: res.meetsDeficit ? "" : "c-crit" }
+            ]
+          })}
+
+          <div class="card card-padded stack-sm">
+            <div class="row-between">
+              <span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.bmsScenarioLabel}</span>
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span style="font-size:11px;font-weight:600;color:var(--ink-secondary);cursor:pointer;" onclick="toggleBmsRoundHalf()">0.5 BMV</span>
+                ${switchHtml({
+                  on: state.bmsRoundHalf,
+                  small: true,
+                  label: "0.5 BMV",
+                  attrs: 'data-bms-switch="1" onclick="toggleBmsRoundHalf()"'
+                })}
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="chip-btn ${state.bmsScenario === "live" ? "is-active" : ""}" onclick="state.bmsScenario='live';render()">Live Extranet</button>
+              <button class="chip-btn ${state.bmsScenario === "borderline" ? "is-active" : ""}" onclick="state.bmsScenario='borderline';render()">2 × 3.0 (Pass)</button>
+              <button class="chip-btn ${state.bmsScenario === "fail" ? "is-active" : ""}" onclick="state.bmsScenario='fail';render()">2.0 + 3.5 (Fail)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="bms-crit-row">
+              <span class="row-sub">${t.bmsCritAvg}</span>
+              <span class="crit-icon ${res.meetsAvg ? "crit-pass" : "crit-fail"}">${res.meetsAvg ? "✓" : "!"}</span>
+            </div>
+            <div class="divider"></div>
+            <div class="bms-crit-row">
+              <span class="row-sub">${t.bmsCritCount}</span>
+              <span class="crit-icon ${res.meetsCount ? "crit-pass" : "crit-fail"}">${res.meetsCount ? "✓" : "!"}</span>
+            </div>
+            <div class="divider"></div>
+            <div class="bms-crit-row">
+              <span class="row-sub">${t.bmsCritDeficit}</span>
+              <span class="crit-icon ${res.meetsDeficit ? "crit-pass" : "crit-fail"}">${res.meetsDeficit ? "✓" : "!"}</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><h3 class="section-title">${t.bmsSubjectsTitle}</h3></div>
+            <div class="card">
+              ${res.subjects.map((s, i) => `
+                ${i > 0 ? '<div class="divider"></div>' : ""}
+                <div class="list-row" style="align-items:center;">
+                  <div class="row-main">
+                    <div class="accent-bar ${s.effective >= 4.0 - 1e-9 ? "bar-pass" : "bar-fail"}"></div>
+                    <div>
+                      <div class="row-title">${s.name}</div>
+                      <div class="row-meta num">${state.lang === "de" ? "Exakt" : "Exact"} ${s.exact.toFixed(2)}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    ${s.effective < 4.0 - 1e-9 ? `<span class="row-meta num c-crit">-${(4.0 - s.effective).toFixed(2)}</span>` : ""}
+                    <span class="grade-badge ${s.effective >= 4.0 - 1e-9 ? "grade-pass" : "grade-fail"} num">${s.effective.toFixed(2)}</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (state.gradesSubTab === "calc") {
+      const parsed = state.calcRows.map(r => ({
+        g: Number(String(r.grade).replace(",", ".")),
+        w: parseWeight(r.weight)
+      })).filter(x => Number.isFinite(x.g) && x.g >= 1 && x.g <= 6 && x.w > 0);
+      const totalW = parsed.reduce((a, b) => a + b.w, 0);
+      const wSum = parsed.reduce((a, b) => a + b.g * b.w, 0);
+      const avg = totalW > 0 ? wSum / totalW : null;
+      const targetVal = Number(String(state.calcTarget).replace(",", "."));
+      const nextW = parseWeight(state.calcNextWeight);
+      let reqHtml = "—";
+      if (avg != null && Number.isFinite(targetVal) && nextW > 0) {
+        const needed = (targetVal * (totalW + nextW) - wSum) / nextW;
+        if (needed <= 1.0) reqHtml = `<span class="c-pos">${t.calcSecured} (${needed.toFixed(2)})</span>`;
+        else if (needed > 6.0) reqHtml = `<span class="c-crit">${t.calcImpossible} (${needed.toFixed(2)})</span>`;
+        else reqHtml = `<span class="c-brand num" style="font-size:18px;font-weight:700;">${needed.toFixed(2)}</span>`;
+      }
+
+      return `
+        <div class="stack">
+          ${renderOfflineBanner()}
+          ${seg}
+
+          ${heroCardHtml({
+            gradient: "grad-mystic",
+            eyebrow: t.segCalc,
+            title: avg != null ? avg.toFixed(2) : "—",
+            metrics: [
+              { label: t.calcCurrAvg, value: avg != null ? avg.toFixed(2) : "—", colorClass: avg >= 4 ? "c-pos" : "c-crit" },
+              { label: t.calcHalf, value: avg != null ? roundHalf(avg).toFixed(1) : "—" },
+              { label: t.recorded, value: `${parsed.length}` }
+            ]
+          })}
+
+          <div class="card card-padded stack-sm">
+            <span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.calcPreload}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="chip-btn" onclick="preloadSubject('Mathematik')">Mathematik</button>
+              <button class="chip-btn" onclick="preloadSubject('Französisch')">Französisch</button>
+              <button class="chip-btn" onclick="state.calcRows=[{id:1,label:'',grade:'',weight:'1'}];render()">${t.calcBlank}</button>
+            </div>
+          </div>
+
+          <div class="card card-padded stack-sm">
+            <div class="row-between">
+              <span class="row-title">${t.calcEntries}</span>
+              <button class="link-action" onclick="state.calcRows.push({id:Date.now(),label:'Prüfung',grade:'',weight:'1'});render()">${t.calcAdd}</button>
+            </div>
+            ${state.calcRows.map((row, idx) => `
+              <div class="calc-grid">
+                <input class="field-input" value="${row.label}" placeholder="Prüfung" oninput="state.calcRows[${idx}].label=this.value" />
+                <input class="field-input num" value="${row.grade}" placeholder="Note" oninput="state.calcRows[${idx}].grade=this.value;renderPreserve()" />
+                <input class="field-input num" value="${row.weight}" placeholder="1/20" oninput="state.calcRows[${idx}].weight=this.value;renderPreserve()" />
+                <button class="link-action c-crit" style="font-size:15px;" onclick="state.calcRows.splice(${idx},1);render()">×</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="card card-padded stack-sm">
+            <span class="row-title">${t.calcTargetTitle}</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <div class="row-meta">${t.calcTargetAvg}</div>
+                <input class="field-input num" value="${state.calcTarget}" oninput="state.calcTarget=this.value;renderPreserve()" />
+              </div>
+              <div>
+                <div class="row-meta">${t.calcNextWeight}</div>
+                <input class="field-input num" value="${state.calcNextWeight}" oninput="state.calcNextWeight=this.value;renderPreserve()" />
+              </div>
+            </div>
+            <div class="row-between" style="padding-top:4px;">
+              <span class="row-sub">${t.calcRequired}</span>
+              <div>${reqHtml}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const q = state.gradesSearch.trim().toLowerCase();
+    const list = PREVIEW.grades.filter(g => !q || g.module.toLowerCase().includes(q) || g.comment.toLowerCase().includes(q));
+
+    let gradesListHtml = "";
+    if (state.gradesMode === "module") {
+      const grouped = {};
+      for (const g of list) {
+        if (!grouped[g.module]) grouped[g.module] = [];
+        grouped[g.module].push(g);
+      }
+      gradesListHtml = Object.entries(grouped).map(([modName, items]) => {
+        const wSum = items.reduce((a, g) => a + weightForGrade(g).val, 0);
+        const modAvg = wSum > 0 ? items.reduce((a, g) => a + g.grade * weightForGrade(g).val, 0) / wSum : null;
+        return `
+          <div>
+            <div class="section-header">
+              <span class="row-title">${modName}</span>
+              ${modAvg != null ? `<span class="row-meta num ${modAvg >= 4 ? "c-pos" : "c-crit"}" style="font-weight:700;">Ø ${modAvg.toFixed(2)}</span>` : ""}
+            </div>
+            <div class="card">
+              ${items.map((g, i) => {
+                const wt = weightForGrade(g);
+                return `
+                  ${i > 0 ? '<div class="divider"></div>' : ""}
+                  <div class="list-row">
+                    <div class="row-main">
+                      <div class="accent-bar ${g.grade >= 4.0 ? "bar-pass" : "bar-fail"}"></div>
+                      <div>
+                        <div class="row-title">${g.comment}</div>
+                        <div class="row-meta num">${g.date} · ${g.semester}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <button class="weight-tag num" style="cursor:pointer;" onclick="openWeightEditor('${g.id}')">× ${wt.raw}</button>
+                      <span class="grade-badge ${g.grade >= 4.0 ? "grade-pass" : "grade-fail"} num">${g.grade.toFixed(1)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    } else {
+      gradesListHtml = `
+        <div class="card">
+          ${list.map((g, i) => {
+            const wt = weightForGrade(g);
+            return `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <div class="list-row">
+                <div class="row-main">
+                  <div class="accent-bar ${g.grade >= 4.0 ? "bar-pass" : "bar-fail"}"></div>
+                  <div>
+                    <div class="row-title">${g.module}</div>
+                    <div class="row-sub">${g.comment}</div>
+                    <div class="row-meta num">${g.date} · ${g.semester}</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="weight-tag num" style="cursor:pointer;" onclick="openWeightEditor('${g.id}')">× ${wt.raw}</button>
+                  <span class="grade-badge ${g.grade >= 4.0 ? "grade-pass" : "grade-fail"} num">${g.grade.toFixed(1)}</span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="stack">
+        ${renderOfflineBanner()}
+        ${seg}
+
+        ${heroCardHtml({
+          gradient: "grad-mystic",
+          eyebrow: t.gradesEyebrow,
+          rightHtml: sourceTag("Extranet"),
+          title: t.academicOverview,
+          metrics: [
+            { label: t.recorded, value: `${PREVIEW.grades.length}` },
+            { label: t.latest, value: PREVIEW.grades[0].grade.toFixed(1), colorClass: "c-pos" },
+            { label: t.weightedAvg, value: weightedEval, colorClass: "c-brand" }
+          ]
+        })}
+
+        <div class="segmented">
+          <button class="seg-btn ${state.gradesMode === "chronological" ? "is-active" : ""}" onclick="state.gradesMode='chronological';render()">${t.modeChrono}</button>
+          <button class="seg-btn ${state.gradesMode === "module" ? "is-active" : ""}" onclick="state.gradesMode='module';render()">${t.modeSubject}</button>
+        </div>
+
+        <input class="search-input" type="search" placeholder="${t.filterGrades}" value="${state.gradesSearch}" oninput="state.gradesSearch=this.value;renderPreserve()" />
+
+        ${gradesListHtml}
+
+        <div>
+          <div class="section-header"><h3 class="section-title">${t.moodleTotals}</h3></div>
+          <div class="card">
+            <div class="list-row" style="align-items:center;">
+              <div>
+                <div class="row-title">Modul 187: ICT-Arbeitsplatz</div>
+                <div class="row-meta">Course Grade</div>
+              </div>
+              <span class="row-title num">91.5%</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-secondary" onclick="openWeb('${t.openGradebook}', 'Extranet', 'https://extranet.bbcag.ch/gradebook')">
+          <span>${t.openGradebook}</span>
+          <span style="color:var(--ink-tertiary)">↗</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderHours() {
+    const t = L();
+    return `
+      <div class="stack">
+        ${renderOfflineBanner()}
+
+        ${heroCardHtml({
+          gradient: "grad-green",
+          eyebrow: t.hoursEyebrow,
+          rightHtml: sourceTag(state.lang === "de" ? "Stempelung aktiv" : "Clock Active", "dot-positive"),
+          title: t.hoursTitle,
+          metrics: [
+            { label: t.flextime, value: "+4h 15m", colorClass: "c-pos" },
+            { label: t.vacation, value: `18 ${t.daysPlural}` },
+            { label: t.comp, value: `2 ${t.daysPlural}` }
+          ]
+        })}
+
+        <div>
+          <div class="section-header">
+            <h3 class="section-title">${t.todayWord}</h3>
+            <span class="row-sub num" style="font-weight:700">5h 00m</span>
+          </div>
+          <div class="card">
+            ${PREVIEW.todayRecords.map((r, i) => `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <div class="list-row" style="align-items:center;">
+                <div class="row-main">
+                  <div class="accent-bar ${r.active ? "bar-pass" : "bar-extranet"}"></div>
+                  <div>
+                    <div class="row-title num">${r.from} – ${r.active ? t.ongoing : r.to}</div>
+                    ${r.active ? `<div class="row-meta">${t.activeShift}</div>` : ""}
+                  </div>
+                </div>
+                <span class="row-sub num" style="font-weight:600">${r.duration}</span>
+              </div>
+            `).join("")}
+            <div class="divider"></div>
+            <div class="card-padded row-between">
+              <span class="row-meta">${t.dailyTarget} (41h / 5d)</span>
+              <span class="row-meta num" style="font-weight:700">8h 12m</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header"><h3 class="section-title">${t.periodsWorkModel}</h3></div>
+          <div class="card card-padded stack-sm">
+            <div class="row-between">
+              <span class="row-sub">${t.thisWeek}</span>
+              <div style="text-align:right">
+                <div class="row-title num">36h 10m</div>
+                <div class="row-meta num">${t.targetWord} 41h 00m</div>
+              </div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:88%"></div></div>
+            <div class="divider"></div>
+            <div class="row-between">
+              <span class="row-sub">${t.thisMonth}</span>
+              <span class="row-title num">131h 12m</span>
+            </div>
+            <div class="divider"></div>
+            <div class="row-between">
+              <span class="row-sub">41h Woche (100%)</span>
+              <span class="row-meta num">8h 12m / ${t.daysSingular}</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header"><h3 class="section-title">${t.completions}</h3></div>
+          <div class="card">
+            ${PREVIEW.completions.map((c, i) => `
+              ${i > 0 ? '<div class="divider"></div>' : ""}
+              <div class="list-row">
+                <div class="row-main">
+                  <div class="accent-bar bar-pass"></div>
+                  <div>
+                    <div class="row-title">${state.lang === "de" ? c.monthDe : c.monthEn}</div>
+                    ${sourceTag(t.released, "dot-positive")}
+                  </div>
+                </div>
+                <div style="text-align:right">
+                  <div class="row-sub num c-pos" style="font-weight:700">${c.flex}</div>
+                  <div class="row-meta num">${t.vacation}: ${c.vacDays} ${t.daysPlural}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <button class="btn-secondary" onclick="openWeb('${t.recordHours}', 'Extranet', 'https://extranet.bbcag.ch/timesheet')">
+          <span>${t.recordHours}</span>
+          <span style="color:var(--ink-tertiary)">↗</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderCalendar() {
+    const t = L();
+    const events = activeEvents();
+    const weekDays = state.lang === "de"
+      ? [{ n: "Mo", d: 23 }, { n: "Di", d: 24 }, { n: "Mi", d: 25 }, { n: "Do", d: 26 }, { n: "Fr", d: 27 }, { n: "Sa", d: 28 }, { n: "So", d: 29 }]
+      : [{ n: "Mon", d: 23 }, { n: "Tue", d: 24 }, { n: "Wed", d: 25 }, { n: "Thu", d: 26 }, { n: "Fri", d: 27 }, { n: "Sat", d: 28 }, { n: "Sun", d: 29 }];
+
+    let bodyHtml = "";
+    if (state.calMode === "agenda") {
+      bodyHtml = events.length === 0
+        ? `<div class="card card-padded row-sub">${t.noEventsSelected}</div>`
+        : `<div class="card">${events.map((e, i) => `
+            ${i > 0 ? '<div class="divider"></div>' : ""}
+            <div class="list-row">
+              <div class="row-main">
+                <div class="accent-bar ${sourceBarClass(e.source)}"></div>
+                <div>
+                  <div class="row-title">${state.lang === "de" ? e.titleDe : e.titleEn}</div>
+                  <div class="row-sub num">${e.day}.11 · ${e.allDay ? t.allDay : e.time} · ${e.sub}</div>
+                </div>
+              </div>
+              ${sourceTag(e.source)}
+            </div>
+          `).join("")}</div>`;
+    } else if (state.calMode === "week") {
+      const dayEvents = events.filter(e => e.day === state.calDay);
+      bodyHtml = `
+        <div class="card week-strip">
+          ${weekDays.map(w => {
+            const has = events.some(e => e.day === w.d);
+            return `
+              <button class="day-pill ${state.calDay === w.d ? "is-selected" : ""}" onclick="state.calDay=${w.d};render()">
+                <span style="font-size:10px;opacity:0.8">${w.n}</span>
+                <span class="num" style="font-size:13px;font-weight:700">${w.d}</span>
+                <span class="day-dot" style="opacity:${has ? 1 : 0}"></span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <div class="card">
+          ${dayEvents.length === 0
+            ? `<div class="card-padded row-sub">${t.noEventsDay}</div>`
+            : dayEvents.map((e, i) => `
+                ${i > 0 ? '<div class="divider"></div>' : ""}
+                <div class="list-row">
+                  <div class="row-main">
+                    <div class="accent-bar ${sourceBarClass(e.source)}"></div>
+                    <div>
+                      <div class="row-title">${state.lang === "de" ? e.titleDe : e.titleEn}</div>
+                      <div class="row-sub num">${e.allDay ? t.allDay : e.time} · ${e.sub}</div>
+                    </div>
+                  </div>
+                  ${sourceTag(e.source)}
+                </div>
+              `).join("")
+          }
+        </div>
+      `;
+    } else {
+      const cells = Array.from({ length: 30 }, (_, idx) => idx + 1);
+      const dayEvents = events.filter(e => e.day === state.calDay);
+      bodyHtml = `
+        <div class="card">
+          <div class="card-padded row-between" style="padding-bottom:4px;">
+            <strong class="row-title">November 2026</strong>
+            <button class="link-action" onclick="state.calDay=23;render()">${t.todayWord}</button>
+          </div>
+          <div class="month-grid">
+            ${weekDays.map(d => `<span class="month-weekday">${d.n}</span>`).join("")}
+            ${Array.from({ length: 6 }, () => `<span></span>`).join("")}
+            ${cells.map(d => {
+              const has = events.some(e => e.day === d);
+              return `
+                <button class="day-pill ${state.calDay === d ? "is-selected" : ""}" style="padding:4px 0" onclick="state.calDay=${d};render()">
+                  <span class="num" style="font-size:12px;font-weight:${has ? 700 : 400}">${d}</span>
+                  <span class="day-dot" style="opacity:${has ? 1 : 0}"></span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+        <div class="card">
+          ${dayEvents.length === 0
+            ? `<div class="card-padded row-sub">${t.noEventsDay}</div>`
+            : dayEvents.map((e, i) => `
+                ${i > 0 ? '<div class="divider"></div>' : ""}
+                <div class="list-row">
+                  <div class="row-main">
+                    <div class="accent-bar ${sourceBarClass(e.source)}"></div>
+                    <div>
+                      <div class="row-title">${state.lang === "de" ? e.titleDe : e.titleEn}</div>
+                      <div class="row-sub">${e.sub}</div>
+                    </div>
+                  </div>
+                  ${sourceTag(e.source)}
+                </div>
+              `).join("")
+          }
+        </div>
+      `;
+    }
+
+    return `
+      <div class="stack">
+        ${renderOfflineBanner()}
+        <div class="segmented">
+          <button class="seg-btn ${state.calMode === "agenda" ? "is-active" : ""}" onclick="state.calMode='agenda';render()">${t.agenda}</button>
+          <button class="seg-btn ${state.calMode === "week" ? "is-active" : ""}" onclick="state.calMode='week';render()">${t.week}</button>
+          <button class="seg-btn ${state.calMode === "month" ? "is-active" : ""}" onclick="state.calMode='month';render()">${t.month}</button>
+        </div>
+        <button class="btn-secondary" onclick="openCalendarSources()">
+          <span>${t.outlookTitle}</span>
+          <span class="row-meta num">${state.selectedCalIds.length} ${t.activeWord}</span>
+        </button>
+        ${bodyHtml}
+      </div>
+    `;
+  }
+
+  function renderCourses() {
+    const t = L();
+    if (state.selectedCourseId != null) {
+      const c = PREVIEW.courses.find(x => x.id === state.selectedCourseId);
+      let tabContent = "";
+      if (state.courseTab === "materials") {
+        tabContent = c.sections.length === 0
+          ? `<div class="card card-padded row-sub">—</div>`
+          : c.sections.map(sec => `
+              <div>
+                <div class="section-header"><h4 class="row-title">${sec.name}</h4></div>
+                <div class="card">
+                  ${sec.modules.map((m, i) => `
+                    ${i > 0 ? '<div class="divider"></div>' : ""}
+                    <button class="list-row is-clickable" onclick="openFile('${m.file}', '${m.size}')">
+                      <div>
+                        <div class="row-title">${m.title}</div>
+                        <div class="row-meta num">${m.file} · ${m.size}</div>
+                      </div>
+                      <span class="link-action" style="align-self:center">${t.openWord}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("");
+      } else if (state.courseTab === "assignments") {
+        tabContent = c.assignments.length === 0
+          ? `<div class="card card-padded row-sub">—</div>`
+          : `<div class="card">${c.assignments.map(a => `
+              <div class="card-padded stack-sm">
+                <div class="row-between">
+                  <span class="row-title">${a.name}</span>
+                  <span class="row-meta num" style="color:var(--warning);font-weight:700">${a.due}</span>
+                </div>
+                <div class="row-sub">${a.intro}</div>
+              </div>
+            `).join("")}</div>`;
+      } else {
+        tabContent = c.announcements.length === 0
+          ? `<div class="card card-padded row-sub">—</div>`
+          : `<div class="card">${c.announcements.map(an => `
+              <div class="card-padded stack-sm">
+                <div class="row-title">${an.subject}</div>
+                <div class="row-meta">${an.author} · ${an.date}</div>
+                <div class="row-sub">${an.body}</div>
+              </div>
+            `).join("")}</div>`;
+      }
+
+      return `
+        <div class="stack">
+          ${heroCardHtml({
+            gradient: "grad-purple",
+            eyebrow: c.category,
+            rightHtml: sourceTag("Moodle"),
+            title: c.full,
+            subtitle: c.summary
+          })}
+
+          <div class="segmented">
+            <button class="seg-btn ${state.courseTab === "materials" ? "is-active" : ""}" onclick="state.courseTab='materials';render()">${t.materials}</button>
+            <button class="seg-btn ${state.courseTab === "assignments" ? "is-active" : ""}" onclick="state.courseTab='assignments';render()">${t.assignments}</button>
+            <button class="seg-btn ${state.courseTab === "announcements" ? "is-active" : ""}" onclick="state.courseTab='announcements';render()">${t.announcementsTab}</button>
+          </div>
+
+          ${tabContent}
+
+          <button class="btn-secondary" onclick="openWeb('${c.short}', 'Moodle', 'https://moodle.bbcag.ch/course/view.php?id=${c.id}')">
+            <span>${t.openCourseMoodle}</span>
+            <span style="color:var(--ink-tertiary)">↗</span>
+          </button>
+        </div>
+      `;
+    }
+
+    const q = state.coursesSearch.trim().toLowerCase();
+    const list = PREVIEW.courses.filter(c => !q || c.full.toLowerCase().includes(q) || c.short.toLowerCase().includes(q));
+    return `
+      <div class="stack">
+        ${renderOfflineBanner()}
+        <input class="search-input" type="search" placeholder="${t.searchCourses}" value="${state.coursesSearch}" oninput="state.coursesSearch=this.value;renderPreserve()" />
+        <div class="card">
+          ${list.map((c, i) => `
+            ${i > 0 ? '<div class="divider"></div>' : ""}
+            <button class="list-row is-clickable" onclick="openCourse(${c.id})">
+              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+                <div class="course-tile ${courseGradientClass(c.id)}">${c.short}</div>
+                <div style="flex:1;min-width:0;">
+                  <div class="row-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.full}</div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                    <div class="progress-track"><div class="progress-fill" style="width:${c.progress}%"></div></div>
+                    <span class="row-meta num">${c.progress}%</span>
+                  </div>
+                </div>
+              </div>
+              <span style="color:var(--ink-tertiary);display:flex;align-items:center;">${ICONS.chev}</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  let lastSheetKey = null;
+
+  function renderSheet() {
+    const t = L();
+    const backdrop = document.getElementById("iosSheetBackdrop");
+    const sheet = document.getElementById("iosSheet");
+    if (!state.sheet) {
+      backdrop.style.display = "none";
+      sheet.innerHTML = "";
+      lastSheetKey = null;
+      return;
+    }
+    backdrop.style.display = "flex";
+    const sheetKey = typeof state.sheet === "string"
+      ? state.sheet
+      : `${state.sheet.type}:${state.sheet.gradeId || state.sheet.name || state.sheet.url || ""}`;
+    const body = sheet.querySelector ? sheet.querySelector(".ios-sheet-body") : null;
+    const prevScroll = (body && (lastSheetKey === null || lastSheetKey === sheetKey)) ? (body.scrollTop || 0) : 0;
+    lastSheetKey = sheetKey;
+
+    if (state.sheet === "customize") {
+      const cm = state.commute;
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <strong style="font-size:15px">${t.customizeOverview}</strong>
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.done}</button>
+        </div>
+        <div class="ios-sheet-body stack">
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.widgetOrder}</span></div>
+            <div class="card">
+              ${state.widgets.map((w, idx) => `
+                ${idx > 0 ? '<div class="divider"></div>' : ""}
+                <div class="list-row" style="align-items:center;">
+                  <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+                    ${switchHtml({
+                      on: w.enabled,
+                      label: t.widgetNames[w.kind],
+                      attrs: `data-widget-switch="${idx}" onclick="toggleWidget(${idx}, this)"`
+                    })}
+                    <span class="row-title" style="cursor:pointer;" onclick="toggleWidget(${idx})">${t.widgetNames[w.kind]}</span>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="chip-btn" ${idx === 0 ? "disabled" : ""} onclick="moveWidget(${idx}, -1)">↑</button>
+                    <button class="chip-btn" ${idx === state.widgets.length - 1 ? "disabled" : ""} onclick="moveWidget(${idx}, 1)">↓</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.trainToday}</span></div>
+            <div class="card card-padded stack-sm">
+              <div class="segmented">
+                <button class="seg-btn ${cm.mode === "sbbAPI" ? "is-active" : ""}" onclick="state.commute.mode='sbbAPI';render()">${t.sbbModeApi}</button>
+                <button class="seg-btn ${cm.mode === "manual" ? "is-active" : ""}" onclick="state.commute.mode='manual';render()">${t.sbbModeManual}</button>
+              </div>
+
+              ${cm.mode === "sbbAPI" ? `
+                <div>
+                  <div class="row-meta" style="margin-bottom:5px;">${t.bbcCampusesLabel}</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${Object.values(BBC_CAMPUSES).map(cp => `
+                      <button type="button" class="chip-btn ${cm.selectedCampus === cp.key ? "is-active" : ""}" onclick="selectPreviewCampus('${cp.key}')">${cp.name}</button>
+                    `).join("")}
+                  </div>
+                </div>
+                <div>
+                  <div class="row-meta">${t.homeStation}</div>
+                  <select class="field-select" onchange="setHomeStation(this.value)">
+                    ${SBB_STATIONS.map(s => `<option value="${s}" ${cm.homeStation === s ? "selected" : ""}>${s}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <div class="row-meta">${t.workStation}</div>
+                  <select class="field-select" onchange="setWorkStation(this.value)">
+                    ${SBB_STATIONS.map(s => `<option value="${s}" ${cm.workStation === s ? "selected" : ""}>${s}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="divider"></div>
+                <div class="row-between" style="gap:10px;">
+                  <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
+                    ${switchHtml({
+                      on: cm.useMorningArrival,
+                      label: t.morningArrivalToggle,
+                      attrs: 'data-sbb-switch="morning" onclick="toggleSbbMorningArrival(this)"'
+                    })}
+                    <span class="row-sub" style="font-weight:600;color:var(--ink-primary);cursor:pointer;" onclick="toggleSbbMorningArrival()">${t.morningArrivalToggle}</span>
+                  </div>
+                  <input id="sbbMorningInput" type="time" class="field-input num" style="width:auto;min-width:96px;padding:6px 8px;opacity:${cm.useMorningArrival ? 1 : 0.5};" value="${cm.morningArrivalTime}" ${cm.useMorningArrival ? "" : "disabled"} oninput="setSbbMorningArrivalTime(this.value)" onchange="setSbbMorningArrivalTime(this.value)" />
+                </div>
+                <div class="row-between" style="gap:10px;">
+                  <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
+                    ${switchHtml({
+                      on: cm.useEveningDeparture,
+                      label: t.eveningDepartureToggle,
+                      attrs: 'data-sbb-switch="evening" onclick="toggleSbbEveningDeparture(this)"'
+                    })}
+                    <span class="row-sub" style="font-weight:600;color:var(--ink-primary);cursor:pointer;" onclick="toggleSbbEveningDeparture()">${t.eveningDepartureToggle}</span>
+                  </div>
+                  <input id="sbbEveningInput" type="time" class="field-input num" style="width:auto;min-width:96px;padding:6px 8px;opacity:${cm.useEveningDeparture ? 1 : 0.5};" value="${cm.eveningDepartureTime}" ${cm.useEveningDeparture ? "" : "disabled"} oninput="setSbbEveningDepartureTime(this.value)" onchange="setSbbEveningDepartureTime(this.value)" />
+                </div>
+                <div class="row-meta">${t.tapToPin}</div>
+              ` : `
+                <div class="row-meta">${t.sbbModeManual}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                  <input id="mtLine" class="field-input" placeholder="S3" />
+                  <input id="mtPlat" class="field-input" placeholder="Gl. 2" />
+                  <input id="mtDep" class="field-input num" placeholder="08:05" />
+                  <input id="mtArr" class="field-input num" placeholder="08:14" />
+                </div>
+                <button class="link-action" onclick="addManualTrainPreview()">${t.addTrain}</button>
+              `}
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.weatherTitle}</span></div>
+            <div class="card card-padded stack-sm">
+              <div>
+                <div class="row-meta">${t.homeLabel}</div>
+                <select class="field-select" onchange="state.weather.homeCity=this.value;render()">
+                  ${Object.keys(CITIES).map(c => `<option value="${c}" ${state.weather.homeCity === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <div class="row-meta" style="margin-bottom:5px;">${t.workplaceLabel} · ${t.bbcCampusesLabel}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+                  ${Object.values(BBC_CAMPUSES).map(cp => `
+                    <button type="button" class="chip-btn ${state.weather.workCampus === cp.key ? "is-active" : ""}" onclick="selectPreviewCampus('${cp.key}')">${cp.name}</button>
+                  `).join("")}
+                </div>
+                <select class="field-select" onchange="setWeatherWorkCity(this.value)">
+                  ${Object.keys(CITIES).map(c => `<option value="${c}" ${state.weather.workCity === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.upcomingExams}</span></div>
+            <div class="card card-padded stack-sm">
+              <input id="newExamTitle" class="field-input" placeholder="LB2 Modul 319" />
+              <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;">
+                <input id="newExamSub" class="field-input" placeholder="Modul 319 · Zi. 102" />
+                <input id="newExamDay" class="field-input num" value="29" placeholder="Tag" />
+              </div>
+              <button class="link-action" onclick="addManualExamPreview()">${t.addExam}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.sheet === "outlookCalendars") {
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <strong style="font-size:15px">${t.outlookTitle}</strong>
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.done}</button>
+        </div>
+        <div class="ios-sheet-body stack">
+          <div class="card card-padded stack-sm">
+            <div class="row-between">
+              <span class="row-title">Microsoft Outlook / Exchange</span>
+              ${sourceTag(state.outlookConnected ? t.connected : t.notConnected, state.outlookConnected ? "dot-positive" : "dot-muted")}
+            </div>
+            <div class="row-meta">${t.outlookHint}</div>
+            <button class="btn-secondary" onclick="state.outlookConnected=!state.outlookConnected;render()">
+              <span>${state.outlookConnected ? t.outlookConnected : t.outlookConnect}</span>
+              <span class="link-action">${state.outlookConnected ? t.cancel : t.done}</span>
+            </button>
+          </div>
+
+          <div class="card">
+            ${PREVIEW.calendars.map((cal, idx) => {
+              const disabled = cal.isOutlook && !state.outlookConnected;
+              const checked = !disabled && state.selectedCalIds.includes(cal.id);
+              return `
+                ${idx > 0 ? '<div class="divider"></div>' : ""}
+                <div class="list-row ${disabled ? "" : "is-clickable"}" style="align-items:center;opacity:${disabled ? 0.5 : 1};">
+                  <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;${disabled ? "" : "cursor:pointer;"}" ${disabled ? "" : `onclick="togglePreviewCal('${cal.id}')"`}>
+                    <span class="source-dot" style="width:9px;height:9px;background:${cal.color};"></span>
+                    <div style="min-width:0;">
+                      <div class="row-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cal.title}</div>
+                      <div class="row-meta">${cal.sourceTitle}</div>
+                    </div>
+                  </div>
+                  ${switchHtml({
+                    on: checked,
+                    disabled,
+                    label: cal.title,
+                    attrs: `data-cal-switch="${cal.id}" onclick="togglePreviewCal('${cal.id}', this)"`
+                  })}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    } else if (state.sheet === "settings") {
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <strong style="font-size:16px">${t.settings}</strong>
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.done}</button>
+        </div>
+        <div class="ios-sheet-body stack">
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.accounts}</span></div>
+            <div class="card">
+              <div class="list-row" style="align-items:center;">
+                <div>
+                  <div class="row-title">Bbc Extranet</div>
+                  <div class="row-sub num">${t.lastSynced} 9:38</div>
+                </div>
+                ${sourceTag(state.empty ? t.notConnected : t.connected, state.empty ? "dot-muted" : "dot-positive")}
+              </div>
+              <div class="divider"></div>
+              <div class="list-row" style="align-items:center;">
+                <div>
+                  <div class="row-title">Bbc Moodle</div>
+                  <div class="row-sub num">${t.lastSynced} 9:38</div>
+                </div>
+                ${sourceTag(state.empty ? t.notConnected : t.connected, state.empty ? "dot-muted" : "dot-positive")}
+              </div>
+              <div class="divider"></div>
+              <button class="list-row is-clickable" style="align-items:center;" onclick="openCalendarSources()">
+                <div>
+                  <div class="row-title">${t.outlookTitle}</div>
+                  <div class="row-sub num">${state.selectedCalIds.length} ${t.activeWord}</div>
+                </div>
+                <span style="color:var(--ink-tertiary)">${ICONS.chev}</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.displayLanguage}</span></div>
+            <div class="card card-padded stack-sm">
+              <div class="row-sub" style="font-weight:600">${t.language}</div>
+              <div class="segmented">
+                <button class="seg-btn ${state.lang === "de" ? "is-active" : ""}" onclick="setLang('de')">Deutsch</button>
+                <button class="seg-btn ${state.lang === "en" ? "is-active" : ""}" onclick="setLang('en')">English</button>
+              </div>
+              <div class="row-sub" style="font-weight:600;padding-top:4px;">${t.appearance}</div>
+              <div class="segmented">
+                <button class="seg-btn ${state.theme === "light" ? "is-active" : ""}" onclick="setTheme('light')">${t.light}</button>
+                <button class="seg-btn ${state.theme === "dark" ? "is-active" : ""}" onclick="setTheme('dark')">${t.dark}</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><span class="row-meta" style="font-weight:700;text-transform:uppercase;">${t.about}</span></div>
+            <div class="card card-padded stack-sm">
+              <div class="row-between">
+                <span class="row-sub">${t.version}</span>
+                <span class="row-sub num">1.0.0 (1)</span>
+              </div>
+              <div class="row-meta">${t.keychainNote}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.sheet.type === "weight") {
+      const g = PREVIEW.grades.find(x => x.id === state.sheet.gradeId);
+      const currentRaw = state.customWeights[g.id] ?? g.weightRaw;
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.cancel}</button>
+          <strong style="font-size:15px">${t.editWeight}</strong>
+          <button class="link-action" style="font-size:14px" onclick="saveWeightSheet('${g.id}')">${t.save}</button>
+        </div>
+        <div class="ios-sheet-body stack">
+          <div class="card card-padded stack-sm">
+            <div class="row-title">${g.module}</div>
+            <div class="row-sub">${g.comment} · Note ${g.grade.toFixed(1)}</div>
+            <div class="row-meta" style="padding-top:4px;">${t.weight}</div>
+            <input id="weightModalInput" class="field-input num" value="${currentRaw}" placeholder="1, 0.5, 1/20" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;">
+              ${["1", "0.5", "0.25", "1/20", "2"].map(p => `<button class="chip-btn" onclick="document.getElementById('weightModalInput').value='${p}'">× ${p}</button>`).join("")}
+            </div>
+            <div class="row-meta">${t.weightHint}</div>
+          </div>
+        </div>
+      `;
+    } else if (state.sheet.type === "web") {
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.done}</button>
+          <strong style="font-size:15px">${state.sheet.title}</strong>
+          <span style="width:36px"></span>
+        </div>
+        <div style="padding:8px 14px;background:var(--surface-subtle);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+          ${sourceTag(state.sheet.source)}
+          <span class="row-meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${state.sheet.url}</span>
+        </div>
+        <div class="ios-sheet-body">
+          <div class="card card-padded stack-sm">
+            <div class="row-title">Authenticated Web View Fallback</div>
+            <div class="row-sub">In the native iOS app, this opens <code>WKWebView</code> directly to <strong>${state.sheet.url}</strong>.</div>
+          </div>
+        </div>
+      `;
+    } else if (state.sheet.type === "file") {
+      sheet.innerHTML = `
+        <div class="ios-sheet-header">
+          <button class="link-action" style="font-size:14px" onclick="closeSheet()">${t.done}</button>
+          <strong style="font-size:14px">${state.sheet.name}</strong>
+          <span style="width:36px"></span>
+        </div>
+        <div class="ios-sheet-body">
+          <div class="card card-padded stack-sm">
+            <div class="row-title">QuickLook Document Preview</div>
+            <div class="row-sub">Size: <span class="num">${state.sheet.size}</span>. Renders natively via <code>QLPreviewController</code>.</div>
+          </div>
+        </div>
+      `;
+    }
+    const newBody = sheet.querySelector ? sheet.querySelector(".ios-sheet-body") : null;
+    if (newBody) newBody.scrollTop = prevScroll;
+  }
+
+  window.switchTab = function(tab) {
+    state.tab = tab;
+    if (tab !== "courses") state.selectedCourseId = null;
+    const content = document.getElementById("iosContent");
+    if (content) content.scrollTop = 0;
+    render();
+  };
+  window.setGradesSubTab = function(sub) { state.gradesSubTab = sub; render(); };
+  window.openCourse = function(id) {
+    state.tab = "courses";
+    state.selectedCourseId = id;
+    state.courseTab = "materials";
+    const content = document.getElementById("iosContent");
+    if (content) content.scrollTop = 0;
+    render();
+  };
+  window.goBackCourse = function() {
+    state.selectedCourseId = null;
+    const content = document.getElementById("iosContent");
+    if (content) content.scrollTop = 0;
+    render();
+  };
+  window.openSettings = function() { state.sheet = "settings"; renderSheet(); };
+  window.openCustomize = function() { state.sheet = "customize"; renderSheet(); };
+  window.openCalendarSources = function() { state.sheet = "outlookCalendars"; renderSheet(); };
+  window.toggleWidget = function(idx, elOrBool) {
+    const next = typeof elOrBool === "boolean" ? elOrBool : !state.widgets[idx].enabled;
+    state.widgets[idx].enabled = next;
+    const btn = (elOrBool && typeof elOrBool === "object" && elOrBool.classList)
+      ? elOrBool
+      : document.querySelector(`[data-widget-switch="${idx}"]`);
+    if (btn) {
+      btn.classList.toggle("is-on", next);
+      btn.setAttribute("aria-checked", String(next));
+    }
+    renderTabOnly();
+  };
+  window.moveWidget = function(idx, delta) {
+    const target = idx + delta;
+    if (target < 0 || target >= state.widgets.length) return;
+    const item = state.widgets.splice(idx, 1)[0];
+    state.widgets.splice(target, 0, item);
+    render();
+  };
+  window.toggleBmsRoundHalf = function() {
+    state.bmsRoundHalf = !state.bmsRoundHalf;
+    renderTabOnly();
+  };
+  window.setCommutePeriod = function(period) {
+    if (period !== "morning" && period !== "evening") return;
+    state.commute.period = period;
+    state.commute.expandedId = null;
+    renderTabOnly();
+  };
+  window.toggleExpandConnection = function(id) {
+    state.commute.expandedId = state.commute.expandedId === id ? null : id;
+    renderTabOnly();
+  };
+  window.selectPreviewCampus = function(key) {
+    const campus = BBC_CAMPUSES[key];
+    if (!campus) return;
+    state.commute.selectedCampus = key;
+    state.commute.workStation = campus.sbb;
+    state.commute.expandedId = null;
+    state.commute.pinnedSig = null;
+    state.weather.workCampus = key;
+    state.weather.workCity = campus.city;
+    render();
+  };
+  window.setHomeStation = function(station) {
+    state.commute.homeStation = station;
+    state.commute.expandedId = null;
+    render();
+  };
+  window.setWorkStation = function(station) {
+    state.commute.workStation = station;
+    const matched = Object.values(BBC_CAMPUSES).find(c => c.sbb === station);
+    state.commute.selectedCampus = matched ? matched.key : null;
+    state.commute.expandedId = null;
+    render();
+  };
+  window.setWeatherWorkCity = function(city) {
+    state.weather.workCity = city;
+    state.weather.workCampus = null;
+    render();
+  };
+  window.pinTrain = function(sig) {
+    state.commute.pinnedSig = state.commute.pinnedSig === sig ? null : sig;
+    renderTabOnly();
+  };
+  window.toggleSbbMorningArrival = function(elOrBool) {
+    const next = typeof elOrBool === "boolean" ? elOrBool : !state.commute.useMorningArrival;
+    state.commute.useMorningArrival = next;
+    const btn = (elOrBool && typeof elOrBool === "object" && elOrBool.classList)
+      ? elOrBool
+      : document.querySelector('[data-sbb-switch="morning"]');
+    if (btn) {
+      btn.classList.toggle("is-on", next);
+      btn.setAttribute("aria-checked", String(next));
+    }
+    const inp = document.getElementById("sbbMorningInput");
+    if (inp) {
+      inp.disabled = !next;
+      inp.style.opacity = next ? "1" : "0.5";
+    }
+    renderTabOnly();
+  };
+  window.setSbbMorningArrivalTime = function(val) {
+    if (typeof val === "string" && /^\d{1,2}:\d{2}$/.test(val.trim())) {
+      state.commute.morningArrivalTime = val.trim();
+      renderTabOnly();
+    }
+  };
+  window.toggleSbbEveningDeparture = function(elOrBool) {
+    const next = typeof elOrBool === "boolean" ? elOrBool : !state.commute.useEveningDeparture;
+    state.commute.useEveningDeparture = next;
+    const btn = (elOrBool && typeof elOrBool === "object" && elOrBool.classList)
+      ? elOrBool
+      : document.querySelector('[data-sbb-switch="evening"]');
+    if (btn) {
+      btn.classList.toggle("is-on", next);
+      btn.setAttribute("aria-checked", String(next));
+    }
+    const inp = document.getElementById("sbbEveningInput");
+    if (inp) {
+      inp.disabled = !next;
+      inp.style.opacity = next ? "1" : "0.5";
+    }
+    renderTabOnly();
+  };
+  window.setSbbEveningDepartureTime = function(val) {
+    if (typeof val === "string" && /^\d{1,2}:\d{2}$/.test(val.trim())) {
+      state.commute.eveningDepartureTime = val.trim();
+      renderTabOnly();
+    }
+  };
+  window.addManualTrainPreview = function() {
+    const line = document.getElementById("mtLine")?.value?.trim() || "S3";
+    const dep = document.getElementById("mtDep")?.value?.trim() || "08:05";
+    const arr = document.getElementById("mtArr")?.value?.trim() || "08:14";
+    const plat = document.getElementById("mtPlat")?.value?.trim() || "2";
+    state.commute.manualTrains.push({
+      id: "mt" + Date.now(),
+      line, from: state.commute.homeStation, to: state.commute.workStation, dep, arr, platform: plat
+    });
+    render();
+  };
+  window.addManualExamPreview = function() {
+    const title = document.getElementById("newExamTitle")?.value?.trim();
+    if (!title) return;
+    const sub = document.getElementById("newExamSub")?.value?.trim() || "BMS / Bbc";
+    const day = Math.max(23, Math.min(30, parseInt(document.getElementById("newExamDay")?.value || "29", 10) || 29));
+    state.manualExams.push({
+      id: "mex" + Date.now(), calId: "extranet-school", day, time: "08:15", end: "09:45",
+      titleDe: title, titleEn: title, sub, source: "Extranet", cat: "Exam"
+    });
+    render();
+  };
+  window.togglePreviewCal = function(calId, elOrBool) {
+    const currently = state.selectedCalIds.includes(calId);
+    const next = typeof elOrBool === "boolean" ? elOrBool : !currently;
+    if (next && !currently) state.selectedCalIds.push(calId);
+    if (!next) state.selectedCalIds = state.selectedCalIds.filter(x => x !== calId);
+    const btn = (elOrBool && typeof elOrBool === "object" && elOrBool.classList)
+      ? elOrBool
+      : document.querySelector(`[data-cal-switch="${calId}"]`);
+    if (btn) {
+      btn.classList.toggle("is-on", next);
+      btn.setAttribute("aria-checked", String(next));
+    }
+    renderTabOnly();
+  };
+  window.openWeightEditor = function(gradeId) { state.sheet = { type: "weight", gradeId }; renderSheet(); };
+  window.saveWeightSheet = function(gradeId) {
+    const val = document.getElementById("weightModalInput")?.value?.trim();
+    if (parseWeight(val) != null) state.customWeights[gradeId] = val;
+    state.sheet = null;
+    render();
+  };
+  window.preloadSubject = function(subName) {
+    const list = PREVIEW.grades.filter(g => g.module === subName);
+    state.calcRows = list.map((g, i) => ({ id: i + 1, label: g.comment, grade: g.grade.toFixed(1), weight: g.weightRaw }));
+    render();
+  };
+  window.openWeb = function(title, source, url) { state.sheet = { type: "web", title, source, url }; renderSheet(); };
+  window.openFile = function(name, size) { state.sheet = { type: "file", name, size }; renderSheet(); };
+  window.closeSheet = function() { state.sheet = null; renderSheet(); };
+
+  function updateDesignChrome() {
+    const screen = document.getElementById("iosScreen");
+    if (screen) screen.setAttribute("data-design", state.design);
+    const sel = document.getElementById("designSelect");
+    if (sel) sel.value = state.design;
+    const note = document.getElementById("designNote");
+    if (note) {
+      note.setAttribute("data-design", state.design);
+      note.textContent = L().designNotes[state.design] || "";
+    }
+  }
+
+  window.setDesign = function(d) {
+    if (!["editorial", "ios", "grid"].includes(d)) return;
+    state.design = d;
+    updateDesignChrome();
+    render();
+  };
+
+  window.setLang = function(lang) {
+    state.lang = lang;
+    document.documentElement.lang = lang;
+    const btn = document.getElementById("langToggle");
+    btn.textContent = "Lang: " + lang.toUpperCase();
+    updateDesignChrome();
+    render();
+  };
+
+  window.setTheme = function(t) {
+    state.theme = t;
+    document.getElementById("iosScreen").setAttribute("data-theme", t);
+    const btn = document.getElementById("themeToggle");
+    btn.textContent = "Theme: " + (t === "dark" ? "Dark" : "Light");
+    btn.classList.toggle("is-active", t === "dark");
+    render();
+  };
+
+  window.renderPreserve = function() {
+    const active = document.activeElement;
+    const tag = active && active.tagName === "INPUT" ? Array.from(document.querySelectorAll("#iosContent input")).indexOf(active) : -1;
+    const pos = active && active.selectionStart != null ? active.selectionStart : null;
+    renderTabOnly();
+    if (tag >= 0) {
+      const target = document.querySelectorAll("#iosContent input")[tag];
+      if (target) {
+        target.focus();
+        if (pos != null) target.setSelectionRange(pos, pos);
+      }
+    }
+  };
+
+  function renderTabOnly() {
+    renderNavbar();
+    renderTabBar();
+    const content = document.getElementById("iosContent");
+    const prevScroll = content ? (content.scrollTop || 0) : 0;
+    if (state.tab === "dashboard") content.innerHTML = renderDashboard();
+    else if (state.tab === "grades") content.innerHTML = renderGrades();
+    else if (state.tab === "hours") content.innerHTML = renderHours();
+    else if (state.tab === "calendar") content.innerHTML = renderCalendar();
+    else if (state.tab === "courses") content.innerHTML = renderCourses();
+    if (content) content.scrollTop = prevScroll;
+  }
+
+  function render() {
+    updateDesignChrome();
+    renderTabOnly();
+    renderSheet();
+  }
+
+  document.getElementById("designSelect").addEventListener("change", (e) => {
+    setDesign(e.target.value);
+  });
+  document.getElementById("presetSelect").addEventListener("change", (e) => {
+    document.getElementById("iosDevice").setAttribute("data-preset", e.target.value);
+  });
+  document.getElementById("langToggle").addEventListener("click", () => {
+    setLang(state.lang === "de" ? "en" : "de");
+  });
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    setTheme(state.theme === "light" ? "dark" : "light");
+  });
+  document.getElementById("offlineToggle").addEventListener("click", (e) => {
+    state.offline = !state.offline;
+    e.target.textContent = "Offline Banner: " + (state.offline ? "On" : "Off");
+    e.target.classList.toggle("is-active", state.offline);
+    render();
+  });
+  document.getElementById("emptyToggle").addEventListener("click", (e) => {
+    state.empty = !state.empty;
+    e.target.textContent = "State: " + (state.empty ? "Empty" : "Connected");
+    e.target.classList.toggle("is-active", state.empty);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

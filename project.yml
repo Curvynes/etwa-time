@@ -1,0 +1,53 @@
+name: BbcStudent
+options:
+  bundleIdPrefix: ch.bbcag.student
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  BbcStudent:
+    type: application
+    platform: iOS
+    sources:
+      - path: BbcStudent
+        excludes:
+          - Resources/Info.plist
+          - Resources/Assets.xcassets
+          - Resources/Fonts
+      - path: BbcStudent/Resources/Assets.xcassets
+      - path: BbcStudent/Resources/Fonts
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: BbcStudent
+        PRODUCT_BUNDLE_IDENTIFIER: ch.bbcag.student.dashboard
+        INFOPLIST_FILE: BbcStudent/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+
+  BbcStudentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BbcStudentTests
+    dependencies:
+      - target: BbcStudent
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ch.bbcag.student.dashboard.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/BbcStudent.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BbcStudent"
+        BUNDLE_LOADER: "$(TEST_HOST)"
