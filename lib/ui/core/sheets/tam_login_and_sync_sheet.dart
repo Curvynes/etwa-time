@@ -1091,27 +1091,19 @@ class _TAMAccountSectionState extends State<_TAMAccountSection> {
           ],
         ),
         const SizedBox(height: BbcSpacing.sm),
-        DropdownButtonFormField<String>(
-          initialValue: selectedSlug,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: l10n.tamSchoolPickerLabel,
-            labelStyle: BbcTypography.caption.copyWith(color: c.inkSecondary),
-          ),
-          items: [
+        SearchablePickerField<String>(
+          sheetTitle: l10n.tamSchoolPickerLabel,
+          labelText: l10n.tamSchoolPickerLabel,
+          selectedValue: selectedSlug,
+          options: [
             for (final school in schools)
-              DropdownMenuItem<String>(
+              SearchablePickerOption<String>(
                 value: school.slug,
-                child: Text(
-                  '${school.name} (${school.slug.toUpperCase()})',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BbcTypography.body.copyWith(color: c.inkPrimary),
-                ),
+                label: '${school.name} (${school.slug.toUpperCase()})',
+                subtitle: school.slug.toUpperCase(),
               ),
           ],
           onChanged: (slug) {
-            if (slug == null) return;
             widget.store.updatePreferences((prefs) {
               if (widget.vocational) {
                 prefs.tam.vocationalSchoolSlug = slug;

@@ -7,6 +7,7 @@ import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 import 'grade_calculator_view.dart';
 import 'grades_view_model.dart';
+import 'subject_grades_detail_page.dart';
 
 /// Grades screen supporting Berufsschule, Bbc, and BMS tabs, BMS promotion check,
 /// M162 remainder weights, custom weight overrides, manual grade entry, and grade calculator.
@@ -25,7 +26,6 @@ class GradesView extends StatefulWidget {
 class _GradesViewState extends State<GradesView> {
   GradesSectionTab _sectionTab = GradesSectionTab.berufsschule;
   final _searchController = TextEditingController();
-  final Set<String> _expandedSubjects = <String>{};
   bool _isMoodleSectionExpanded = false;
 
   @override
@@ -42,9 +42,6 @@ class _GradesViewState extends State<GradesView> {
     }
     return _sectionTab;
   }
-
-  String _expansionKey(GradesSectionTab tab, String subject) =>
-      '${tab.id}::$subject';
 
   void _openCalculatorSheet(GradesViewModel vm, L10n l10n) {
     final c = context.bbcColors;
@@ -83,7 +80,10 @@ class _GradesViewState extends State<GradesView> {
     );
   }
 
-  void _openManualGradeSheet(SchoolGradeCategory initialSchool) {
+  void _openManualGradeSheet(
+    SchoolGradeCategory initialSchool, {
+    String? initialSubject,
+  }) {
     final distinctSubjects = GradesViewModel(_store).distinctSubjectNames;
     showModalBottomSheet<void>(
       context: context,
@@ -94,8 +94,9 @@ class _GradesViewState extends State<GradesView> {
         return _AddManualGradeSheet(
           store: _store,
           initialSchool: initialSchool,
+          initialSubject: initialSubject,
           distinctSubjects: distinctSubjects,
-          onSaved: (targetSchool, cleanSubject) {
+          onSaved: (targetSchool, _) {
             final targetTab = switch (targetSchool) {
               SchoolGradeCategory.berufsschule => GradesSectionTab.berufsschule,
               SchoolGradeCategory.bbc => GradesSectionTab.bbc,
@@ -103,13 +104,29 @@ class _GradesViewState extends State<GradesView> {
                   ? GradesSectionTab.bms
                   : GradesSectionTab.berufsschule,
             };
-            setState(() {
-              _sectionTab = targetTab;
-              _expandedSubjects.add(_expansionKey(targetTab, cleanSubject));
-            });
+            if (mounted) {
+              setState(() {
+                _sectionTab = targetTab;
+              });
+            }
           },
         );
       },
+    );
+  }
+
+  void _openSubjectDetailPage(GradesSectionTab tab, String subjectName) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SubjectGradesDetailPage(
+          store: _store,
+          tab: tab,
+          subjectName: subjectName,
+          onEditWeight: _openWeightEditorSheet,
+          onAddGrade: (school, subject) =>
+              _openManualGradeSheet(school, initialSubject: subject),
+        ),
+      ),
     );
   }
 
@@ -252,6 +269,11 @@ class _GradesViewState extends State<GradesView> {
           appBar: AppBar(
             centerTitle: true,
             automaticallyImplyLeading: false,
+            leading: IconButton(
+              icon: Icon(Icons.calculate_outlined, color: c.brandPrimary),
+              tooltip: l10n.openCalculatorLabel,
+              onPressed: () => _openCalculatorSheet(vm, l10n),
+            ),
             title: Text(l10n.navGrades),
             actions: [
               if (_store.isAnySyncing)
@@ -265,11 +287,6 @@ class _GradesViewState extends State<GradesView> {
                     ),
                   ),
                 ),
-              IconButton(
-                icon: Icon(Icons.calculate_outlined, color: c.brandPrimary),
-                tooltip: l10n.openCalculatorLabel,
-                onPressed: () => _openCalculatorSheet(vm, l10n),
-              ),
               IconButton(
                 icon: Icon(Icons.settings_outlined, color: c.brandPrimary),
                 tooltip: l10n.navSettings,
@@ -399,9 +416,8 @@ class _GradesViewState extends State<GradesView> {
         }
       case GradesSectionTab.bms:
         if (hasUnfilteredSubjects) {
-          widgets.addAll(
-            _buildBmsHeroAndCriteria(
-              c,
+          widgets.add(
+            _buildBmsHeroCard(
               vm.bmsEvaluation,
               l10n,
             ),
@@ -409,17 +425,6 @@ class _GradesViewState extends State<GradesView> {
           widgets.add(const SizedBox(height: BbcSpacing.md));
         }
     }
-
-    widgets.add(
-      _buildSchoolControlsCard(
-        c,
-        vm,
-        l10n,
-        tab: tab,
-        subjectCount: unfilteredSubjects.length,
-      ),
-    );
-    widgets.add(const SizedBox(height: BbcSpacing.md));
 
     if (!hasUnfilteredSubjects) {
       widgets.addAll(_buildEmptySchoolState(context, vm, l10n, tab));
@@ -432,7 +437,7 @@ class _GradesViewState extends State<GradesView> {
         ),
       );
     } else {
-      widgets.add(_buildExpandableSubjectsSection(c, vm, l10n, tab, subjects));
+      widgets.add(_buildSubjectsSection(c, vm, l10n, tab, subjects));
     }
 
     widgets.add(const SizedBox(height: BbcSpacing.md));
@@ -522,160 +527,45 @@ class _GradesViewState extends State<GradesView> {
     );
   }
 
-  List<Widget> _buildBmsHeroAndCriteria(
-    BbcColors c,
+  Widget _buildBmsHeroCard(
     BMSPromotionResult result,
     L10n l10n,
   ) {
-    return [
-      HeroSummaryCard(
-        gradient: result.isPassed
-            ? BBCBrandGradient.victoryGreen
-            : BBCBrandGradient.inspirationalPurple,
-        eyebrow: l10n.bmsHeaderTitle.toUpperCase(),
-        title: result.isPassed ? l10n.bmsPassedTitle : l10n.bmsFailedTitle,
-        subtitle:
-            result.isPassed ? l10n.bmsPassedSubtitle : l10n.bmsFailedSubtitle,
-        metrics: [
-          MetricTileData(
-            id: 'bms-avg',
-            label: l10n.averageLabel,
-            value: result.overallAverage.toStringAsFixed(2),
-            detail: '>= 4.0',
-            tone: result.meetsAverageCriterion
-                ? MetricTone.positive
-                : MetricTone.critical,
-          ),
-          MetricTileData(
-            id: 'bms-below',
-            label: '< 4.0',
-            value: '${result.countBelowFour} / 2',
-            detail: l10n.segGrades,
-            tone: result.meetsCountCriterion
-                ? MetricTone.positive
-                : MetricTone.critical,
-          ),
-          MetricTileData(
-            id: 'bms-deficit',
-            label: 'Minus',
-            value: '-${result.deficitSum.toStringAsFixed(1)}',
-            detail: 'max -2.0',
-            tone: result.meetsDeficitCriterion
-                ? MetricTone.positive
-                : MetricTone.critical,
-          ),
-        ],
-      ),
-      const SizedBox(height: BbcSpacing.sm),
-      BbcCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            _buildCriterionRow(
-              c,
-              title: l10n.bmsCriterionAverage,
-              detail: result.overallAverage.toStringAsFixed(2),
-              passed: result.meetsAverageCriterion,
-            ),
-            const HairlineDivider(),
-            _buildCriterionRow(
-              c,
-              title: l10n.bmsCriterionBelowFourCount,
-              detail: '${result.countBelowFour} / 2',
-              passed: result.meetsCountCriterion,
-            ),
-            const HairlineDivider(),
-            _buildCriterionRow(
-              c,
-              title: l10n.bmsCriterionDeficit,
-              detail: '-${result.deficitSum.toStringAsFixed(1)} / -2.0',
-              passed: result.meetsDeficitCriterion,
-            ),
-          ],
+    return HeroSummaryCard(
+      gradient: result.isPassed
+          ? BBCBrandGradient.victoryGreen
+          : BBCBrandGradient.inspirationalPurple,
+      eyebrow: l10n.bmsHeaderTitle.toUpperCase(),
+      title: result.isPassed ? l10n.bmsPassedTitle : l10n.bmsFailedTitle,
+      metrics: [
+        MetricTileData(
+          id: 'bms-avg',
+          label: l10n.averageLabel,
+          value: result.overallAverage.toStringAsFixed(2),
+          detail: '>= 4.0',
+          tone: result.meetsAverageCriterion
+              ? MetricTone.positive
+              : MetricTone.critical,
         ),
-      ),
-    ];
-  }
-
-  Widget _buildCriterionRow(
-    BbcColors c, {
-    required String title,
-    required String detail,
-    required bool passed,
-  }) {
-    final statusColor = passed ? c.positive : c.critical;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BbcSpacing.md,
-        vertical: BbcSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          Icon(
-            passed ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            size: 18,
-            color: statusColor,
-          ),
-          const SizedBox(width: BbcSpacing.sm),
-          Expanded(
-            child: Text(
-              title,
-              style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
-            ),
-          ),
-          const SizedBox(width: BbcSpacing.xs),
-          Text(
-            detail,
-            style: BbcTypography.tabular(
-              BbcTypography.captionBold.copyWith(color: statusColor),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSchoolControlsCard(
-    BbcColors c,
-    GradesViewModel vm,
-    L10n l10n, {
-    required GradesSectionTab tab,
-    required int subjectCount,
-  }) {
-    return BbcCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          if (vm.distinctSubjectNames.isNotEmpty) ...[
-            ListTile(
-              title: Text(
-                _subjectPickerLabel(tab, l10n),
-                style: BbcTypography.bodyMedium.copyWith(color: c.brandPrimary),
-              ),
-              trailing: Text(
-                '$subjectCount / ${vm.distinctSubjectNames.length}',
-                style: BbcTypography.tabular(
-                  BbcTypography.caption.copyWith(color: c.inkSecondary),
-                ),
-              ),
-              onTap: () => _openSubjectPicker(tab),
-            ),
-            const HairlineDivider(),
-          ],
-          ListTile(
-            leading: Icon(
-              Icons.add_circle_outline_rounded,
-              color: c.brandPrimary,
-              size: 20,
-            ),
-            title: Text(
-              l10n.addManualGradeLabel,
-              style: BbcTypography.bodyMedium.copyWith(color: c.brandPrimary),
-            ),
-            onTap: () => _openManualGradeSheet(tab.schoolCategory),
-          ),
-        ],
-      ),
+        MetricTileData(
+          id: 'bms-below',
+          label: '< 4.0',
+          value: '${result.countBelowFour} / 2',
+          detail: l10n.segGrades,
+          tone: result.meetsCountCriterion
+              ? MetricTone.positive
+              : MetricTone.critical,
+        ),
+        MetricTileData(
+          id: 'bms-deficit',
+          label: 'Minus',
+          value: '-${result.deficitSum.toStringAsFixed(1)}',
+          detail: 'max -2.0',
+          tone: result.meetsDeficitCriterion
+              ? MetricTone.positive
+              : MetricTone.critical,
+        ),
+      ],
     );
   }
 
@@ -779,7 +669,7 @@ class _GradesViewState extends State<GradesView> {
     ];
   }
 
-  Widget _buildExpandableSubjectsSection(
+  Widget _buildSubjectsSection(
     BbcColors c,
     GradesViewModel vm,
     L10n l10n,
@@ -797,229 +687,130 @@ class _GradesViewState extends State<GradesView> {
       children: [
         SectionHeader(
           title: headerTitle,
-          trailing: TextButton.icon(
-            onPressed: () => _openManualGradeSheet(tab.schoolCategory),
-            icon: const Icon(Icons.add_rounded, size: 16),
-            label: Text(l10n.addManualGradeLabel),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (vm.distinctSubjectNames.isNotEmpty)
+                IconButton(
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _subjectPickerLabel(tab, l10n),
+                  icon: Icon(
+                    Icons.tune_rounded,
+                    size: 20,
+                    color: c.brandPrimary,
+                  ),
+                  onPressed: () => _openSubjectPicker(tab),
+                ),
+              IconButton(
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.addManualGradeLabel,
+                icon: Icon(
+                  Icons.add_rounded,
+                  size: 22,
+                  color: c.brandPrimary,
+                ),
+                onPressed: () => _openManualGradeSheet(tab.schoolCategory),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: BbcSpacing.xs),
-        for (var i = 0; i < subjects.length; i++) ...[
-          _buildSubjectCard(c, vm, l10n, tab, subjects[i]),
-          if (i < subjects.length - 1) const SizedBox(height: BbcSpacing.sm),
-        ],
+        BbcCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < subjects.length; i++) ...[
+                _buildSubjectRow(c, l10n, tab, subjects[i]),
+                if (i < subjects.length - 1) const HairlineDivider(),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildSubjectCard(
+  Widget _buildSubjectRow(
     BbcColors c,
-    GradesViewModel vm,
     L10n l10n,
     GradesSectionTab tab,
     SubjectCardItem subject,
   ) {
-    final key = _expansionKey(tab, subject.subjectName);
-    final isExpanded = _expandedSubjects.contains(key);
-    final accentColor = subject.isPassing ? c.positive : c.critical;
     final isDe = _store.preferences.language == AppLanguage.german;
     final countText =
         '${subject.grades.length} ${subject.grades.length == 1 ? (isDe ? 'Note' : 'grade') : (isDe ? 'Noten' : 'grades')}';
 
-    return BbcCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          InkWell(
-            onTap: () {
-              setState(() {
-                if (isExpanded) {
-                  _expandedSubjects.remove(key);
-                } else {
-                  _expandedSubjects.add(key);
-                }
-              });
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 74),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: BbcSpacing.md,
-                  vertical: BbcSpacing.sm,
-                ),
-                child: Row(
+    return InkWell(
+      onTap: () => _openSubjectDetailPage(tab, subject.subjectName),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 68),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BbcSpacing.md,
+            vertical: BbcSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 3,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                    Text(
+                      subject.subjectName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
                     ),
-                    const SizedBox(width: BbcSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
                         children: [
                           Text(
-                            subject.subjectName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: BbcTypography.cardTitle
-                                .copyWith(color: c.inkPrimary),
+                            'Ø ${subject.exactAverage.toStringAsFixed(2)}',
+                            style: BbcTypography.tabular(
+                              BbcTypography.captionBold
+                                  .copyWith(color: c.inkSecondary),
+                            ),
                           ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              children: [
-                                Text(
-                                  'Ø ${subject.exactAverage.toStringAsFixed(2)}',
-                                  style: BbcTypography.tabular(
-                                    BbcTypography.captionBold
-                                        .copyWith(color: c.inkSecondary),
-                                  ),
-                                ),
-                                Text(
-                                  ' · ${l10n.roundedAverageShort} ${subject.roundedAverage.toStringAsFixed(1)}',
-                                  style: BbcTypography.tabular(
-                                    BbcTypography.caption
-                                        .copyWith(color: c.inkTertiary),
-                                  ),
-                                ),
-                                Text(
-                                  ' · $countText',
-                                  style: BbcTypography.tabular(
-                                    BbcTypography.caption
-                                        .copyWith(color: c.inkTertiary),
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            ' · ${l10n.roundedAverageShort} ${subject.roundedAverage.toStringAsFixed(1)}',
+                            style: BbcTypography.tabular(
+                              BbcTypography.caption
+                                  .copyWith(color: c.inkTertiary),
+                            ),
+                          ),
+                          Text(
+                            ' · $countText',
+                            style: BbcTypography.tabular(
+                              BbcTypography.caption
+                                  .copyWith(color: c.inkTertiary),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: BbcSpacing.xs),
-                    GradeBadge(value: subject.displayGrade),
-                    const SizedBox(width: BbcSpacing.xs),
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      color: c.inkTertiary,
-                      size: 20,
-                    ),
                   ],
                 ),
               ),
-            ),
-          ),
-          AnimatedCrossFade(
-            firstChild: const SizedBox.shrink(),
-            secondChild: Container(
-              color: c.surfaceSubtle.withValues(alpha: 0.45),
-              child: Column(
-                children: [
-                  for (final grade in subject.grades) ...[
-                    const HairlineDivider(),
-                    _buildIndividualGradeRow(
-                      c,
-                      vm,
-                      grade,
-                      fallbackSubject: subject.subjectName,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            crossFadeState: isExpanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 200),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIndividualGradeRow(
-    BbcColors c,
-    GradesViewModel vm,
-    ExtranetGrade grade, {
-    required String fallbackSubject,
-  }) {
-    final isManual = grade.id.startsWith('manual-');
-    final comment = grade.comment?.trim() ?? '';
-    final titleText = comment.isNotEmpty ? comment : fallbackSubject;
-    final weightText = vm.effectiveWeightLabel(grade) ?? '1';
-    final isM162Remainder = !isManual &&
-        !_store.preferences.customWeightsByGradeID.containsKey(grade.id) &&
-        grade.weightDisplay == null &&
-        grade.weight != null &&
-        grade.weight! > 0 &&
-        grade.weight! < 1.0 &&
-        GradeAggregationHelper.extractModuleNumber(grade.moduleName ?? '') ==
-            '162';
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: BbcSpacing.md,
-          vertical: BbcSpacing.xs,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                titleText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.xs),
-            InkWell(
-              onTap: () => _openWeightEditorSheet(grade, vm),
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
-                decoration: ShapeDecoration(
-                  color: c.brandPrimary.withValues(alpha: 0.10),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  isM162Remainder ? 'x $weightText (M162)' : 'x $weightText',
-                  style: BbcTypography.tabular(
-                    BbcTypography.micro.copyWith(color: c.brandPrimary),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.xs),
-            GradeBadge(value: grade.grade),
-            if (isManual) ...[
-              const SizedBox(width: BbcSpacing.xxs),
-              IconButton(
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: c.critical,
-                ),
-                onPressed: () => _store.deleteManualGrade(grade.id),
+              const SizedBox(width: BbcSpacing.sm),
+              GradeBadge(value: subject.displayGrade),
+              const SizedBox(width: BbcSpacing.xs),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: c.inkTertiary,
+                size: 20,
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1169,12 +960,14 @@ class _AddManualGradeSheet extends StatefulWidget {
   const _AddManualGradeSheet({
     required this.store,
     required this.initialSchool,
+    this.initialSubject,
     required this.distinctSubjects,
     required this.onSaved,
   });
 
   final AppStore store;
   final SchoolGradeCategory initialSchool;
+  final String? initialSubject;
   final List<String> distinctSubjects;
   final void Function(SchoolGradeCategory school, String subject) onSaved;
 
@@ -1197,6 +990,9 @@ class _AddManualGradeSheetState extends State<_AddManualGradeSheet> {
   void initState() {
     super.initState();
     _school = widget.initialSchool;
+    if ((widget.initialSubject ?? '').trim().isNotEmpty) {
+      _subjectController.text = widget.initialSubject!.trim();
+    }
   }
 
   @override
@@ -1298,29 +1094,34 @@ class _AddManualGradeSheetState extends State<_AddManualGradeSheet> {
           TextField(
             controller: _subjectController,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: l10n.gradeSubjectPlaceholder),
-          ),
-          if (widget.distinctSubjects.isNotEmpty) ...[
-            const SizedBox(height: BbcSpacing.xs),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final subject in widget.distinctSubjects.take(8))
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        label: Text(subject),
-                        selected: _subjectController.text == subject,
-                        onSelected: (_) {
-                          setState(() => _subjectController.text = subject);
-                        },
-                      ),
-                    ),
-                ],
-              ),
+            decoration: InputDecoration(
+              labelText: l10n.gradeSubjectPlaceholder,
+              suffixIcon: widget.distinctSubjects.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(Icons.search_rounded, color: c.brandPrimary),
+                      tooltip: l10n.filterGradesPrompt,
+                      onPressed: () async {
+                        final picked = await showSearchablePickerSheet<String>(
+                          context,
+                          title: l10n.gradeSubjectPlaceholder,
+                          selectedValue: _subjectController.text.trim(),
+                          searchHint: l10n.filterGradesPrompt,
+                          options: [
+                            for (final subject in widget.distinctSubjects)
+                              SearchablePickerOption<String>(
+                                value: subject,
+                                label: subject,
+                              ),
+                          ],
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _subjectController.text = picked);
+                        }
+                      },
+                    )
+                  : null,
             ),
-          ],
+          ),
           const SizedBox(height: BbcSpacing.sm),
           TextField(
             controller: _titleController,

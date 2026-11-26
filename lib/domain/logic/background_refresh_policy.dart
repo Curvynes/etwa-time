@@ -172,23 +172,25 @@ abstract final class BackgroundRefreshPolicy {
 
     final morningTarget =
         _minutesSinceMidnight(commute.morningArrivalTime) ?? (7 * 60 + 39);
-    if (_isWithinMinuteWindow(
-      nowMinutes: nowMinutes,
-      weekday: weekday,
-      rangeStart: morningTarget - 90,
-      rangeEnd: morningTarget + 30,
-    )) {
+    if (commute.useMorningArrivalTime &&
+        _isWithinMinuteWindow(
+          nowMinutes: nowMinutes,
+          weekday: weekday,
+          rangeStart: morningTarget - 90,
+          rangeEnd: morningTarget + 30,
+        )) {
       return CommuteLegPeriod.morning;
     }
 
     final eveningTarget =
         _minutesSinceMidnight(commute.eveningDepartureTime) ?? (17 * 60 + 5);
-    if (_isWithinMinuteWindow(
-      nowMinutes: nowMinutes,
-      weekday: weekday,
-      rangeStart: eveningTarget - 60,
-      rangeEnd: eveningTarget + 45,
-    )) {
+    if (commute.useEveningDepartureTime &&
+        _isWithinMinuteWindow(
+          nowMinutes: nowMinutes,
+          weekday: weekday,
+          rangeStart: eveningTarget - 60,
+          rangeEnd: eveningTarget + 45,
+        )) {
       return CommuteLegPeriod.evening;
     }
 
@@ -329,7 +331,9 @@ abstract final class BackgroundRefreshPolicy {
 
   static Duration effectiveTamInterval(DisplayPreferences preferences) =>
       Duration(
-        minutes: preferences.tamBackgroundSyncIntervalMinutes == 60 ? 60 : 30,
+        minutes: DisplayPreferences.normalizeTamSyncInterval(
+          preferences.tamBackgroundSyncIntervalMinutes,
+        ),
       );
 
   static DateTime? nextEarliestBeginDate({

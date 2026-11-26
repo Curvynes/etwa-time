@@ -412,7 +412,7 @@ class _DashboardViewState extends State<DashboardView> {
     final commute = _store.preferences.commute;
     final connections = vm.displayedSBBConnections;
     final cancelledCount = commute.mode == CommuteMode.sbbAPI
-        ? (commute.hasConfiguredRoute
+        ? (commute.hasConfiguredRoute && commute.hasAnyPeriodEnabled
             ? connections.where((conn) => conn.isCancelled).length
             : 0)
         : commute.manualTrains.where(_isManualTrainCancelled).length;
@@ -430,7 +430,8 @@ class _DashboardViewState extends State<DashboardView> {
                 const SizedBox(width: BbcSpacing.xs),
               ],
               if (commute.mode == CommuteMode.sbbAPI &&
-                  commute.hasConfiguredRoute)
+                  commute.hasConfiguredRoute &&
+                  commute.hasBothPeriodsEnabled)
                 IconButton(
                   icon: Icon(
                     Icons.swap_horiz_rounded,
@@ -482,18 +483,30 @@ class _DashboardViewState extends State<DashboardView> {
       return _configureWidgetRow(c, prompt: l10n.configureRoutePrompt);
     }
 
+    if (!commute.hasAnyPeriodEnabled) {
+      return _buildNoCommuteTimeState(c, l10n);
+    }
+
+    final singlePeriodTimeLabel = !commute.hasBothPeriodsEnabled &&
+            commute.activeQueryTime != null
+        ? (commute.activeQueryIsArrival
+            ? '<= ${commute.activeQueryTime}'
+            : '>= ${commute.activeQueryTime}')
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            BbcSpacing.md,
-            BbcSpacing.sm,
-            BbcSpacing.md,
-            BbcSpacing.xs,
+        if (commute.hasBothPeriodsEnabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              BbcSpacing.md,
+              BbcSpacing.sm,
+              BbcSpacing.md,
+              BbcSpacing.xs,
+            ),
+            child: _buildCommutePeriodBar(c, l10n, commute),
           ),
-          child: _buildCommutePeriodBar(c, l10n, commute),
-        ),
         Container(
           color: c.surfaceSubtle,
           padding: const EdgeInsets.symmetric(
@@ -512,6 +525,15 @@ class _DashboardViewState extends State<DashboardView> {
                   ),
                 ),
               ),
+              if (singlePeriodTimeLabel != null) ...[
+                const SizedBox(width: BbcSpacing.xs),
+                Text(
+                  singlePeriodTimeLabel,
+                  style: BbcTypography.tabular(
+                    BbcTypography.captionBold.copyWith(color: c.inkSecondary),
+                  ),
+                ),
+              ],
               if (_store.sbbSync.isSyncing) ...[
                 const SizedBox(width: BbcSpacing.xs),
                 const SizedBox(
@@ -662,7 +684,7 @@ class _DashboardViewState extends State<DashboardView> {
     CommutePreferences commute,
     CommuteLegPeriod period,
   ) {
-    final isSelected = commute.activePeriod == period;
+    final isSelected = commute.effectiveActivePeriod == period;
     final label = switch (period) {
       CommuteLegPeriod.morning =>
         '${l10n.commuteMorning}${commute.useMorningArrivalTime ? ' · <= ${commute.morningArrivalTime}' : ''}',
@@ -2287,6 +2309,50 @@ class _DashboardViewState extends State<DashboardView> {
               ),
             ),
             Icon(Icons.chevron_right_rounded, size: 18, color: c.inkTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoCommuteTimeState(BbcColors c, L10n l10n) {
+    return InkWell(
+      onTap: _openCustomizeSheet,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BbcSpacing.md,
+          vertical: BbcSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.schedule_rounded, size: 24, color: c.inkTertiary),
+            const SizedBox(height: BbcSpacing.xs),
+            Text(
+              l10n.noCommuteTimeSelectedTitle,
+              textAlign: TextAlign.center,
+              style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.noCommuteTimeSelectedHint,
+              textAlign: TextAlign.center,
+              style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+            ),
+            const SizedBox(height: BbcSpacing.sm),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.tune_rounded, size: 15, color: c.brandPrimary),
+                const SizedBox(width: 6),
+                Text(
+                  l10n.configureCommuteAction,
+                  style: BbcTypography.captionBold.copyWith(
+                    color: c.brandPrimary,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

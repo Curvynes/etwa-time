@@ -505,9 +505,20 @@ class TimesheetInterval {
 
   factory TimesheetInterval.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const TimesheetInterval();
+    String? cleanTime(dynamic raw) {
+      if (raw is! String) return null;
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
     return TimesheetInterval(
-      from: json['from'] as String?,
-      to: json['to'] as String?,
+      from: cleanTime(json['from']) ??
+          cleanTime(json['start']) ??
+          cleanTime(json['fromTime']),
+      to: cleanTime(json['to']) ??
+          cleanTime(json['end']) ??
+          cleanTime(json['until']) ??
+          cleanTime(json['toTime']),
       manualFrom: json['manualFrom'] as bool?,
       manualTo: json['manualTo'] as bool?,
       type: json['type'] as String?,
@@ -551,9 +562,10 @@ class TimesheetRecord {
   static int _fallbackCounter = 0;
 
   bool get isOpenInterval {
-    final hasFrom = (interval.from ?? '').isNotEmpty;
-    final hasTo = (interval.to ?? '').isNotEmpty;
-    return hasFrom && !hasTo;
+    final hasFrom = (interval.from ?? '').trim().isNotEmpty;
+    final hasTo = (interval.to ?? '').trim().isNotEmpty;
+    final hasFinalDuration = durationSeconds != null && durationSeconds! > 0;
+    return hasFrom && !hasTo && !hasFinalDuration;
   }
 
   /// Computes recorded duration in minutes using `interval.from`/`to`
@@ -569,6 +581,9 @@ class TimesheetRecord {
       final toMins = minutesOfDay(interval.to);
       if (toMins != null) {
         return max(0, toMins - fromMins);
+      }
+      if (durationSeconds != null && durationSeconds! > 0) {
+        return max(0, durationSeconds! ~/ 60);
       }
       // Open interval: only estimate elapsed time if the record belongs to today.
       if (date != null && ZurichTime.isSameZurichDay(date!, now)) {
@@ -646,14 +661,7 @@ class TimesheetRecord {
         json['interval'] as Map<String, dynamic>,
       );
     } else {
-      interval = TimesheetInterval(
-        from: json['from'] as String?,
-        to: json['to'] as String?,
-        manualFrom: json['manualFrom'] as bool?,
-        manualTo: json['manualTo'] as bool?,
-        type: json['type'] as String?,
-        amount: (json['amount'] as num?)?.toDouble(),
-      );
+      interval = TimesheetInterval.fromJson(json);
     }
 
     return TimesheetRecord(

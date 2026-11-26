@@ -399,7 +399,11 @@ class _RootTabViewState extends State<RootTabView> {
           bottomNavigationBar: c.isLiquidGlass
               ? ClipRect(
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    filter: ImageFilter.blur(
+                      sigmaX: 14,
+                      sigmaY: 14,
+                      tileMode: TileMode.clamp,
+                    ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: c.glassSurface,
@@ -417,42 +421,7 @@ class _RootTabViewState extends State<RootTabView> {
               : navBar,
         );
 
-        if (!c.isLiquidGlass) {
-          return scaffold;
-        }
-
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [c.ambientTop, c.canvas, c.ambientBottom],
-                      stops: const [0.0, 0.48, 1.0],
-                    ),
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: Alignment.topRight,
-                        radius: 1.15,
-                        colors: [
-                          c.brandPrimary.withValues(alpha: 0.14),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            scaffold,
-          ],
-        );
+        return BbcGlassBackdrop(child: scaffold);
       },
     );
   }

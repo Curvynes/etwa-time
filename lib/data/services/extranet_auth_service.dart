@@ -283,13 +283,13 @@ class ExtranetAuthService {
     if (active != null) return active;
 
     final epoch = _authEpoch;
-    final future = _performRefresh(epoch);
-    _activeRefreshFuture = future;
-    future.whenComplete(() {
+    late final Future<ExtranetToken> future;
+    future = _performRefresh(epoch).whenComplete(() {
       if (identical(_activeRefreshFuture, future)) {
         _activeRefreshFuture = null;
       }
     });
+    _activeRefreshFuture = future;
     return future;
   }
 

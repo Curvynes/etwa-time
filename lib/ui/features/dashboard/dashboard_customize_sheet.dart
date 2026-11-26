@@ -438,6 +438,11 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
                   onChanged: (val) {
                     _store.updatePreferences((prefs) {
                       prefs.commute.useMorningArrivalTime = val;
+                      if (!val && prefs.commute.useEveningDepartureTime) {
+                        prefs.commute.activePeriod = CommuteLegPeriod.evening;
+                      } else if (val && !prefs.commute.useEveningDepartureTime) {
+                        prefs.commute.activePeriod = CommuteLegPeriod.morning;
+                      }
                     });
                     unawaited(_store.refreshSBBConnections());
                   },
@@ -473,6 +478,11 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
                   onChanged: (val) {
                     _store.updatePreferences((prefs) {
                       prefs.commute.useEveningDepartureTime = val;
+                      if (!val && prefs.commute.useMorningArrivalTime) {
+                        prefs.commute.activePeriod = CommuteLegPeriod.morning;
+                      } else if (val && !prefs.commute.useMorningArrivalTime) {
+                        prefs.commute.activePeriod = CommuteLegPeriod.evening;
+                      }
                     });
                     unawaited(_store.refreshSBBConnections());
                   },
@@ -497,7 +507,8 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
                       fallbackMinute: 5,
                     ),
                   ),
-                if (commute.hasConfiguredRoute) ...[
+                if (commute.hasConfiguredRoute &&
+                    commute.hasBothPeriodsEnabled) ...[
                   const HairlineDivider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -514,32 +525,33 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
                     ),
                     onTap: _store.swapCommuteDirection,
                   ),
-                  if (commute.preferredTrainSignature != null) ...[
-                    const HairlineDivider(),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${l10n.preferredTrainLabel}: ${commute.preferredTrainSignature!.replaceAll('|', ' · ')}',
-                            style: BbcTypography.caption
-                                .copyWith(color: c.inkSecondary),
-                          ),
+                ],
+                if (commute.hasConfiguredRoute &&
+                    commute.preferredTrainSignature != null) ...[
+                  const HairlineDivider(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${l10n.preferredTrainLabel}: ${commute.preferredTrainSignature!.replaceAll('|', ' · ')}',
+                          style: BbcTypography.caption
+                              .copyWith(color: c.inkSecondary),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            _store.updatePreferences((prefs) {
-                              prefs.commute.preferredTrainSignature = null;
-                            });
-                          },
-                          child: Text(
-                            l10n.clearPreferredTrain,
-                            style: BbcTypography.captionBold
-                                .copyWith(color: c.critical),
-                          ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          _store.updatePreferences((prefs) {
+                            prefs.commute.preferredTrainSignature = null;
+                          });
+                        },
+                        child: Text(
+                          l10n.clearPreferredTrain,
+                          style: BbcTypography.captionBold
+                              .copyWith(color: c.critical),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ],
               ] else ...[
                 for (var i = 0; i < commute.manualTrains.length; i++) ...[

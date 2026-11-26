@@ -18,17 +18,7 @@ class WorkingHoursViewModel {
   List<TimesheetRecord> get todayRecords {
     final snap = store.extranetSnapshot;
     if (snap == null) return const [];
-    final now = DateTime.now().toUtc();
-    final seenIDs = snap.todayRecords.map((r) => r.id).toSet();
-    final combined = <TimesheetRecord>[
-      ...snap.todayRecords,
-      for (final record in snap.periodRecords)
-        if (record.date != null &&
-            ZurichTime.isSameZurichDay(record.date!, now) &&
-            seenIDs.add(record.id))
-          record,
-    ];
-    return combined;
+    return ExtranetService.mergeTodayRecords(snap);
   }
 
   List<MonthlyCompletion> get monthlyCompletions =>

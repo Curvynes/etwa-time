@@ -703,6 +703,11 @@ class _OnboardingViewState extends State<OnboardingView> {
                 onChanged: (enabled) {
                   widget.store.updatePreferences((prefs) {
                     prefs.commute.useMorningArrivalTime = enabled;
+                    if (!enabled && prefs.commute.useEveningDepartureTime) {
+                      prefs.commute.activePeriod = CommuteLegPeriod.evening;
+                    } else if (enabled && !prefs.commute.useEveningDepartureTime) {
+                      prefs.commute.activePeriod = CommuteLegPeriod.morning;
+                    }
                   });
                   unawaited(widget.store.refreshSBBConnections());
                 },
@@ -725,6 +730,11 @@ class _OnboardingViewState extends State<OnboardingView> {
                 onChanged: (enabled) {
                   widget.store.updatePreferences((prefs) {
                     prefs.commute.useEveningDepartureTime = enabled;
+                    if (!enabled && prefs.commute.useMorningArrivalTime) {
+                      prefs.commute.activePeriod = CommuteLegPeriod.morning;
+                    } else if (enabled && !prefs.commute.useMorningArrivalTime) {
+                      prefs.commute.activePeriod = CommuteLegPeriod.evening;
+                    }
                   });
                   unawaited(widget.store.refreshSBBConnections());
                 },

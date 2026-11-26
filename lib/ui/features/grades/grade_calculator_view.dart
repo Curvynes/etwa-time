@@ -197,40 +197,25 @@ class _GradeCalculatorViewState extends State<GradeCalculatorView> {
                   style: BbcTypography.captionBold.copyWith(color: c.inkSecondary),
                 ),
                 const SizedBox(height: BbcSpacing.xs),
-                DropdownButtonFormField<String>(
-                  initialValue: widget.availableSubjects.contains(_selectedSubject)
+                SearchablePickerField<String>(
+                  sheetTitle: l10n.calcImportTitle,
+                  selectedValue: widget.availableSubjects.contains(_selectedSubject)
                       ? _selectedSubject
                       : '',
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: BbcSpacing.sm,
-                      vertical: 10,
-                    ),
-                  ),
-                  items: [
-                    DropdownMenuItem<String>(
+                  searchHint: l10n.filterGradesPrompt,
+                  options: [
+                    SearchablePickerOption<String>(
                       value: '',
-                      child: Text(
-                        l10n.calcBlankEntry,
-                        style: BbcTypography.cardTitle
-                            .copyWith(color: c.inkPrimary),
-                      ),
+                      label: l10n.calcBlankEntry,
                     ),
                     for (final subject in widget.availableSubjects)
-                      DropdownMenuItem<String>(
+                      SearchablePickerOption<String>(
                         value: subject,
-                        child: Text(
-                          subject,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BbcTypography.cardTitle
-                              .copyWith(color: c.inkPrimary),
-                        ),
+                        label: subject,
                       ),
                   ],
                   onChanged: (value) {
-                    if (value == null || value.isEmpty) {
+                    if (value.isEmpty) {
                       setState(() {
                         _selectedSubject = '';
                         _resetBlankEntries();

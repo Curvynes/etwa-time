@@ -38,17 +38,17 @@ class BbcCard extends StatelessWidget {
     if (c.isLiquidGlass) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final baseGlass = backgroundColor != null
-          ? backgroundColor!.withValues(alpha: isDark ? 0.62 : 0.72)
+          ? backgroundColor!.withValues(alpha: isDark ? 0.72 : 0.80)
           : c.glassSurface;
       final topHighlight = Color.lerp(
         baseGlass,
         Colors.white,
-        isDark ? 0.08 : 0.24,
+        isDark ? 0.06 : 0.18,
       )!;
       final bottomTint = Color.lerp(
         baseGlass,
         c.ambientBottom,
-        isDark ? 0.14 : 0.08,
+        isDark ? 0.10 : 0.06,
       )!;
 
       final interactive = Material(
@@ -62,23 +62,25 @@ class BbcCard extends StatelessWidget {
             : content,
       );
 
+      // Avoid a filled BoxShadow behind ClipRRect(BackdropFilter), which causes Impeller/Android
+      // to blur the shadow rect inside the card and turn glass surfaces muddy grey.
       return Padding(
         padding: margin,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.06),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
+        child: CustomPaint(
+          painter: _OuterGlassShadowPainter(
+            radius: borderRadius,
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.06),
+            blurSigma: 8,
+            offsetY: 3,
           ),
           child: ClipRRect(
             borderRadius: radius,
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              filter: ImageFilter.blur(
+                sigmaX: 12,
+                sigmaY: 12,
+                tileMode: TileMode.clamp,
+              ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
@@ -123,5 +125,39 @@ class BbcCard extends StatelessWidget {
             : content,
       ),
     );
+  }
+}
+
+class _OuterGlassShadowPainter extends CustomPainter {
+  const _OuterGlassShadowPainter({
+    required this.radius,
+    required this.color,
+    required this.blurSigma,
+    required this.offsetY,
+  });
+
+  final double radius;
+  final Color color;
+  final double blurSigma;
+  final double offsetY;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset(0, offsetY) & size,
+      Radius.circular(radius),
+    );
+    final paint = Paint()
+      ..color = color
+      ..maskFilter = MaskFilter.blur(BlurStyle.outer, blurSigma);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OuterGlassShadowPainter oldDelegate) {
+    return oldDelegate.radius != radius ||
+        oldDelegate.color != color ||
+        oldDelegate.blurSigma != blurSigma ||
+        oldDelegate.offsetY != offsetY;
   }
 }

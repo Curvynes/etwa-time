@@ -116,47 +116,6 @@ class _SettingsViewState extends State<SettingsView> {
     }
   }
 
-  Future<void> _sendTestNotification(L10n l10n, bool isDe) async {
-    var granted = widget.store.notificationAuthGranted;
-    if (!granted) {
-      await widget.store.requestNotificationPermission();
-      granted = widget.store.notificationAuthGranted;
-    }
-    if (!mounted) return;
-    if (!granted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isDe
-                ? 'Mitteilungsberechtigung nicht erteilt.'
-                : 'Notification permission not granted.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    await widget.store.container.notificationManager
-        .scheduleImmediateNotifications([
-      LocalNotificationPayload(
-        id: 'test-${DateTime.now().millisecondsSinceEpoch}',
-        category: NotificationCategory.personalReminder,
-        title: isDe ? 'BbcStudent Testmitteilung' : 'BbcStudent Test Alert',
-        body: isDe
-            ? 'Lokale Mitteilungen funktionieren auf diesem Gerät.'
-            : 'Local notifications are working on this device.',
-      ),
-    ]);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isDe ? 'Testmitteilung gesendet.' : 'Test notification sent.',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -273,6 +232,7 @@ class _SettingsViewState extends State<SettingsView> {
     final savedServices = widget.store.savedLoginServices;
 
     return ListView(
+      key: const ValueKey(SettingsTab.connections),
       padding: const EdgeInsets.all(BbcSpacing.md),
       children: [
         SectionHeader(title: l10n.settingsAccounts),
@@ -378,33 +338,49 @@ class _SettingsViewState extends State<SettingsView> {
                 l10n.tamBackgroundSyncLabel,
                 style: BbcTypography.captionBold.copyWith(color: c.inkSecondary),
               ),
-              const SizedBox(height: 6),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment<int>(
-                    value: 30,
-                    label: Text(
-                      isDe ? '30 Min.' : '30 min',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var i = 0; i < 4; i++) ...[
+                    Expanded(
+                      child: _SyncIntervalButton(
+                        label: _syncIntervalChipLabel(
+                          const [5, 10, 30, 60][i],
+                          isDe,
+                        ),
+                        isSelected: prefs.tamBackgroundSyncIntervalMinutes ==
+                            const [5, 10, 30, 60][i],
+                        onTap: () => widget.store
+                            .setTamBackgroundSyncIntervalMinutes(
+                          const [5, 10, 30, 60][i],
+                        ),
+                      ),
                     ),
-                  ),
-                  ButtonSegment<int>(
-                    value: 60,
-                    label: Text(
-                      isDe ? '60 Min.' : '60 min',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                    if (i < 3) const SizedBox(width: 6),
+                  ],
                 ],
-                selected: {prefs.tamBackgroundSyncIntervalMinutes},
-                onSelectionChanged: (sel) {
-                  if (sel.isEmpty) return;
-                  widget.store.setTamBackgroundSyncIntervalMinutes(sel.first);
-                },
               ),
+              const SizedBox(height: 8),
+              _SyncIntervalButton(
+                label: _syncIntervalChipLabel(1, isDe),
+                icon: Icons.science_outlined,
+                isSelected: prefs.tamBackgroundSyncIntervalMinutes == 1,
+                onTap: () =>
+                    widget.store.setTamBackgroundSyncIntervalMinutes(1),
+              ),
+              if (prefs.tamBackgroundSyncIntervalMinutes < 15) ...[
+                const SizedBox(height: 6),
+                Text(
+                  prefs.tamBackgroundSyncIntervalMinutes == 1
+                      ? (isDe
+                          ? 'Experimentell: Aktualisiert geöffnete App jede Minute mit automatischem Rate-Limit-Schutz; im Hintergrund mind. 15 Min.'
+                          : 'Experimental: refreshes while app is open every minute with automatic rate-limit protection; background remains at least 15 min.')
+                      : (isDe
+                          ? 'Kurze Intervalle laufen bei geöffneter App; im Hintergrund gelten mindestens 15 Min.'
+                          : 'Short intervals run while app is open; background sync stays at least 15 min.'),
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                ),
+              ],
             ],
           ),
         ),
@@ -772,6 +748,7 @@ class _SettingsViewState extends State<SettingsView> {
     final granted = widget.store.notificationAuthGranted;
 
     return ListView(
+      key: const ValueKey(SettingsTab.notifications),
       padding: const EdgeInsets.all(BbcSpacing.md),
       children: [
         SectionHeader(title: l10n.settingsNotifications),
@@ -793,9 +770,9 @@ class _SettingsViewState extends State<SettingsView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isDe
-                              ? 'Android-Berechtigungsstatus'
-                              : 'Notification Permission Status',
+                          isDe ? 'Mitteilungen' : 'Notifications',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: BbcTypography.cardTitle.copyWith(
                             color: c.inkPrimary,
                           ),
@@ -817,25 +794,14 @@ class _SettingsViewState extends State<SettingsView> {
                 ],
               ),
               const SizedBox(height: BbcSpacing.sm),
-              Wrap(
-                spacing: BbcSpacing.xs,
-                runSpacing: BbcSpacing.xs,
-                children: [
-                  FilledButton(
-                    onPressed: () =>
-                        widget.store.requestNotificationPermission(),
-                    style: BbcButtonStyles.primary(context),
-                    child: Text(l10n.enableNotificationsLabel),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _sendTestNotification(l10n, isDe),
-                    style: BbcButtonStyles.compactNeutral(context),
-                    icon: const Icon(Icons.send_outlined, size: 15),
-                    label: Text(
-                      isDe ? 'Testmitteilung senden' : 'Send Test Notification',
-                    ),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: () =>
+                      widget.store.requestNotificationPermission(),
+                  style: BbcButtonStyles.primary(context),
+                  child: Text(l10n.enableNotificationsLabel),
+                ),
               ),
             ],
           ),
@@ -991,6 +957,7 @@ class _SettingsViewState extends State<SettingsView> {
     final prefs = widget.store.preferences;
 
     return ListView(
+      key: const ValueKey(SettingsTab.general),
       padding: const EdgeInsets.all(BbcSpacing.md),
       children: [
         SectionHeader(title: l10n.settingsDisplay),
@@ -1202,7 +1169,7 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ),
                     Text(
-                      '1.0.0 (1)',
+                      AppVersion.displayVersion,
                       style: BbcTypography.tabular(
                         BbcTypography.caption.copyWith(color: c.inkSecondary),
                       ),
@@ -1239,6 +1206,23 @@ class _SettingsViewState extends State<SettingsView> {
         const SizedBox(height: BbcSpacing.xl),
       ],
     );
+  }
+
+  static String _syncIntervalChipLabel(int minutes, bool isDe) {
+    switch (minutes) {
+      case 1:
+        return isDe ? '1 Min. (Exp.)' : '1 min (Exp.)';
+      case 5:
+        return isDe ? '5 Min.' : '5 min';
+      case 10:
+        return isDe ? '10 Min.' : '10 min';
+      case 30:
+        return isDe ? '30 Min.' : '30 min';
+      case 60:
+        return isDe ? '1 Std.' : '1 hr';
+      default:
+        return isDe ? '$minutes Min.' : '$minutes min';
+    }
   }
 
   static String _tabTitle(SettingsTab tab, L10n l10n) {
@@ -1281,6 +1265,67 @@ class _SettingsViewState extends State<SettingsView> {
           };
     final effective = weekdays.isEmpty ? const [2, 3] : weekdays;
     return effective.map((d) => labels[d] ?? '$d').join(', ');
+  }
+}
+
+class _SyncIntervalButton extends StatelessWidget {
+  const _SyncIntervalButton({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bbcColors;
+    final fg = isSelected
+        ? Theme.of(context).colorScheme.onPrimary
+        : c.inkPrimary;
+    return Material(
+      color: isSelected ? c.brandPrimary : c.surfaceSubtle,
+      borderRadius: BorderRadius.circular(BbcRadius.control),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(BbcRadius.control),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(BbcRadius.control),
+            border: Border.all(
+              color: isSelected ? c.brandPrimary : c.hairline,
+              width: BbcBorder.hairline,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: fg),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: BbcTypography.tabular(
+                    BbcTypography.captionBold.copyWith(color: fg),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

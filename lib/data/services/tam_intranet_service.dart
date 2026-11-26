@@ -500,6 +500,7 @@ class TAMIntranetService {
     required String cookieHeader,
     String? gradePageUrl,
     String? icsUrl,
+    bool includeTimetable = true,
     DateTime? now,
   }) async {
     final slug = normalizeSlug(schoolSlug);
@@ -518,7 +519,7 @@ class TAMIntranetService {
         ? icsUrl.trim()
         : null;
 
-    if (discoveredICS != null) {
+    if (includeTimetable && discoveredICS != null) {
       try {
         final feedEvents = await fetchStundenplan(discoveredICS);
         if (feedEvents.isNotEmpty) {
@@ -526,10 +527,12 @@ class TAMIntranetService {
               .map((item) => item.copyWith(id: 'tam-$slug-${item.id}'))
               .toList();
         }
+      } on HttpError catch (e) {
+        if (e.kind == HttpErrorKind.rateLimited) rethrow;
       } catch (_) {}
     }
 
-    if (events.isEmpty) {
+    if (includeTimetable && events.isEmpty) {
       final referenceNow = (now ?? DateTime.now()).toUtc();
       final startDt = referenceNow.subtract(const Duration(days: 7));
       final endDt = referenceNow.add(const Duration(days: 42));
@@ -558,6 +561,8 @@ class TAMIntranetService {
         if (ttText.startsWith('[') || ttText.startsWith('{')) {
           events = parseAjaxTimetableResponse(ttText, schoolSlug: slug);
         }
+      } on HttpError catch (e) {
+        if (e.kind == HttpErrorKind.rateLimited) rethrow;
       } catch (_) {}
     }
 
@@ -568,27 +573,36 @@ class TAMIntranetService {
       candidateGradeUrls.add(cleanSavedGradeUrl);
     }
 
-    // Discover grade and ICS links from portal root / timetable pages.
-    for (final probePath in ['/$slug/', '/$slug/timetable']) {
-      if (candidateGradeUrls.isNotEmpty && discoveredICS != null) break;
-      try {
-        final probeUri = Uri.parse('https://intranet.tam.ch$probePath');
-        final bytes = await _httpClient.getData(
-          probeUri,
-          headers: authHeaders,
-          defaultAccept: 'text/html,application/xhtml+xml,*/*',
-        );
-        final html = utf8.decode(bytes, allowMalformed: true);
-        discoveredICS ??= _discoverICSInHtml(html);
-        for (final link in _discoverGradeLinksInHtml(html, schoolSlug: slug)) {
-          if (!candidateGradeUrls.contains(link)) {
-            candidateGradeUrls.add(link);
-          }
+    // Discover grade and ICS links only if missing so repeated polls hit only the known grade page.
+    final needsDiscovery =
+        candidateGradeUrls.isEmpty || (includeTimetable && discoveredICS == null);
+    if (needsDiscovery) {
+      for (final probePath in ['/$slug/', '/$slug/timetable']) {
+        if (candidateGradeUrls.isNotEmpty &&
+            (!includeTimetable || discoveredICS != null)) {
+          break;
         }
-      } catch (_) {}
+        try {
+          final probeUri = Uri.parse('https://intranet.tam.ch$probePath');
+          final bytes = await _httpClient.getData(
+            probeUri,
+            headers: authHeaders,
+            defaultAccept: 'text/html,application/xhtml+xml,*/*',
+          );
+          final html = utf8.decode(bytes, allowMalformed: true);
+          discoveredICS ??= _discoverICSInHtml(html);
+          for (final link in _discoverGradeLinksInHtml(html, schoolSlug: slug)) {
+            if (!candidateGradeUrls.contains(link)) {
+              candidateGradeUrls.add(link);
+            }
+          }
+        } on HttpError catch (e) {
+          if (e.kind == HttpErrorKind.rateLimited) rethrow;
+        } catch (_) {}
+      }
     }
 
-    if (events.isEmpty && discoveredICS != null) {
+    if (includeTimetable && events.isEmpty && discoveredICS != null) {
       try {
         final feedEvents = await fetchStundenplan(discoveredICS);
         if (feedEvents.isNotEmpty) {
@@ -596,6 +610,8 @@ class TAMIntranetService {
               .map((item) => item.copyWith(id: 'tam-$slug-${item.id}'))
               .toList();
         }
+      } on HttpError catch (e) {
+        if (e.kind == HttpErrorKind.rateLimited) rethrow;
       } catch (_) {}
     }
 
@@ -615,7 +631,10 @@ class TAMIntranetService {
         if (parsed.isNotEmpty) {
           grades = [...grades, ...parsed];
           resolvedGradeUrl = candidate;
+          break;
         }
+      } on HttpError catch (e) {
+        if (e.kind == HttpErrorKind.rateLimited) rethrow;
       } catch (_) {}
     }
 

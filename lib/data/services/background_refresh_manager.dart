@@ -526,19 +526,23 @@ class BackgroundRefreshManager {
           );
           final events = List<ICSEvent>.from(cachedEnvelope?.payload ?? const []);
           for (final (slug, url, vocational) in tamFeeds) {
-            final fetched = await _tamIntranetService.fetchStundenplan(url);
-            final prefix =
-                'tam-${vocational ? 'vocational' : 'bms'}-$slug-';
-            events.removeWhere(
-              (e) => e.id.startsWith(prefix) || e.id.startsWith('tam-$slug-'),
-            );
-            events.addAll(
-              TAMIntranetService.scopedEvents(
-                fetched,
-                slug: slug,
-                vocational: vocational,
-              ),
-            );
+            try {
+              final fetched = await _tamIntranetService.fetchStundenplan(url);
+              final prefix =
+                  'tam-${vocational ? 'vocational' : 'bms'}-$slug-';
+              events.removeWhere(
+                (e) => e.id.startsWith(prefix) || e.id.startsWith('tam-$slug-'),
+              );
+              events.addAll(
+                TAMIntranetService.scopedEvents(
+                  fetched,
+                  slug: slug,
+                  vocational: vocational,
+                ),
+              );
+            } catch (_) {
+              // Keep remaining TAM feeds & cached events if one feed fails.
+            }
           }
           return events;
         },

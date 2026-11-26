@@ -494,23 +494,18 @@ class ExtranetService {
     }
 
     // The /today endpoint contains punches, while day-based school credits can appear only in /records.
-    final todayIDs = snapshot.todayRecords.map((r) => r.id).toSet();
-    final todayRecords = <TimesheetRecord>[
-      ...snapshot.todayRecords,
-      ...snapshot.periodRecords.where((record) {
-        final date = record.date;
-        if (date == null || !ZurichTime.isSameZurichDay(date, referenceNow)) {
-          return false;
-        }
-        return todayIDs.add(record.id);
-      }),
-    ];
+    // Deduplicate by record ID, preferring a closed record over a stale open one.
+    final todayRecords = mergeTodayRecords(snapshot, now: referenceNow);
 
     var todayMinutes = 0;
     for (final r in todayRecords) {
       todayMinutes += recordedMinutes(r) ?? 0;
     }
-    final hasOpenToday = todayRecords.any((r) => r.isOpenInterval);
+    final hasOpenToday = todayRecords.any(
+      (r) =>
+          r.isOpenInterval &&
+          (r.date == null || ZurichTime.isSameZurichDay(r.date!, referenceNow)),
+    );
 
     final weekStart = ZurichTime.wallClockToUtc(
       zNow.year,
@@ -608,6 +603,41 @@ class ExtranetService {
       latestCompletion: latestCompletion,
       currentMonthFlextimeSeconds: throughTodayBalance,
     );
+  }
+
+  static List<TimesheetRecord> mergeTodayRecords(
+    ExtranetDashboardSnapshot snapshot, {
+    DateTime? now,
+  }) {
+    final referenceNow = (now ?? DateTime.now()).toUtc();
+    final byId = <String, TimesheetRecord>{};
+    final order = <String>[];
+
+    void addCandidate(TimesheetRecord candidate) {
+      final existing = byId[candidate.id];
+      if (existing == null) {
+        byId[candidate.id] = candidate;
+        order.add(candidate.id);
+        return;
+      }
+      // Prefer a closed punch or one with finalized duration over a stale open interval.
+      if (existing.isOpenInterval && !candidate.isOpenInterval) {
+        byId[candidate.id] = candidate;
+      }
+    }
+
+    for (final record in snapshot.todayRecords) {
+      addCandidate(record);
+    }
+    for (final record in snapshot.periodRecords) {
+      final date = record.date;
+      if (date == null || !ZurichTime.isSameZurichDay(date, referenceNow)) {
+        continue;
+      }
+      addCandidate(record);
+    }
+
+    return [for (final id in order) byId[id]!];
   }
 
   static List<MonthlyCompletion> visibleMonthlyCompletions(

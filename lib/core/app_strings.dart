@@ -434,6 +434,14 @@ class L10n {
         'Verbindung oder manuelle Züge festlegen',
         'Set home & workplace stations or manual trains',
       );
+  String get noCommuteTimeSelectedTitle =>
+      _t('Keine Fahrzeit aktiviert', 'No commute time selected');
+  String get noCommuteTimeSelectedHint => _t(
+        'Aktiviere Morgen oder Abend, um SBB-Verbindungen anzuzeigen.',
+        'Enable Morning or Evening to show SBB connections.',
+      );
+  String get configureCommuteAction =>
+      _t('Fahrzeiten anpassen', 'Configure times');
   String get homeStationLabel => _t('Bahnhof Zuhause', 'Home Station');
   String get workplaceStationLabel =>
       _t('Bahnhof Arbeitsort / Schule', 'Workplace / School Station');

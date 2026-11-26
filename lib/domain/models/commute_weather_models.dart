@@ -1287,18 +1287,44 @@ class CommutePreferences {
   String get targetArrivalTime => morningArrivalTime;
   set targetArrivalTime(String value) => morningArrivalTime = value;
 
-  bool get reverseDirection => activePeriod == CommuteLegPeriod.evening;
+  List<CommuteLegPeriod> get enabledPeriods => [
+    if (useMorningArrivalTime) CommuteLegPeriod.morning,
+    if (useEveningDepartureTime) CommuteLegPeriod.evening,
+  ];
+
+  bool get hasBothPeriodsEnabled =>
+      useMorningArrivalTime && useEveningDepartureTime;
+
+  bool get hasAnyPeriodEnabled =>
+      useMorningArrivalTime || useEveningDepartureTime;
+
+  CommuteLegPeriod get effectiveActivePeriod {
+    if (useMorningArrivalTime && !useEveningDepartureTime) {
+      return CommuteLegPeriod.morning;
+    }
+    if (!useMorningArrivalTime && useEveningDepartureTime) {
+      return CommuteLegPeriod.evening;
+    }
+    return activePeriod;
+  }
+
+  bool get reverseDirection =>
+      effectiveActivePeriod == CommuteLegPeriod.evening;
   set reverseDirection(bool value) =>
       activePeriod = value ? CommuteLegPeriod.evening : CommuteLegPeriod.morning;
 
   String get activeFromStation =>
-      activePeriod == CommuteLegPeriod.morning ? homeStation : workplaceStation;
+      effectiveActivePeriod == CommuteLegPeriod.morning
+          ? homeStation
+          : workplaceStation;
 
   String get activeToStation =>
-      activePeriod == CommuteLegPeriod.morning ? workplaceStation : homeStation;
+      effectiveActivePeriod == CommuteLegPeriod.morning
+          ? workplaceStation
+          : homeStation;
 
   String? get activeQueryTime {
-    switch (activePeriod) {
+    switch (effectiveActivePeriod) {
       case CommuteLegPeriod.morning:
         if (!useMorningArrivalTime) return null;
         final trimmed = morningArrivalTime.trim();
@@ -1310,7 +1336,8 @@ class CommutePreferences {
     }
   }
 
-  bool get activeQueryIsArrival => activePeriod == CommuteLegPeriod.morning;
+  bool get activeQueryIsArrival =>
+      effectiveActivePeriod == CommuteLegPeriod.morning;
 
   bool get hasConfiguredRoute =>
       homeStation.trim().isNotEmpty && workplaceStation.trim().isNotEmpty;

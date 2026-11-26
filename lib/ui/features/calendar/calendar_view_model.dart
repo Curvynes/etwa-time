@@ -41,9 +41,12 @@ class DayTimelineLayout {
 
   /// Computes non-overlapping column positions and visible hour bounds for
   /// a single day's events in Europe/Zurich wall-clock time.
+  /// Events shorter than [minVisualMinutes] reserve enough vertical slot height
+  /// so their rendered card cannot overlap a closely following event.
   static DayTimelineLayout compute(
     List<UnifiedCalendarEvent> events, {
     bool compactRange = false,
+    double minVisualMinutes = 26.0,
   }) {
     final allDay = <UnifiedCalendarEvent>[];
     final items = <_TimedSpan>[];
@@ -60,12 +63,21 @@ class DayTimelineLayout {
           ? event.endDate.difference(event.startDate).inMinutes
           : 30;
       final dur = diffMin.clamp(15, maxDayRemain).toDouble();
-      items.add(_TimedSpan(event: event, sMin: sMin, eMin: sMin + dur, dur: dur));
+      final visualEnd = sMin + math.max(dur, minVisualMinutes);
+      items.add(
+        _TimedSpan(
+          event: event,
+          sMin: sMin,
+          eMin: sMin + dur,
+          visualEnd: visualEnd,
+          dur: dur,
+        ),
+      );
     }
 
     if (items.isEmpty) {
       return DayTimelineLayout(
-        startHour: 8,
+        startHour: 6,
         endHour: 18,
         allDayEvents: allDay,
         blocks: const [],
@@ -93,12 +105,12 @@ class DayTimelineLayout {
       startHour = earliestHour;
       endHour = latestEndHour;
     } else {
-      startHour = earliestHour < 8 ? earliestHour : 8;
+      startHour = earliestHour < 6 ? earliestHour : 6;
       endHour = latestEndHour > 18 ? latestEndHour : 18;
     }
 
-    // Group into connected overlap clusters; back-to-back items (a.eMin == b.sMin)
-    // do not overlap and stay full-width in their column.
+    // Group into connected overlap clusters using visualEnd so short 15-min
+    // blocks that inflate visually never overlap the next event.
     final clusters = <List<_TimedSpan>>[];
     var currentCluster = <_TimedSpan>[];
     var clusterEnd = -1.0;
@@ -106,11 +118,11 @@ class DayTimelineLayout {
     for (final item in items) {
       if (currentCluster.isEmpty || item.sMin < clusterEnd) {
         currentCluster.add(item);
-        if (item.eMin > clusterEnd) clusterEnd = item.eMin;
+        if (item.visualEnd > clusterEnd) clusterEnd = item.visualEnd;
       } else {
         clusters.add(currentCluster);
         currentCluster = <_TimedSpan>[item];
-        clusterEnd = item.eMin;
+        clusterEnd = item.visualEnd;
       }
     }
     if (currentCluster.isNotEmpty) {
@@ -128,13 +140,13 @@ class DayTimelineLayout {
         for (var col = 0; col < colEnds.length; col++) {
           if (colEnds[col] <= item.sMin) {
             assignedCol = col;
-            colEnds[col] = item.eMin;
+            colEnds[col] = item.visualEnd;
             break;
           }
         }
         if (assignedCol < 0) {
           assignedCol = colEnds.length;
-          colEnds.add(item.eMin);
+          colEnds.add(item.visualEnd);
         }
         assignments.add(assignedCol);
       }
@@ -168,12 +180,14 @@ class _TimedSpan {
     required this.event,
     required this.sMin,
     required this.eMin,
+    required this.visualEnd,
     required this.dur,
   });
 
   final UnifiedCalendarEvent event;
   final double sMin;
   final double eMin;
+  final double visualEnd;
   final double dur;
 }
 

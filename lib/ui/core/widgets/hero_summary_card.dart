@@ -154,9 +154,15 @@ class _NestedMetricsBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
-    final nestedBackground =
-        c.isLiquidGlass ? c.glassSurface.withValues(alpha: 0.45) : c.canvas;
-    final nestedBorder = c.isLiquidGlass ? c.glassBorder : c.hairline;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final nestedBackground = c.isLiquidGlass
+        ? (isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.58))
+        : c.canvas;
+    final nestedBorder = c.isLiquidGlass
+        ? (isDark ? Colors.white.withValues(alpha: 0.12) : c.glassBorder)
+        : c.hairline;
 
     return Container(
       decoration: BoxDecoration(

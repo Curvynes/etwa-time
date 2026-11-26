@@ -1,5 +1,6 @@
 export 'theme/bbc_theme.dart';
 export 'widgets/bbc_card.dart';
+export 'widgets/bbc_glass_backdrop.dart';
 export 'widgets/empty_state_view.dart';
 export 'widgets/grade_badge.dart';
 export 'widgets/hairline_divider.dart';
@@ -8,6 +9,7 @@ export 'widgets/isolated_web_view.dart';
 export 'widgets/metric_strip.dart';
 export 'widgets/offline_banner.dart';
 export 'widgets/sbb_line_badge.dart';
+export 'widgets/searchable_picker_sheet.dart';
 export 'widgets/section_header.dart';
 export 'widgets/source_badge.dart';
 export 'widgets/status_banner.dart';

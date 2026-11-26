@@ -1061,25 +1061,26 @@ void main() {
       await tester.pumpWidget(_wrapWithApp(CalendarView(store: store)));
       await tester.pumpAndSettle();
 
-      // Strictly ONE quarterly Stundenplan card on screen
-      expect(find.text('Stundenplan · Montag & Dienstag'), findsOneWidget);
+      // Stundenplan dropdown & Mo/Di toggle are hidden; Heute/Morgen quick buttons sit below Agenda/Woche/Monat
+      expect(find.text('Stundenplan · Montag & Dienstag'), findsNothing);
+      expect(find.text('Mo/Di Stundenplan · Mi-Fr Kalender'), findsNothing);
+      expect(find.byKey(const ValueKey('calendar_quick_today')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('calendar_quick_tomorrow')),
+        findsOneWidget,
+      );
       expect(find.text('Intelligenter Kalender'), findsNothing);
       expect(find.textContaining('Mi - Fr'), findsNothing);
-      expect(find.text('Mo/Di Stundenplan · Mi-Fr Kalender'), findsOneWidget);
 
-      final splitBefore = store.preferences.smartWeekdayCalendarSplit;
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
-      expect(store.preferences.smartWeekdayCalendarSplit, !splitBefore);
-
-      // Expand it and verify quarter switcher shows multiple quarters inside the single card
-      await tester.tap(find.text('Stundenplan · Montag & Dienstag'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(' / 2'), findsOneWidget);
+      final todayBtnRect =
+          tester.getRect(find.byKey(const ValueKey('calendar_quick_today')));
+      final modeRect =
+          tester.getRect(find.byType(SegmentedButton<CalendarViewMode>));
+      expect(todayBtnRect.top, greaterThanOrEqualTo(modeRect.bottom));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('GradesView renders uniform module cards & uniform single-line long exam rows without Tippe für alle Noten or overflow at 390x844', (tester) async {
+    testWidgets('GradesView puts calculator in top-left AppBar.leading, navigates to SubjectGradesDetailPage with untruncated long exam titles, and hides Tippe für alle Noten', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1127,6 +1128,15 @@ void main() {
       await tester.pumpWidget(_wrapWithApp(GradesView(store: store)));
       await tester.pumpAndSettle();
 
+      // Calculator icon sits top-left in AppBar.leading
+      final gradesAppBar = tester.widget<AppBar>(find.byType(AppBar).first);
+      expect(gradesAppBar.leading, isNotNull);
+      final calcRect =
+          tester.getRect(find.byIcon(Icons.calculate_outlined));
+      final settingsRect =
+          tester.getRect(find.byIcon(Icons.settings_outlined));
+      expect(calcRect.left, lessThan(settingsRect.left));
+
       expect(find.text('Tippe für alle Noten'), findsNothing);
       expect(find.text('Tippen für alle Noten'), findsNothing);
       expect(find.text('Modul 183'), findsOneWidget);
@@ -1143,10 +1153,10 @@ void main() {
       ).first;
       final m183Rect = tester.getRect(m183Box);
       final m162Rect = tester.getRect(m162Box);
-      expect(m183Rect.height, greaterThanOrEqualTo(74));
+      expect(m183Rect.height, greaterThanOrEqualTo(68));
       expect(m183Rect.height, closeTo(m162Rect.height, 0.5));
 
-      // Expand Modul 183 to reveal long single-line exam row and short row
+      // Tap Modul 183 to push SubjectGradesDetailPage with complete untruncated grade title
       await tester.tap(find.text('Modul 183'));
       await tester.pumpAndSettle();
 
@@ -1156,25 +1166,48 @@ void main() {
       expect(shortTitleFinder, findsOneWidget);
 
       final longTextWidget = tester.widget<Text>(longTitleFinder);
-      expect(longTextWidget.maxLines, 1);
-      expect(longTextWidget.overflow, TextOverflow.ellipsis);
+      expect(longTextWidget.maxLines, isNull);
+      expect(longTextWidget.overflow, isNull);
+      expect(tester.takeException(), isNull);
 
-      final longRowBox = find.ancestor(
-        of: longTitleFinder,
-        matching: find.byType(ConstrainedBox),
-      ).first;
-      final shortRowBox = find.ancestor(
-        of: shortTitleFinder,
-        matching: find.byType(ConstrainedBox),
-      ).first;
-      final longRowRect = tester.getRect(longRowBox);
-      final shortRowRect = tester.getRect(shortRowBox);
-      expect(longRowRect.height, greaterThanOrEqualTo(52));
-      expect(longRowRect.height, closeTo(shortRowRect.height, 0.5));
+      // Pop back and open Grade Calculator to test searchable subject picker
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.calculate_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Leere Berechnung'), findsOneWidget);
+      await tester.tap(find.text('Leere Berechnung'));
+      await tester.pumpAndSettle();
+
+      // Filter dropdown subjects via search bar
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BottomSheet).last,
+          matching: find.byType(TextField),
+        ),
+        '183',
+      );
+      await tester.pumpAndSettle();
+      final filteredOption = find.descendant(
+        of: find.byType(BottomSheet).last,
+        matching: find.text('Modul 183'),
+      );
+      expect(filteredOption, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet).last,
+          matching: find.text('Modul 162'),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(filteredOption);
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('WorkingHoursView does not render a "work" badge for normal work intervals', (tester) async {
+    testWidgets('WorkingHoursView hides work badge, removes Lernende block below monthly hours, and prefers closed punches', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1210,7 +1243,10 @@ void main() {
             calculationBases: [
               CalculationBase(
                 id: 'cb-1',
+                workModelName: 'Lernende',
                 timebaseInMinutes: 492,
+                workTimePercentage: 100,
+                numberOfVacationDaysPerYear: 25,
                 validFrom: DateTime.utc(2026, 1, 1),
               ),
             ],
@@ -1231,10 +1267,13 @@ void main() {
       expect(find.text('work'), findsNothing);
       expect(find.text('Work'), findsNothing);
       expect(find.text('1 Schultag'), findsOneWidget);
+      // Only the top Hero card title shows "Lernende", never the removed block under monthly hours
+      expect(find.text('Lernende'), findsOneWidget);
+      expect(find.textContaining('Ferientage/Jahr'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('GradesView BMS tab does not show bmsRoundToggle', (tester) async {
+    testWidgets('GradesView BMS tab keeps summary rectangle, removes criteria list & bmsRoundToggle', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1265,6 +1304,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Semester bestanden'), findsOneWidget);
+      expect(find.text('Gesamtschnitt aller Fächer >= 4.0'), findsNothing);
+      expect(find.text('Max. 2 ungenügende Fächer (< 4.0)'), findsNothing);
+      expect(find.text('Alle drei BMS-Promotionskriterien sind erfüllt.'), findsNothing);
       expect(find.text('Fachnoten auf 0.5 runden (BMV)'), findsNothing);
       expect(find.byType(Switch), findsNothing);
 
@@ -1367,6 +1409,7 @@ void main() {
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
+      expect(find.text(AppVersion.displayVersion), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1406,8 +1449,32 @@ void main() {
       expect(find.text('Notenquelle (Experimentell)'), findsOneWidget);
       expect(find.text('BMS-Noten aus TAM'), findsOneWidget);
       expect(find.text('Berufsschule-Noten aus TAM'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('1 Min. (Exp.)'),
+        200,
+        scrollable: connScrollable,
+      );
+      expect(find.text('1 Min. (Exp.)'), findsOneWidget);
+      expect(find.text('5 Min.'), findsOneWidget);
+      expect(find.text('10 Min.'), findsOneWidget);
       expect(find.text('30 Min.'), findsOneWidget);
-      expect(find.text('60 Min.'), findsOneWidget);
+      expect(find.text('1 Std.'), findsOneWidget);
+
+      final r5 = tester.getRect(find.text('5 Min.'));
+      final r10 = tester.getRect(find.text('10 Min.'));
+      final r30 = tester.getRect(find.text('30 Min.'));
+      final r60 = tester.getRect(find.text('1 Std.'));
+      final r1m = tester.getRect(find.text('1 Min. (Exp.)'));
+      expect(r10.center.dy, closeTo(r5.center.dy, 1.5));
+      expect(r30.center.dy, closeTo(r5.center.dy, 1.5));
+      expect(r60.center.dy, closeTo(r5.center.dy, 1.5));
+      expect(r1m.top, greaterThan(r5.bottom));
+
+      await tester.ensureVisible(find.text('1 Min. (Exp.)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1 Min. (Exp.)'));
+      await tester.pumpAndSettle();
+      expect(store.preferences.tamBackgroundSyncIntervalMinutes, 1);
 
       await tester.scrollUntilVisible(
         find.text('Mit Microsoft-Konto anmelden'),
@@ -1423,6 +1490,13 @@ void main() {
       );
       expect(find.text('Gespeicherte Logins'), findsOneWidget);
       expect(find.text('Gespeicherte Logins (nur lokal)'), findsNothing);
+
+      // Notifications tab: clean short title, no test notification button
+      await tester.tap(find.text('Mitteilungen').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Mitteilungen'), findsAtLeastNWidgets(2));
+      expect(find.text('Android-Berechtigungsstatus'), findsNothing);
+      expect(find.text('Testmitteilung senden'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -1607,7 +1681,7 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(decoded['appVersion'], '1.0.0');
+      expect(decoded['appVersion'], AppVersion.versionName);
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -1817,7 +1891,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('DayTimelineLayout stacks sequential back-to-back events full width, splits overlaps side by side, and separates all-day events', () {
+    test('DayTimelineLayout stacks >=30m sequential events full width, splits 15m close-adjacent & overlapping events side by side, and separates all-day events', () {
       UnifiedCalendarEvent makeEvent(
         String id,
         String title,
@@ -1840,28 +1914,39 @@ void main() {
 
       final events = [
         makeEvent('all', 'Birthday', 0, 0, 23, 59, isAllDay: true),
-        makeEvent('s1', 'Lesson 1', 9, 0, 9, 45),
-        makeEvent('s2', 'Break', 9, 45, 10, 0),
+        makeEvent('s1', 'Lesson 1', 8, 30, 9, 15),
+        makeEvent('s2', 'Workshop', 9, 15, 9, 45),
         makeEvent('o1', 'Workshop A', 10, 0, 11, 0),
         makeEvent('o2', 'Workshop B', 10, 30, 11, 30),
+        makeEvent('p1', 'Putzdienst', 12, 45, 13, 0),
+        makeEvent('p2', 'Separation of Concerns', 13, 0, 13, 30),
       ];
 
       final layout = DayTimelineLayout.compute(events, compactRange: true);
       expect(layout.allDayEvents.map((e) => e.id), ['all']);
-      expect(layout.startHour, 9);
-      expect(layout.endHour, 12);
-      expect(layout.blocks, hasLength(4));
+      expect(layout.startHour, 8);
+      expect(layout.endHour, 14);
+      expect(layout.blocks, hasLength(6));
+
+      final fullLayout = DayTimelineLayout.compute(events);
+      expect(fullLayout.startHour, 6);
+      expect(fullLayout.endHour, 18);
 
       final s1 = layout.blocks.firstWhere((b) => b.event.id == 's1');
       final s2 = layout.blocks.firstWhere((b) => b.event.id == 's2');
       final o1 = layout.blocks.firstWhere((b) => b.event.id == 'o1');
       final o2 = layout.blocks.firstWhere((b) => b.event.id == 'o2');
+      final p1 = layout.blocks.firstWhere((b) => b.event.id == 'p1');
+      final p2 = layout.blocks.firstWhere((b) => b.event.id == 'p2');
 
       expect(s1.columnCount, 1);
       expect(s2.columnCount, 1);
       expect(o1.columnCount, 2);
       expect(o2.columnCount, 2);
       expect(o1.column, isNot(o2.column));
+      expect(p1.columnCount, 2);
+      expect(p2.columnCount, 2);
+      expect(p1.column, isNot(p2.column));
     });
 
     testWidgets('CalendarView removes scrollable filter bar, renders hourly timeline for dense Agenda/Woche/Monat days in Liquid Glass without GridView or exceptions', (tester) async {
@@ -1956,17 +2041,48 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Agenda shows ONLY today (no future days / no Weitere Tage anzeigen); BOTH calendars show together on hourly timeline
-      expect(find.text('App-Entw. (ZH)'), findsAtLeastNWidgets(1));
+      // Stundenplan dropdown, Mo/Di toggle, and timeline calendar dot legend are hidden;
+      // Heute/Morgen quick buttons sit below Agenda/Woche/Monat directly above the timeline
+      expect(find.text('Stundenplan · Montag & Dienstag'), findsNothing);
+      expect(find.text('Mo/Di Stundenplan · Mi-Fr Kalender'), findsNothing);
+      expect(find.text('App-Entw. (ZH)'), findsNothing);
       expect(
         find.text('App-Entw. Basisausbildung Zürich (MD)'),
-        findsAtLeastNWidgets(1),
+        findsNothing,
       );
+      final todayQuickBtn = find.byKey(const ValueKey('calendar_quick_today'));
+      final tomorrowQuickBtn =
+          find.byKey(const ValueKey('calendar_quick_tomorrow'));
+      expect(todayQuickBtn, findsOneWidget);
+      expect(tomorrowQuickBtn, findsOneWidget);
+      expect(
+        tester.getRect(todayQuickBtn).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(SegmentedButton<CalendarViewMode>)).bottom,
+        ),
+      );
+
+      // Agenda shows ONLY today by default; BOTH calendars show together on hourly timeline
       expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
       expect(find.text('Pause ZH'), findsOneWidget);
       expect(find.text('Basis Termin 1-0'), findsNothing);
       expect(find.textContaining('Weitere Tage'), findsNothing);
-      expect(find.text('09:00'), findsAtLeastNWidgets(1));
+      expect(find.text('06:00'), findsAtLeastNWidgets(1));
+      expect(find.text('18:00'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+
+      // Tap Morgen button -> shows tomorrow's calendar schedule and hides today's
+      await tester.tap(tomorrowQuickBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Basis Termin 1-0'), findsOneWidget);
+      expect(find.text('Einstieg JavaFX Workshop'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Tap Heute button -> returns to today's schedule
+      await tester.tap(todayQuickBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
+      expect(find.text('Basis Termin 1-0'), findsNothing);
       expect(tester.takeException(), isNull);
 
       // Tap a timeline event to open the full detail bottom sheet
@@ -1976,16 +2092,20 @@ void main() {
       await tester.tap(find.text('Fertig'));
       await tester.pumpAndSettle();
 
-      // Switch to Woche and verify hourly timeline renders cleanly
+      // Switch to Woche after viewing Morgen -> must open on TODAY's day, not tomorrow
       tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position
           .jumpTo(0);
       await tester.pumpAndSettle();
+      await tester.tap(tomorrowQuickBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Basis Termin 1-0'), findsOneWidget);
+
       await tester.tap(find.text('Woche'));
       await tester.pumpAndSettle();
       expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
-      expect(find.text('08:00'), findsAtLeastNWidgets(1));
+      expect(find.text('06:00'), findsAtLeastNWidgets(1));
       expect(find.text('18:00'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
 
@@ -2004,6 +2124,310 @@ void main() {
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Clock-Out Punch Merging & Rate-Limit Backoff', () {
+    test('summarizeWorkingHours stops open counter when periodRecords has closed punch or durationSeconds > 0', () {
+      final now = ZurichTime.wallClockToUtc(2026, 11, 26, 17, 30);
+      final day = ZurichTime.wallClockToUtc(2026, 11, 26, 0, 0);
+
+      final snapshotWithClosedPeriodOverride = ExtranetDashboardSnapshot(
+        todayRecords: [
+          TimesheetRecord(
+            id: 'rec-open',
+            date: day,
+            interval: const TimesheetInterval(from: '12:17'),
+            category: 'work',
+          ),
+        ],
+        periodRecords: [
+          TimesheetRecord(
+            id: 'rec-open',
+            date: day,
+            interval: const TimesheetInterval(from: '12:17', to: '16:50'),
+            category: 'work',
+          ),
+        ],
+      );
+
+      final mergedSummary = ExtranetService.summarizeWorkingHours(
+        snapshotWithClosedPeriodOverride,
+        now: now,
+      );
+      expect(mergedSummary.hasOpenIntervalToday, isFalse);
+      expect(mergedSummary.todayMinutes, 273);
+
+      final finalizedByDuration = TimesheetRecord(
+        id: 'rec-dur',
+        date: day,
+        interval: const TimesheetInterval(from: '12:17'),
+        durationSeconds: 180 * 60,
+      );
+      expect(finalizedByDuration.isOpenInterval, isFalse);
+      expect(finalizedByDuration.durationMinutes(referenceNow: now), 180);
+    });
+
+    test('HttpClient backs off after HTTP 429 and DisplayPreferences normalizes all supported intervals', () async {
+      var networkCalls = 0;
+      final client = HttpClient(
+        client: MockClient((request) async {
+          networkCalls++;
+          return http.Response('Too Many Requests', 429, headers: {'retry-after': '120'});
+        }),
+      );
+      addTearDown(client.close);
+
+      final url = Uri.parse('https://intranet.tam.ch/bmz/grades');
+      await expectLater(
+        () => client.getData(url),
+        throwsA(isA<HttpError>().having((e) => e.kind, 'kind', HttpErrorKind.rateLimited)),
+      );
+      expect(networkCalls, 1);
+
+      // Second call within backoff window is blocked locally without hitting network
+      await expectLater(
+        () => client.getData(url),
+        throwsA(isA<HttpError>().having((e) => e.kind, 'kind', HttpErrorKind.rateLimited)),
+      );
+      expect(networkCalls, 1);
+
+      for (final minutes in const [1, 5, 10, 30, 60]) {
+        expect(DisplayPreferences.normalizeTamSyncInterval(minutes), minutes);
+        final prefs = DisplayPreferences(tamBackgroundSyncIntervalMinutes: minutes);
+        expect(
+          BackgroundRefreshPolicy.effectiveTamInterval(prefs),
+          Duration(minutes: minutes),
+        );
+      }
+      expect(DisplayPreferences.normalizeTamSyncInterval(99), 30);
+    });
+  });
+
+  group('SBB Commute Period Toggle & Tab/Button Visibility', () {
+    test('CommutePreferences resolves effectiveActivePeriod and stations when one period is disabled', () {
+      final morningOnly = CommutePreferences(
+        mode: CommuteMode.sbbAPI,
+        homeStation: 'Rotkreuz',
+        workplaceStation: 'Zürich Altstetten',
+        activePeriod: CommuteLegPeriod.evening,
+        useMorningArrivalTime: true,
+        morningArrivalTime: '07:39',
+        useEveningDepartureTime: false,
+        eveningDepartureTime: '17:05',
+      );
+      expect(morningOnly.hasBothPeriodsEnabled, isFalse);
+      expect(morningOnly.hasAnyPeriodEnabled, isTrue);
+
+      final noneEnabled = morningOnly.copyWith(useMorningArrivalTime: false);
+      expect(noneEnabled.hasAnyPeriodEnabled, isFalse);
+      expect(morningOnly.enabledPeriods, [CommuteLegPeriod.morning]);
+      expect(morningOnly.effectiveActivePeriod, CommuteLegPeriod.morning);
+      expect(morningOnly.activeFromStation, 'Rotkreuz');
+      expect(morningOnly.activeToStation, 'Zürich Altstetten');
+      expect(morningOnly.activeQueryTime, '07:39');
+      expect(morningOnly.activeQueryIsArrival, isTrue);
+
+      final eveningOnly = CommutePreferences(
+        mode: CommuteMode.sbbAPI,
+        homeStation: 'Rotkreuz',
+        workplaceStation: 'Zürich Altstetten',
+        activePeriod: CommuteLegPeriod.morning,
+        useMorningArrivalTime: false,
+        morningArrivalTime: '07:39',
+        useEveningDepartureTime: true,
+        eveningDepartureTime: '17:05',
+      );
+      expect(eveningOnly.hasBothPeriodsEnabled, isFalse);
+      expect(eveningOnly.enabledPeriods, [CommuteLegPeriod.evening]);
+      expect(eveningOnly.effectiveActivePeriod, CommuteLegPeriod.evening);
+      expect(eveningOnly.activeFromStation, 'Zürich Altstetten');
+      expect(eveningOnly.activeToStation, 'Rotkreuz');
+      expect(eveningOnly.activeQueryTime, '17:05');
+      expect(eveningOnly.activeQueryIsArrival, isFalse);
+
+      // BackgroundRefreshPolicy skips evening window when useEveningDepartureTime is false
+      final eveningTime = ZurichTime.wallClockToUtc(2026, 11, 26, 17, 0);
+      expect(
+        BackgroundRefreshPolicy.activeCommuteWindow(
+          now: eveningTime,
+          commute: morningOnly,
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('DashboardView hides Abend tab and swap button when Abend is turned off', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          commute: CommutePreferences(
+            mode: CommuteMode.sbbAPI,
+            homeStation: 'Rotkreuz',
+            workplaceStation: 'Zürich Altstetten',
+            activePeriod: CommuteLegPeriod.morning,
+            useMorningArrivalTime: true,
+            morningArrivalTime: '07:39',
+            useEveningDepartureTime: true,
+            eveningDepartureTime: '17:05',
+          ),
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: store)));
+      await tester.pumpAndSettle();
+
+      // Both enabled -> Morgen and Abend tabs + swap button exist
+      expect(find.textContaining('Morgen'), findsOneWidget);
+      expect(find.textContaining('Abend'), findsOneWidget);
+      expect(
+        find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded),
+        findsOneWidget,
+      );
+
+      // Turn off Abend (even if activePeriod was previously evening) -> Abend tab and swap button disappear
+      store.updatePreferences((prefs) {
+        prefs.commute.activePeriod = CommuteLegPeriod.evening;
+        prefs.commute.useEveningDepartureTime = false;
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Abend'), findsNothing);
+      expect(find.textContaining('Morgen'), findsNothing);
+      expect(
+        find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded),
+        findsNothing,
+      );
+      expect(find.text('Rotkreuz -> Zürich Altstetten'), findsOneWidget);
+      expect(find.text('<= 07:39'), findsOneWidget);
+
+      // Guarded store methods do not switch into disabled leg
+      store.swapCommuteDirection();
+      store.setCommutePeriod(CommuteLegPeriod.evening);
+      await tester.pumpAndSettle();
+      expect(find.text('Rotkreuz -> Zürich Altstetten'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Turn off Morgen and turn on Abend -> evening route only, no Morgen tab or swap button
+      store.updatePreferences((prefs) {
+        prefs.commute.useMorningArrivalTime = false;
+        prefs.commute.useEveningDepartureTime = true;
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Morgen'), findsNothing);
+      expect(find.textContaining('Abend'), findsNothing);
+      expect(
+        find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded),
+        findsNothing,
+      );
+      expect(find.text('Zürich Altstetten -> Rotkreuz'), findsOneWidget);
+      expect(find.text('>= 17:05'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Turn off both Morgen and Abend -> shows clean empty state CTA inside Zug heute card
+      store.updatePreferences((prefs) {
+        prefs.commute.useMorningArrivalTime = false;
+        prefs.commute.useEveningDepartureTime = false;
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keine Fahrzeit aktiviert'), findsOneWidget);
+      expect(
+        find.text('Aktiviere Morgen oder Abend, um SBB-Verbindungen anzuzeigen.'),
+        findsOneWidget,
+      );
+      expect(find.text('Fahrzeiten anpassen'), findsOneWidget);
+      expect(find.text('Rotkreuz -> Zürich Altstetten'), findsNothing);
+      expect(find.text('Zürich Altstetten -> Rotkreuz'), findsNothing);
+      expect(find.byIcon(Icons.wb_twilight_rounded), findsNothing);
+      expect(find.byIcon(Icons.nights_stay_outlined), findsNothing);
+      expect(
+        find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Hardening & Neutral Dark Mode Regression Checks', () {
+    test('BbcColors.dark uses neutral black/charcoal background tones without purple tint', () {
+      for (final surfaceStyle in AppSurfaceStyle.values) {
+        final dark = BbcColors.resolve(
+          Brightness.dark,
+          surfaceStyle: surfaceStyle,
+        );
+        for (final neutralColor in [
+          dark.canvas,
+          dark.surface,
+          dark.surfaceSubtle,
+          dark.ambientTop,
+          dark.ambientBottom,
+        ]) {
+          final r = (neutralColor.r * 255).round();
+          final g = (neutralColor.g * 255).round();
+          final b = (neutralColor.b * 255).round();
+          expect(r, g, reason: 'Neutral dark surface red == green');
+          expect(g, b, reason: 'Neutral dark surface green == blue');
+        }
+      }
+    });
+
+    test('LocalCacheStore serializes concurrent saves to the same key cleanly', () async {
+      final tempDir = Directory.systemTemp.createTempSync('bbc_cache_race_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+      final cacheStore = LocalCacheStore(
+        directory: tempDir,
+        enablePlatformChannels: false,
+      );
+
+      await Future.wait([
+        for (var i = 0; i < 12; i++)
+          cacheStore.save<Map<String, dynamic>>(
+            'concurrent_key',
+            {'seq': i},
+            (v) => v,
+          ),
+      ]);
+
+      final loaded = await cacheStore.load<Map<String, dynamic>>(
+        'concurrent_key',
+        (raw) => Map<String, dynamic>.from(raw as Map),
+      );
+      expect(loaded, isNotNull);
+      expect(loaded!.payload['seq'], 11);
+    });
+
+    test('HttpClient.getData keeps distinct Authorization requests separate', () async {
+      final authHeaders = <String>[];
+      final client = HttpClient(
+        client: MockClient((request) async {
+          final auth = request.headers['Authorization'] ?? '';
+          authHeaders.add(auth);
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          return http.Response(auth, 200);
+        }),
+      );
+      addTearDown(client.close);
+
+      final url = Uri.parse('https://extranet.bbcag.ch/api/person/v1/me');
+      final results = await Future.wait([
+        client.getData(url, headers: const {'Authorization': 'Bearer token-a'}),
+        client.getData(url, headers: const {'Authorization': 'Bearer token-b'}),
+      ]);
+
+      expect(utf8.decode(results[0]), 'Bearer token-a');
+      expect(utf8.decode(results[1]), 'Bearer token-b');
+      expect(authHeaders.length, 2);
     });
   });
 }

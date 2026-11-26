@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:ui' show PluginUtilities;
+import 'dart:ui' show PlatformDispatcher, PluginUtilities;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,8 @@ Future<void> backgroundRefreshEntrypoint() async {
   );
   try {
     await container.backgroundRefreshManager.performBackgroundRefresh();
+  } catch (_) {
+    // Background workers must not crash on transient sync failures.
   } finally {
     container.dispose();
     try {
@@ -36,6 +39,17 @@ Future<void> backgroundRefreshEntrypoint() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    if (kDebugMode) {
+      FlutterError.presentError(details);
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    if (kDebugMode) {
+      debugPrint('Uncaught platform error: $error\n$stack');
+    }
+    return true;
+  };
   ZurichTime.ensureInitialized();
   await Future.wait([
     initializeDateFormatting('de_CH'),

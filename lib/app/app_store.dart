@@ -60,6 +60,9 @@ class AppStore extends ChangeNotifier {
     if (_selectedTab == value) return;
     _selectedTab = value;
     _notify();
+    if (value == AppTab.hours && _extranetConnection.isConnected && !_isOffline) {
+      unawaited(refreshExtranetIfStale(maxAge: const Duration(seconds: 45)));
+    }
   }
 
   late DisplayPreferences _preferences;
@@ -241,6 +244,16 @@ class AppStore extends ChangeNotifier {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _tamForegroundTimer;
   bool _isRefreshingTAMInBackground = false;
+  DateTime? _tamBackoffUntil;
+  int _tamRateLimitCount = 0;
+  DateTime? _lastTamTimetableBackgroundSyncAt;
+  Future<void>? _extranetRefreshFuture;
+  Future<void> _prefsSaveQueue = Future<void>.value();
+  Future<void>? _moodleRefreshFuture;
+  Future<void>? _icsRefreshFuture;
+  Future<void>? _tamStundenplanRefreshFuture;
+  Future<void>? _sbbRefreshFuture;
+  Future<void>? _weatherRefreshFuture;
   bool _hasBootstrapped = false;
   bool _disposed = false;
   bool _isExchangingExtranetCode = false;
@@ -758,6 +771,12 @@ class AppStore extends ChangeNotifier {
     await reloadCachedSnapshotsFromBackground();
     if (!_hasBootstrapped) return;
     await refreshSystemPermissionsOnForeground();
+    if (_extranetConnection.isConnected && !_isOffline) {
+      final maxAge = _selectedTab == AppTab.hours
+          ? const Duration(seconds: 45)
+          : const Duration(minutes: 2);
+      unawaited(refreshExtranetIfStale(maxAge: maxAge));
+    }
   }
 
   Future<void> refreshSystemPermissionsOnForeground() async {
@@ -1118,34 +1137,55 @@ class AppStore extends ChangeNotifier {
 
   // MARK: - Synchronization
 
+  static bool _isWithinCooldown(SyncStatus status, Duration cooldown) {
+    final last = status.lastSyncedAt;
+    if (last == null) return false;
+    final age = DateTime.now().toUtc().difference(last.toUtc());
+    return !age.isNegative && age < cooldown;
+  }
+
   Future<void> refreshAll({bool manual = false}) async {
     await refreshDeviceCalendars();
 
     final tasks = <Future<void>>[];
-    if (_extranetConnection.isConnected) {
+    if (_extranetConnection.isConnected &&
+        (manual ||
+            !_isWithinCooldown(_extranetSync, const Duration(seconds: 60)))) {
       tasks.add(refreshExtranet());
     }
-    if (_moodleConnection.isConnected) {
+    if (_moodleConnection.isConnected &&
+        (manual ||
+            !_isWithinCooldown(_moodleSync, const Duration(minutes: 3)))) {
       tasks.add(refreshMoodle());
     }
-    if (_preferences.icsTimetableURL.trim().isNotEmpty) {
+    if (_preferences.icsTimetableURL.trim().isNotEmpty &&
+        (manual ||
+            !_isWithinCooldown(_icsSync, const Duration(minutes: 3)))) {
       tasks.add(refreshICS());
     }
-    if (_preferences.tam.stundenplanICSURL.isNotEmpty ||
-        _preferences.tam.vocationalICSURL.isNotEmpty) {
+    if ((_preferences.tam.stundenplanICSURL.isNotEmpty ||
+            _preferences.tam.vocationalICSURL.isNotEmpty) &&
+        (manual ||
+            !_isWithinCooldown(_tamSync, const Duration(minutes: 3)))) {
       tasks.add(refreshTAMStundenplan());
     }
     if (_preferences.outlookCalendarFeeds.any(
-      (f) => f.isEnabled && f.url.trim().isNotEmpty,
-    )) {
+          (f) => f.isEnabled && f.url.trim().isNotEmpty,
+        ) &&
+        (manual ||
+            !_isWithinCooldown(_outlookSync, const Duration(minutes: 3)))) {
       tasks.add(refreshOutlookFeeds());
     }
     if (_preferences.commute.mode == CommuteMode.sbbAPI &&
-        _preferences.commute.hasConfiguredRoute) {
+        _preferences.commute.hasConfiguredRoute &&
+        (manual ||
+            !_isWithinCooldown(_sbbSync, const Duration(seconds: 60)))) {
       tasks.add(refreshSBBConnections());
     }
-    if (_preferences.weather.homePlace != null ||
-        _preferences.weather.workplacePlace != null) {
+    if ((_preferences.weather.homePlace != null ||
+            _preferences.weather.workplacePlace != null) &&
+        (manual ||
+            !_isWithinCooldown(_weatherSync, const Duration(minutes: 5)))) {
       tasks.add(refreshWeather());
     }
 
@@ -1153,7 +1193,25 @@ class AppStore extends ChangeNotifier {
     syncNotificationSchedules();
   }
 
-  Future<void> refreshExtranet() async {
+  Future<void> refreshExtranetIfStale({
+    Duration maxAge = const Duration(minutes: 2),
+  }) async {
+    if (_disposed || !_extranetConnection.isConnected || _isOffline) return;
+    if (_isWithinCooldown(_extranetSync, maxAge)) return;
+    await refreshExtranet();
+  }
+
+  Future<void> refreshExtranet() {
+    final active = _extranetRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshExtranetImpl().whenComplete(() {
+      _extranetRefreshFuture = null;
+    });
+    _extranetRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshExtranetImpl() async {
     final epoch = _extranetAuthEpoch;
     if (await container.extranetAuthService.currentToken() == null) {
       if (epoch != _extranetAuthEpoch) return;
@@ -1239,7 +1297,17 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshMoodle() async {
+  Future<void> refreshMoodle() {
+    final active = _moodleRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshMoodleImpl().whenComplete(() {
+      _moodleRefreshFuture = null;
+    });
+    _moodleRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshMoodleImpl() async {
     final epoch = _moodleAuthEpoch;
     if (await container.moodleAuthService.currentSession() == null) {
       _moodleConnection = const PlatformConnectionState.disconnected();
@@ -1313,7 +1381,17 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshICS() async {
+  Future<void> refreshICS() {
+    final active = _icsRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshICSImpl().whenComplete(() {
+      _icsRefreshFuture = null;
+    });
+    _icsRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshICSImpl() async {
     final urlText = _preferences.icsTimetableURL.trim();
     if (urlText.isEmpty) {
       _icsSyncEpoch++;
@@ -1376,7 +1454,17 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshTAMStundenplan() async {
+  Future<void> refreshTAMStundenplan() {
+    final active = _tamStundenplanRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshTAMStundenplanImpl().whenComplete(() {
+      _tamStundenplanRefreshFuture = null;
+    });
+    _tamStundenplanRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshTAMStundenplanImpl() async {
     final feeds = <(String slug, String url, bool vocational)>[
       (_preferences.tam.schoolSlug, _preferences.tam.stundenplanICSURL, false),
       (
@@ -1518,7 +1606,10 @@ class AppStore extends ChangeNotifier {
     update(copy);
     _preferences = copy;
     _notify();
-    unawaited(container.preferencesStore.saveDisplayPreferences(copy));
+    _prefsSaveQueue = _prefsSaveQueue
+        .catchError((_) {})
+        .then((_) => container.preferencesStore.saveDisplayPreferences(copy))
+        .catchError((_) {});
   }
 
   void setSurfaceStyle(AppSurfaceStyle style) {
@@ -1531,7 +1622,7 @@ class AppStore extends ChangeNotifier {
   String buildLocalDataExportJson() {
     final payload = <String, dynamic>{
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      'appVersion': '1.0.0',
+      'appVersion': AppVersion.versionName,
       'preferences': _preferences.toJson(),
       'extranetSnapshot': _extranetSnapshot?.toJson(),
       'moodleSnapshot': _moodleSnapshot?.toJson(),
@@ -1961,9 +2052,21 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshSBBConnections() async {
+  Future<void> refreshSBBConnections() {
+    final active = _sbbRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshSBBConnectionsImpl().whenComplete(() {
+      _sbbRefreshFuture = null;
+    });
+    _sbbRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshSBBConnectionsImpl() async {
     final commute = _preferences.commute;
-    if (commute.mode != CommuteMode.sbbAPI || !commute.hasConfiguredRoute) {
+    if (commute.mode != CommuteMode.sbbAPI ||
+        !commute.hasConfiguredRoute ||
+        !commute.hasAnyPeriodEnabled) {
       _sbbSyncEpoch++;
       _sbbConnections = const [];
       _notify();
@@ -2026,6 +2129,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void swapCommuteDirection() {
+    if (!_preferences.commute.hasBothPeriodsEnabled) return;
     updatePreferences((prefs) {
       prefs.commute.reverseDirection = !prefs.commute.reverseDirection;
     });
@@ -2033,7 +2137,18 @@ class AppStore extends ChangeNotifier {
   }
 
   void setCommutePeriod(CommuteLegPeriod period) {
-    if (_preferences.commute.activePeriod == period) return;
+    final commute = _preferences.commute;
+    if (period == CommuteLegPeriod.evening &&
+        !commute.useEveningDepartureTime &&
+        commute.useMorningArrivalTime) {
+      return;
+    }
+    if (period == CommuteLegPeriod.morning &&
+        !commute.useMorningArrivalTime &&
+        commute.useEveningDepartureTime) {
+      return;
+    }
+    if (commute.effectiveActivePeriod == period) return;
     updatePreferences((prefs) {
       prefs.commute.activePeriod = period;
     });
@@ -2063,7 +2178,17 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshWeather() async {
+  Future<void> refreshWeather() {
+    final active = _weatherRefreshFuture;
+    if (active != null) return active;
+    final future = _refreshWeatherImpl().whenComplete(() {
+      _weatherRefreshFuture = null;
+    });
+    _weatherRefreshFuture = future;
+    return future;
+  }
+
+  Future<void> _refreshWeatherImpl() async {
     final home = _preferences.weather.homePlace;
     final work = _preferences.weather.workplacePlace;
     if (home == null && work == null) {
@@ -2513,9 +2638,16 @@ class AppStore extends ChangeNotifier {
 
   Future<void> refreshTAMInBackground() async {
     if (_disposed || _isOffline || _isRefreshingTAMInBackground) return;
+    final now = DateTime.now().toUtc();
+    if (_tamBackoffUntil != null && now.isBefore(_tamBackoffUntil!)) return;
+
     final bmsConnected = _preferences.tam.isConnected;
     final vocConnected = _preferences.tam.vocationalIsConnected;
     if (!bmsConnected && !vocConnected) return;
+
+    final includeTimetable = _lastTamTimetableBackgroundSyncAt == null ||
+        now.difference(_lastTamTimetableBackgroundSyncAt!) >=
+            const Duration(minutes: 15);
 
     _isRefreshingTAMInBackground = true;
     try {
@@ -2560,6 +2692,7 @@ class AppStore extends ChangeNotifier {
           cookieHeader: cookieHeader,
           gradePageUrl: target.gradePageUrl,
           icsUrl: target.icsUrl,
+          includeTimetable: includeTimetable,
         );
         if (_disposed) return;
         if (payload.events.isNotEmpty ||
@@ -2571,10 +2704,22 @@ class AppStore extends ChangeNotifier {
         }
       }
 
-      if (!syncedAnyViaCookies &&
-          (_preferences.tam.stundenplanICSURL.trim().isNotEmpty ||
-              _preferences.tam.vocationalICSURL.trim().isNotEmpty)) {
-        await refreshTAMStundenplan();
+      if (includeTimetable) {
+        _lastTamTimetableBackgroundSyncAt = now;
+        if (!syncedAnyViaCookies &&
+            (_preferences.tam.stundenplanICSURL.trim().isNotEmpty ||
+                _preferences.tam.vocationalICSURL.trim().isNotEmpty)) {
+          await refreshTAMStundenplan();
+        }
+      }
+      _tamBackoffUntil = null;
+      _tamRateLimitCount = 0;
+    } on HttpError catch (e) {
+      if (e.kind == HttpErrorKind.rateLimited) {
+        _tamRateLimitCount++;
+        final backoffMinutes = (2 << (_tamRateLimitCount - 1)).clamp(2, 30);
+        _tamBackoffUntil =
+            DateTime.now().toUtc().add(Duration(minutes: backoffMinutes));
       }
     } catch (_) {
       // Background TAM poll failures remain silent so cached state stays intact.
@@ -2587,18 +2732,26 @@ class AppStore extends ChangeNotifier {
     _tamForegroundTimer?.cancel();
     _tamForegroundTimer = null;
     if (_disposed || !container.enablePlatformChannels) return;
-    if (!_preferences.tam.isConnected &&
-        !_preferences.tam.vocationalIsConnected) {
+    final hasTam = _preferences.tam.isConnected ||
+        _preferences.tam.vocationalIsConnected;
+    final hasExtranet = _extranetConnection.isConnected;
+    if (!hasTam && !hasExtranet) {
       return;
     }
-    final interval = Duration(
-      minutes: DisplayPreferences.normalizeTamSyncInterval(
-        _preferences.tamBackgroundSyncIntervalMinutes,
-      ),
+    final minutes = DisplayPreferences.normalizeTamSyncInterval(
+      _preferences.tamBackgroundSyncIntervalMinutes,
     );
+    final interval = Duration(minutes: minutes);
     _tamForegroundTimer = Timer.periodic(interval, (_) {
-      if (!_disposed) {
+      if (_disposed || _isOffline) return;
+      if (hasTam) {
         unawaited(refreshTAMInBackground());
+      }
+      if (hasExtranet) {
+        final extranetCooldown = minutes < 2
+            ? const Duration(minutes: 2)
+            : Duration(minutes: minutes);
+        unawaited(refreshExtranetIfStale(maxAge: extranetCooldown));
       }
     });
   }

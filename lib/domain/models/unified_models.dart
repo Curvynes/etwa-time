@@ -526,7 +526,10 @@ class DisplayPreferences {
             normalizeTamSyncInterval(tamBackgroundSyncIntervalMinutes),
         outlookCalendars = outlookCalendars ?? [];
 
-  static int normalizeTamSyncInterval(int? minutes) => minutes == 60 ? 60 : 30;
+  static const List<int> supportedSyncIntervals = [1, 5, 10, 30, 60];
+
+  static int normalizeTamSyncInterval(int? minutes) =>
+      supportedSyncIntervals.contains(minutes) ? minutes! : 30;
 
   AppLanguage language;
   AppearancePreference appearance;

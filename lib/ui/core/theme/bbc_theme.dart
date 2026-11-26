@@ -100,10 +100,10 @@ class BbcColors extends ThemeExtension<BbcColors> {
   final Color ambientTop;
   final Color ambientBottom;
 
-  static const Color _lightGlassSurface = Color.fromRGBO(255, 255, 255, 0.58);
-  static const Color _lightGlassBorder = Color.fromRGBO(255, 255, 255, 0.65);
-  static const Color _darkGlassSurface = Color.fromRGBO(24, 27, 38, 0.54);
-  static const Color _darkGlassBorder = Color.fromRGBO(255, 255, 255, 0.18);
+  static const Color _lightGlassSurface = Color.fromRGBO(255, 255, 255, 0.78);
+  static const Color _lightGlassBorder = Color.fromRGBO(48, 38, 131, 0.14);
+  static const Color _darkGlassSurface = Color.fromRGBO(22, 22, 22, 0.80);
+  static const Color _darkGlassBorder = Color.fromRGBO(255, 255, 255, 0.12);
 
   static const BbcColors light = BbcColors(
     canvas: Color(0xFFFFFFFF),
@@ -134,18 +134,18 @@ class BbcColors extends ThemeExtension<BbcColors> {
     isLiquidGlass: false,
     glassSurface: _lightGlassSurface,
     glassBorder: _lightGlassBorder,
-    ambientTop: Color(0xFFEDEAFD),
-    ambientBottom: Color(0xFFE4ECF9),
+    ambientTop: Color(0xFFE5E1FC),
+    ambientBottom: Color(0xFFDCE8FA),
   );
 
   static const BbcColors dark = BbcColors(
-    canvas: Color(0xFF0A0B0F),
-    surface: Color(0xFF15171F),
-    surfaceSubtle: Color(0xFF1E212D),
-    hairline: Color.fromRGBO(255, 255, 255, 0.08),
-    inkPrimary: Color(0xFFF0F2F6),
-    inkSecondary: Color(0xFF9EA8B5),
-    inkTertiary: Color(0xFF6F7A88),
+    canvas: Color(0xFF0A0A0A),
+    surface: Color(0xFF141414),
+    surfaceSubtle: Color(0xFF1E1E1E),
+    hairline: Color.fromRGBO(255, 255, 255, 0.09),
+    inkPrimary: Color(0xFFF2F2F2),
+    inkSecondary: Color(0xFFA3A3A3),
+    inkTertiary: Color(0xFF737373),
     brandPrimary: Color(0xFF8E84F5),
     brandBlue: Color(0xFF5FAEE8),
     brandLightBlue: Color(0xFF70C2F2),
@@ -158,8 +158,8 @@ class BbcColors extends ThemeExtension<BbcColors> {
     interiorGreen: Color(0xFF3BAE82),
     interiorRed: Color(0xFFF26B63),
     sbbRed: Color(0xFFEB0000),
-    sbbDarkPill: Color(0xFF222733),
-    sbbRegional: Color(0xFF2D3340),
+    sbbDarkPill: Color(0xFF242424),
+    sbbRegional: Color(0xFF2E2E2E),
     positive: Color(0xFF4CD980),
     warning: Color(0xFFF2A93B),
     critical: Color(0xFFF26B63),
@@ -167,8 +167,8 @@ class BbcColors extends ThemeExtension<BbcColors> {
     isLiquidGlass: false,
     glassSurface: _darkGlassSurface,
     glassBorder: _darkGlassBorder,
-    ambientTop: Color(0xFF171333),
-    ambientBottom: Color(0xFF0E1424),
+    ambientTop: Color(0xFF111111),
+    ambientBottom: Color(0xFF0A0A0A),
   );
 
   /// Resolves the palette for [brightness] and [surfaceStyle].
@@ -704,7 +704,7 @@ abstract final class BbcTheme {
       scaffoldBackgroundColor: c.isLiquidGlass ? Colors.transparent : c.canvas,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: c.isLiquidGlass ? c.glassSurface : c.canvas,
+        backgroundColor: c.isLiquidGlass ? Colors.transparent : c.canvas,
         foregroundColor: c.inkPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -740,6 +740,18 @@ abstract final class BbcTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: cardShape,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.canvas,
+        surfaceTintColor: Colors.transparent,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(
         color: c.hairline,

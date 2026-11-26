@@ -28,7 +28,7 @@ class _CalendarViewState extends State<CalendarView> {
   late CalendarViewMode _mode;
   late DateTime _selectedDate;
   late DateTime _displayedMonth;
-  int? _selectedQuarterIndex;
+  int _agendaDayOffset = 0;
 
   @override
   void initState() {
@@ -42,8 +42,22 @@ class _CalendarViewState extends State<CalendarView> {
   void _jumpToToday() {
     final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
     setState(() {
+      _agendaDayOffset = 0;
       _selectedDate = today;
       _displayedMonth = today;
+    });
+  }
+
+  void _selectQuickDay(int dayOffset) {
+    final target = ZurichTime.addZurichDays(
+      ZurichTime.startOfDayUtc(DateTime.now().toUtc()),
+      dayOffset,
+    );
+    setState(() {
+      _mode = CalendarViewMode.agenda;
+      _agendaDayOffset = dayOffset;
+      _selectedDate = target;
+      _displayedMonth = target;
     });
   }
 
@@ -149,13 +163,17 @@ class _CalendarViewState extends State<CalendarView> {
                   selected: {_mode},
                   onSelectionChanged: (selection) {
                     if (selection.isEmpty) return;
-                    setState(() => _mode = selection.first);
+                    final nextMode = selection.first;
+                    final today =
+                        ZurichTime.startOfDayUtc(DateTime.now().toUtc());
+                    setState(() {
+                      _mode = nextMode;
+                      if (nextMode == CalendarViewMode.week) {
+                        _selectedDate = today;
+                        _displayedMonth = today;
+                      }
+                    });
                   },
-                ),
-                const SizedBox(height: BbcSpacing.md),
-                _SmartScheduleControlCard(
-                  store: widget.store,
-                  l10n: l10n,
                 ),
                 if (hasNoTimetableConfigured) ...[
                   const SizedBox(height: BbcSpacing.md),
@@ -169,7 +187,8 @@ class _CalendarViewState extends State<CalendarView> {
                 ],
                 const SizedBox(height: BbcSpacing.md),
                 if (_mode == CalendarViewMode.agenda) ...[
-                  ..._buildQuarterlyTimetables(vm, l10n),
+                  _buildQuickDayBar(l10n),
+                  const SizedBox(height: BbcSpacing.sm),
                   _buildAgendaContent(vm, l10n),
                 ] else if (_mode == CalendarViewMode.week) ...[
                   _buildWeekContent(vm, l10n),
@@ -185,36 +204,47 @@ class _CalendarViewState extends State<CalendarView> {
     );
   }
 
-  List<Widget> _buildQuarterlyTimetables(CalendarViewModel vm, L10n l10n) {
-    final timetables = vm.quarterlyTimetables;
-    if (timetables.isEmpty) return const [];
+  Widget _buildQuickDayBar(L10n l10n) {
+    final isDe = widget.store.preferences.language == AppLanguage.german;
+    final locale = widget.store.preferences.language.localeTag;
+    final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
+    final tomorrow = ZurichTime.addZurichDays(today, 1);
+    final fmt = DateFormat('EE, d.M.', locale);
+    final zToday = ZurichTime.toZurich(today);
+    final zTomorrow = ZurichTime.toZurich(tomorrow);
+    final todayDateLabel =
+        fmt.format(DateTime(zToday.year, zToday.month, zToday.day));
+    final tomorrowDateLabel =
+        fmt.format(DateTime(zTomorrow.year, zTomorrow.month, zTomorrow.day));
+    final tomorrowLabel = isDe ? 'Morgen' : 'Tomorrow';
 
-    final active = vm.activeQuarterlyTimetable;
-    final defaultIndex = active != null ? timetables.indexOf(active) : 0;
-    final safeDefault = defaultIndex >= 0 ? defaultIndex : 0;
-    final currentIndex =
-        (_selectedQuarterIndex ?? safeDefault).clamp(0, timetables.length - 1);
-
-    return [
-      _QuarterlyTimetableCard(
-        timetable: timetables[currentIndex],
-        language: widget.store.preferences.language,
-        quarterIndex: currentIndex,
-        quarterCount: timetables.length,
-        onPreviousQuarter: currentIndex > 0
-            ? () => setState(() => _selectedQuarterIndex = currentIndex - 1)
-            : null,
-        onNextQuarter: currentIndex < timetables.length - 1
-            ? () => setState(() => _selectedQuarterIndex = currentIndex + 1)
-            : null,
-      ),
-      const SizedBox(height: BbcSpacing.md),
-    ];
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickDayButton(
+            key: const ValueKey('calendar_quick_today'),
+            label: l10n.today,
+            subtitle: todayDateLabel,
+            selected: _mode == CalendarViewMode.agenda && _agendaDayOffset == 0,
+            onTap: () => _selectQuickDay(0),
+          ),
+        ),
+        const SizedBox(width: BbcSpacing.xs),
+        Expanded(
+          child: _QuickDayButton(
+            key: const ValueKey('calendar_quick_tomorrow'),
+            label: tomorrowLabel,
+            subtitle: tomorrowDateLabel,
+            selected: _mode == CalendarViewMode.agenda && _agendaDayOffset == 1,
+            onTap: () => _selectQuickDay(1),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildAgendaContent(CalendarViewModel vm, L10n l10n) {
-    final allSections = vm.agendaSections;
-    if (allSections.isEmpty && vm.quarterlyTimetables.isEmpty) {
+    if (vm.allEvents.isEmpty) {
       return EmptyStateView(
         icon: Icons.calendar_today_outlined,
         title: l10n.noCalendarEventsTitle,
@@ -223,20 +253,18 @@ class _CalendarViewState extends State<CalendarView> {
     }
 
     final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
-    CalendarDaySection? todaySection;
-    for (final s in allSections) {
-      if (ZurichTime.isSameZurichDay(s.dayStart, today)) {
-        todaySection = s;
-        break;
-      }
-    }
-    final todayEvents = todaySection?.events ?? const <UnifiedCalendarEvent>[];
+    final targetDay = ZurichTime.addZurichDays(today, _agendaDayOffset);
+    final dayEvents = vm
+        .eventsOn(targetDay)
+        .where(CalendarNoticeFilter.shouldShowInAgendaOrOverview)
+        .toList();
 
     return _buildDayScheduleBlock(
-      day: today,
-      events: todayEvents,
+      day: targetDay,
+      events: dayEvents,
       l10n: l10n,
-      compactTimeline: true,
+      compactTimeline: false,
+      showHeader: false,
     );
   }
 
@@ -245,6 +273,7 @@ class _CalendarViewState extends State<CalendarView> {
     required List<UnifiedCalendarEvent> events,
     required L10n l10n,
     required bool compactTimeline,
+    bool showHeader = true,
   }) {
     final c = context.bbcColors;
     final cancelledEvents = events.where((e) => e.isCancelled).toList();
@@ -252,12 +281,14 @@ class _CalendarViewState extends State<CalendarView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildDaySectionHeader(
-          dayStart: day,
-          events: events,
-          l10n: l10n,
-        ),
-        const SizedBox(height: BbcSpacing.xs),
+        if (showHeader) ...[
+          _buildDaySectionHeader(
+            dayStart: day,
+            events: events,
+            l10n: l10n,
+          ),
+          const SizedBox(height: BbcSpacing.xs),
+        ],
         if (cancelledEvents.isNotEmpty) ...[
           _CancelledSummaryBanner(
             cancelledEvents: cancelledEvents,
@@ -614,7 +645,14 @@ class _CalendarViewState extends State<CalendarView> {
       'EEEE, d.M.yyyy',
       widget.store.preferences.language.localeTag,
     ).format(DateTime(z.year, z.month, z.day));
-    final isToday = ZurichTime.isSameZurichDay(dayStart, DateTime.now().toUtc());
+    final nowUtc = DateTime.now().toUtc();
+    final tomorrowUtc = ZurichTime.addZurichDays(
+      ZurichTime.startOfDayUtc(nowUtc),
+      1,
+    );
+    final isToday = ZurichTime.isSameZurichDay(dayStart, nowUtc);
+    final isTomorrow = ZurichTime.isSameZurichDay(dayStart, tomorrowUtc);
+    final isDe = widget.store.preferences.language == AppLanguage.german;
     final cancelledCount = events.where((e) => e.isCancelled).length;
 
     return Row(
@@ -633,6 +671,11 @@ class _CalendarViewState extends State<CalendarView> {
                 SourceBadge(
                   label: l10n.today,
                   color: c.brandBlue,
+                )
+              else if (isTomorrow)
+                SourceBadge(
+                  label: isDe ? 'Morgen' : 'Tomorrow',
+                  color: c.brandPrimary,
                 ),
             ],
           ),
@@ -659,248 +702,72 @@ class _CalendarViewState extends State<CalendarView> {
   }
 }
 
-class _SmartScheduleControlCard extends StatelessWidget {
-  const _SmartScheduleControlCard({
-    required this.store,
-    required this.l10n,
+class _QuickDayButton extends StatelessWidget {
+  const _QuickDayButton({
+    super.key,
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
   });
 
-  final AppStore store;
-  final L10n l10n;
+  final String label;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
+    final bg = selected
+        ? c.brandPrimary.withValues(alpha: 0.14)
+        : c.surface;
+    final border = selected ? c.brandPrimary : c.hairline;
+    final fg = selected ? c.brandPrimary : c.inkPrimary;
+    final subFg = selected
+        ? c.brandPrimary.withValues(alpha: 0.85)
+        : c.inkSecondary;
 
-    return BbcCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BbcSpacing.md,
-        vertical: BbcSpacing.xs,
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BbcRadius.control),
+        side: BorderSide(color: border, width: BbcBorder.hairline),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.smartScheduleSplitToggle,
-              style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
-            ),
-          ),
-          Switch(
-            value: store.preferences.smartWeekdayCalendarSplit,
-            activeThumbColor: c.brandPrimary,
-            onChanged: (value) {
-              store.updatePreferences((prefs) {
-                prefs.smartWeekdayCalendarSplit = value;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuarterlyTimetableCard extends StatefulWidget {
-  const _QuarterlyTimetableCard({
-    required this.timetable,
-    required this.language,
-    required this.quarterIndex,
-    required this.quarterCount,
-    this.onPreviousQuarter,
-    this.onNextQuarter,
-  });
-
-  final QuarterlyTimetable timetable;
-  final AppLanguage language;
-  final int quarterIndex;
-  final int quarterCount;
-  final VoidCallback? onPreviousQuarter;
-  final VoidCallback? onNextQuarter;
-
-  @override
-  State<_QuarterlyTimetableCard> createState() =>
-      _QuarterlyTimetableCardState();
-}
-
-class _QuarterlyTimetableCardState extends State<_QuarterlyTimetableCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bbcColors;
-    final isDe = widget.language == AppLanguage.german;
-    final title = isDe
-        ? 'Stundenplan · Montag & Dienstag'
-        : 'Timetable · Monday & Tuesday';
-    final subtitle = _quarterLabel(widget.timetable);
-
-    return BbcCard(
-      padding: EdgeInsets.zero,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: _expanded,
-          onExpansionChanged: (v) => setState(() => _expanded = v),
-          tilePadding: const EdgeInsets.symmetric(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
             horizontal: BbcSpacing.md,
-            vertical: 4,
+            vertical: 8,
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(
-            BbcSpacing.md,
-            0,
-            BbcSpacing.md,
-            BbcSpacing.md,
-          ),
-          title: Text(
-            title,
-            style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
-          ),
-          subtitle: Text(
-            subtitle,
-            style: BbcTypography.caption.copyWith(color: c.inkSecondary),
-          ),
-          children: [
-            const HairlineDivider(),
-            if (widget.quarterCount > 1) ...[
-              const SizedBox(height: BbcSpacing.xs),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      subtitle,
-                      style: BbcTypography.captionBold.copyWith(
-                        color: c.inkSecondary,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                    tooltip: isDe ? 'Vorheriges Quartal' : 'Previous quarter',
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: widget.onPreviousQuarter,
-                  ),
-                  Text(
-                    '${widget.quarterIndex + 1} / ${widget.quarterCount}',
-                    style: BbcTypography.tabular(
-                      BbcTypography.captionBold.copyWith(color: c.inkPrimary),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                    tooltip: isDe ? 'Nächstes Quartal' : 'Next quarter',
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: widget.onNextQuarter,
-                  ),
-                ],
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: (selected
+                          ? BbcTypography.captionBold
+                          : BbcTypography.bodyMedium)
+                      .copyWith(color: fg),
+                ),
               ),
-              const SizedBox(height: BbcSpacing.xs),
-            ] else
-              const SizedBox(height: BbcSpacing.sm),
-            for (var d = 0; d < widget.timetable.days.length; d++) ...[
-              _buildQuarterDay(widget.timetable.days[d], isDe, c),
-              if (d < widget.timetable.days.length - 1)
-                const SizedBox(height: BbcSpacing.md),
+              const SizedBox(width: 6),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BbcTypography.micro.copyWith(color: subFg),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
-  }
-
-  Widget _buildQuarterDay(QuarterlyTimetableDay day, bool isDe, BbcColors c) {
-    final dayName = isDe
-        ? (day.weekday == 2 ? 'Montag' : 'Dienstag')
-        : (day.weekday == 2 ? 'Monday' : 'Tuesday');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          dayName,
-          style: BbcTypography.sectionTitle.copyWith(color: c.inkPrimary),
-        ),
-        const SizedBox(height: BbcSpacing.xs),
-        for (final lesson in day.lessons) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 54,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ZurichTime.formatHHmm(lesson.startDate),
-                        style: BbcTypography.tabular(
-                          BbcTypography.captionBold.copyWith(
-                            color: c.inkPrimary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        ZurichTime.formatHHmm(lesson.endDate),
-                        style: BbcTypography.tabular(
-                          BbcTypography.caption.copyWith(
-                            color: c.inkSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: BbcSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        lesson.title,
-                        style: BbcTypography.bodyMedium.copyWith(
-                          color: c.inkPrimary,
-                        ),
-                      ),
-                      if ((lesson.subtitle ?? '').isNotEmpty ||
-                          (lesson.location ?? '').isNotEmpty)
-                        Text(
-                          [lesson.subtitle, lesson.location]
-                              .whereType<String>()
-                              .where((s) => s.isNotEmpty)
-                              .join(' · '),
-                          style: BbcTypography.caption.copyWith(
-                            color: c.inkSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  String _quarterLabel(QuarterlyTimetable timetable) {
-    final fmt = DateFormat('dd.MM.yyyy', widget.language.localeTag);
-    final zStart = ZurichTime.toZurich(timetable.start);
-    final lastUtc = ZurichTime.addZurichDays(timetable.end, -1);
-    final zEnd = ZurichTime.toZurich(lastUtc);
-    final period =
-        '${fmt.format(DateTime(zStart.year, zStart.month, zStart.day))} - ${fmt.format(DateTime(zEnd.year, zEnd.month, zEnd.day))}';
-    return widget.language == AppLanguage.german
-        ? 'Quartal · $period'
-        : 'Quarter · $period';
   }
 }
 
@@ -949,22 +816,7 @@ class _DayTimelineCard extends StatelessWidget {
       compactRange: compactRange,
     );
 
-    final distinctCalendars = <String, Color>{};
-    for (final event in events) {
-      final rawLabel = event.source == DataSourceKind.outlook ||
-              event.source == DataSourceKind.deviceCalendar
-          ? CalendarViewModel.shortCalendarLabel(
-              (event.subtitle ?? event.source.displayLabel).trim(),
-            )
-          : event.source.displayLabel;
-      final key = rawLabel.isNotEmpty ? rawLabel : event.source.displayLabel;
-      distinctCalendars.putIfAbsent(
-        key,
-        () => _calendarEventAccentColor(event, c),
-      );
-    }
-
-    final hourHeight = compactRange ? 54.0 : 58.0;
+    const hourHeight = 58.0;
     final hourCount = math.max(1, layout.endHour - layout.startHour);
     final gridHeight = hourCount * hourHeight;
     const verticalPad = 8.0;
@@ -986,40 +838,6 @@ class _DayTimelineCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (distinctCalendars.length >= 2) ...[
-            Wrap(
-              spacing: BbcSpacing.sm,
-              runSpacing: 4,
-              children: [
-                for (final entry in distinctCalendars.entries)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: entry.value,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          entry.key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BbcTypography.micro.copyWith(
-                            color: c.inkSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            const SizedBox(height: BbcSpacing.xs),
-          ],
           if (layout.allDayEvents.isNotEmpty) ...[
             Wrap(
               spacing: 6,
@@ -1162,9 +980,9 @@ class _DayTimelineCard extends StatelessWidget {
         ? c.sbbRed
         : _calendarEventAccentColor(event, c);
     final top = (block.startMinutes / 60.0) * hourHeight;
-    final maxAllowedH = math.max(20.0, gridHeight - top);
+    final maxAllowedH = math.max(22.0, gridHeight - top);
     final rawH = (block.durationMinutes / 60.0) * hourHeight - 2.0;
-    final height = rawH.clamp(20.0, maxAllowedH);
+    final height = rawH.clamp(22.0, maxAllowedH);
     final colCount = math.max(1, block.columnCount);
     final colW = availableWidth / colCount;
     final left = block.column * colW;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,6 +32,8 @@ class LocalCacheStore {
   final Directory? _explicitDirectory;
   final bool enablePlatformChannels;
   Directory? _resolvedDirectory;
+  final Map<String, Future<void>> _writeQueues = {};
+  int _writeSeq = 0;
 
   Future<Directory> _getDirectory() async {
     if (_explicitDirectory != null) return _explicitDirectory;
@@ -68,6 +71,24 @@ class LocalCacheStore {
     T value,
     Object? Function(T value) payloadToJson, {
     DateTime? syncedAt,
+  }) {
+    final previous = _writeQueues[key] ?? Future<void>.value();
+    final next = previous
+        .catchError((_) {})
+        .then((_) => _saveUnlocked(key, value, payloadToJson, syncedAt: syncedAt));
+    _writeQueues[key] = next;
+    return next.whenComplete(() {
+      if (identical(_writeQueues[key], next)) {
+        _writeQueues.remove(key);
+      }
+    });
+  }
+
+  Future<void> _saveUnlocked<T>(
+    String key,
+    T value,
+    Object? Function(T value) payloadToJson, {
+    DateTime? syncedAt,
   }) async {
     final file = await _fileForKey(key);
     await file.parent.create(recursive: true);
@@ -76,12 +97,23 @@ class LocalCacheStore {
       syncedAt: syncedAt ?? DateTime.now().toUtc(),
     );
     final jsonString = jsonEncode(envelope.toJson(payloadToJson));
-    final tmpFile = File('${file.path}.tmp');
-    await tmpFile.writeAsString(jsonString, flush: true);
-    if (await file.exists()) {
-      await file.delete();
+    final tmpFile = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.${_writeSeq++}.tmp',
+    );
+    try {
+      await tmpFile.writeAsString(jsonString, flush: true);
+      if (await file.exists()) {
+        await file.delete();
+      }
+      await tmpFile.rename(file.path);
+    } catch (_) {
+      try {
+        if (await tmpFile.exists()) {
+          await tmpFile.delete();
+        }
+      } catch (_) {}
+      rethrow;
     }
-    await tmpFile.rename(file.path);
   }
 
   Future<CachedEnvelope<T>?> load<T>(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -253,12 +254,14 @@ class _OutlookLoginSheetState extends State<OutlookLoginSheet> {
           raw,
           calendarNamesById: namesById,
         );
-        final diag = OutlookCalendarService.extractEventDiagnostics(raw);
-        debugPrint(
-          'OutlookLoginSheet: selected=${selectedIds.length}, '
-          'events=${eventsByCalendarId.values.fold<int>(0, (s, l) => s + l.length)}, '
-          'diag=$diag',
-        );
+        if (kDebugMode) {
+          final diag = OutlookCalendarService.extractEventDiagnostics(raw);
+          debugPrint(
+            'OutlookLoginSheet: selected=${selectedIds.length}, '
+            'events=${eventsByCalendarId.values.fold<int>(0, (s, l) => s + l.length)}, '
+            'diag=$diag',
+          );
+        }
       }
 
       await widget.store.applyOutlookSelection(

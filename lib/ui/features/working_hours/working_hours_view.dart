@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,13 +11,46 @@ import 'working_hours_view_model.dart';
 
 /// Working hours dashboard showing today's time entries, daily/weekly/monthly progress,
 /// flextime/vacation/compensation balances, school day credit badges, and monthly completions.
-class WorkingHoursView extends StatelessWidget {
+class WorkingHoursView extends StatefulWidget {
   const WorkingHoursView({
     super.key,
     required this.store,
   });
 
   final AppStore store;
+
+  @override
+  State<WorkingHoursView> createState() => _WorkingHoursViewState();
+}
+
+class _WorkingHoursViewState extends State<WorkingHoursView> {
+  Timer? _liveRefreshTimer;
+
+  AppStore get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      store.refreshExtranetIfStale(maxAge: const Duration(seconds: 45)),
+    );
+    _liveRefreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (!mounted) return;
+      final summary = WorkingHoursViewModel(store).summary;
+      if (summary != null && summary.hasOpenIntervalToday) {
+        setState(() {});
+        unawaited(
+          store.refreshExtranetIfStale(maxAge: const Duration(minutes: 2)),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveRefreshTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -339,20 +374,6 @@ class WorkingHoursView extends StatelessWidget {
         ? (summary.monthMinutes / approxMonthTarget).clamp(0.0, 1.0)
         : 0.0;
 
-    final base = summary.activeCalculationBase;
-    final details = base == null
-        ? ''
-        : [
-            if (base.workTimePercentage != null &&
-                base.workTimePercentage!.isFinite)
-              '${base.workTimePercentage!.round()}%',
-            if (base.numberOfVacationDaysPerYear != null &&
-                base.numberOfVacationDaysPerYear!.isFinite)
-              '${base.numberOfVacationDaysPerYear!.round()} ${store.preferences.language == AppLanguage.german ? 'Ferientage/Jahr' : 'vacation days/yr'}',
-            if (base.calendarName != null && base.calendarName!.isNotEmpty)
-              base.calendarName!,
-          ].join(' · ');
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -391,35 +412,6 @@ class WorkingHoursView extends StatelessWidget {
                   barColor: c.brandBlue,
                 ),
               ),
-              if (base != null) ...[
-                const HairlineDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: BbcSpacing.md,
-                    vertical: BbcSpacing.sm,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        base.workModelName ?? l10n.periodsWorkModel,
-                        style: BbcTypography.cardTitle
-                            .copyWith(color: c.inkPrimary),
-                      ),
-                      if (details.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          details,
-                          style: BbcTypography.tabular(
-                            BbcTypography.caption
-                                .copyWith(color: c.inkSecondary),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ),
