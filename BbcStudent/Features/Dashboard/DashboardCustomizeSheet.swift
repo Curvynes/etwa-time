@@ -1,17 +1,39 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
-/// Lets the student configure Overview widgets, SBB commute or manual trains,
-/// Home & Workplace weather locations, and manual exam entries.
+/// Compatibility wrapper presenting `OverviewSettingsContentView` inside a modal sheet.
 struct DashboardCustomizeSheet: View {
     @Bindable var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
+    private var l10n: L10n {
+        L10n(store.preferences.language)
+    }
+
+    var body: some View {
+        NavigationStack {
+            OverviewSettingsContentView(store: store)
+                .navigationTitle(l10n.customizeOverview)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(l10n.done) { dismiss() }
+                            .font(BBCTypography.controlLabel)
+                    }
+                }
+        }
+    }
+}
+
+/// Overview configuration list embedded directly in Settings -> Overview and `DashboardCustomizeSheet`.
+struct OverviewSettingsContentView: View {
+    @Bindable var store: AppStore
+
     // SBB station search state
     @State private var homeStationQuery = ""
     @State private var workplaceStationQuery = ""
-    @State private var activeStationField: RouteEndpoint?
-    @State private var stationResults: [SBBStation] = []
-    @State private var isSearchingStations = false
 
     // Manual train form state
     @State private var manualLine = ""
@@ -24,15 +46,6 @@ struct DashboardCustomizeSheet: View {
     // Weather search state
     @State private var homeCityQuery = ""
     @State private var workCityQuery = ""
-    @State private var activeWeatherField: RouteEndpoint?
-    @State private var weatherResults: [SavedWeatherPlace] = []
-    @State private var isSearchingWeather = false
-
-    // Manual exam form state
-    @State private var examTitle = ""
-    @State private var examSubject = ""
-    @State private var examLocation = ""
-    @State private var examDate = Date().addingTimeInterval(60 * 60 * 24 * 3)
 
     private enum RouteEndpoint {
         case home
@@ -44,29 +57,23 @@ struct DashboardCustomizeSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                widgetsSection
-                commuteSection
-                weatherSection
-                manualExamsSection
-            }
-            .scrollContentBackground(.hidden)
-            .background(BBCTheme.Colors.canvas)
-            .navigationTitle(l10n.customizeOverview)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(l10n.done) { dismiss() }
-                        .font(BBCTypography.controlLabel)
-                }
-            }
-            .onAppear {
-                homeStationQuery = store.preferences.commute.homeStation
-                workplaceStationQuery = store.preferences.commute.workplaceStation
-                homeCityQuery = store.preferences.weather.homePlace?.name ?? ""
-                workCityQuery = store.preferences.weather.workplacePlace?.name ?? ""
-            }
+        List {
+            widgetsSection
+            commuteSection
+            weatherSection
+        }
+        .environment(\.editMode, .constant(.active))
+        .scrollContentBackground(.hidden)
+        .background(BBCTheme.Colors.canvas)
+        .animation(
+            .spring(response: 0.32, dampingFraction: 0.82),
+            value: store.preferences.dashboardWidgets.map(\.id)
+        )
+        .onAppear {
+            homeStationQuery = store.preferences.commute.homeStation
+            workplaceStationQuery = store.preferences.commute.workplaceStation
+            homeCityQuery = store.preferences.weather.homePlace?.name ?? ""
+            workCityQuery = store.preferences.weather.workplacePlace?.name ?? ""
         }
     }
 
@@ -74,77 +81,59 @@ struct DashboardCustomizeSheet: View {
 
     private var widgetsSection: some View {
         Section {
-            ForEach(Array(store.preferences.dashboardWidgets.enumerated()), id: \.element.id) { index, widget in
-                HStack(spacing: BBCTheme.Spacing.xs) {
-                    Toggle(isOn: Binding(
-                        get: {
-                            store.preferences.dashboardWidgets
-                                .first(where: { $0.id == widget.id })?.isEnabled ?? widget.isEnabled
-                        },
-                        set: { enabled in
-                            store.updatePreferences { prefs in
-                                guard let idx = prefs.dashboardWidgets.firstIndex(where: { $0.id == widget.id }),
-                                      prefs.dashboardWidgets[idx].isEnabled != enabled else {
-                                    return
-                                }
-                                prefs.dashboardWidgets[idx].isEnabled = enabled
+            ForEach(store.preferences.dashboardWidgets) { widget in
+                Toggle(isOn: Binding(
+                    get: {
+                        store.preferences.dashboardWidgets
+                            .first(where: { $0.id == widget.id })?.isEnabled ?? widget.isEnabled
+                    },
+                    set: { enabled in
+                        store.updatePreferences { prefs in
+                            guard let idx = prefs.dashboardWidgets.firstIndex(where: { $0.id == widget.id }),
+                                  prefs.dashboardWidgets[idx].isEnabled != enabled else {
+                                return
                             }
+                            prefs.dashboardWidgets[idx].isEnabled = enabled
                         }
-                    )) {
-                        Text(widget.kind.displayLabel(language: store.preferences.language))
-                            .font(BBCTypography.bodyMedium)
-                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
                     }
-
-                    HStack(spacing: 4) {
-                        Button {
-                            moveWidget(id: widget.id, offset: -1)
-                        } label: {
-                            Image(systemName: "chevron.up")
-                                .font(.system(size: 11, weight: .semibold))
-                                .padding(6)
-                        }
-                        .buttonStyle(.borderless)
-                        .disabled(index == 0)
-                        .foregroundStyle(index == 0 ? BBCTheme.Colors.inkTertiary : BBCTheme.Colors.brandPrimary)
-
-                        Button {
-                            moveWidget(id: widget.id, offset: 1)
-                        } label: {
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 11, weight: .semibold))
-                                .padding(6)
-                        }
-                        .buttonStyle(.borderless)
-                        .disabled(index == store.preferences.dashboardWidgets.count - 1)
-                        .foregroundStyle(index == store.preferences.dashboardWidgets.count - 1 ? BBCTheme.Colors.inkTertiary : BBCTheme.Colors.brandPrimary)
-                    }
+                )) {
+                    Text(widget.kind.displayLabel(language: store.preferences.language))
+                        .font(BBCTypography.bodyMedium)
+                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
                 }
+                .tint(BBCTheme.Colors.brandPrimary)
             }
+            .onMove(perform: moveWidgets)
+            .deleteDisabled(true)
 
             Button(l10n.resetToDefaults) {
-                store.updatePreferences { prefs in
-                    prefs.dashboardWidgets = DashboardWidgetKind.defaultOrder.map {
-                        DashboardWidgetConfig(kind: $0, isEnabled: true)
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                    store.updatePreferences { prefs in
+                        prefs.dashboardWidgets = DashboardWidgetKind.defaultOrder.map {
+                            DashboardWidgetConfig(kind: $0, isEnabled: true)
+                        }
                     }
                 }
             }
+            .buttonStyle(.borderless)
             .font(BBCTypography.captionBold)
             .foregroundStyle(BBCTheme.Colors.brandPrimary)
         } header: {
             Text(l10n.overviewWidgetsSection)
+        } footer: {
+            Text(l10n.dragToReorderHint)
         }
     }
 
-    private func moveWidget(id: String, offset: Int) {
-        guard let index = store.preferences.dashboardWidgets.firstIndex(where: { $0.id == id }) else { return }
-        let target = index + offset
-        guard store.preferences.dashboardWidgets.indices.contains(target) else { return }
-        withAnimation(.easeInOut(duration: 0.2)) {
+    private func moveWidgets(from source: IndexSet, to destination: Int) {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
             store.updatePreferences { prefs in
-                prefs.dashboardWidgets.swapAt(index, target)
+                prefs.dashboardWidgets.move(fromOffsets: source, toOffset: destination)
             }
         }
+        #if canImport(UIKit)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
     }
 
     // MARK: - SBB & Manual Train Setup
@@ -215,6 +204,7 @@ struct DashboardCustomizeSheet: View {
                                 .lineLimit(1)
                         }
                     }
+                    .buttonStyle(.borderless)
 
                     if let preferred = store.preferences.commute.preferredTrainSignature {
                         HStack {
@@ -225,6 +215,7 @@ struct DashboardCustomizeSheet: View {
                             Button(l10n.clearPreferredTrain, role: .destructive) {
                                 store.updatePreferences { $0.commute.preferredTrainSignature = nil }
                             }
+                            .buttonStyle(.borderless)
                             .font(BBCTypography.captionBold)
                         }
                     }
@@ -290,6 +281,7 @@ struct DashboardCustomizeSheet: View {
                         manualArrival = ""
                         manualPlatform = ""
                     }
+                    .buttonStyle(.borderless)
                     .font(BBCTypography.captionBold)
                     .foregroundStyle(BBCTheme.Colors.brandPrimary)
                 }
@@ -311,80 +303,57 @@ struct DashboardCustomizeSheet: View {
         query: Binding<String>,
         endpoint: RouteEndpoint
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(BBCTypography.captionBold)
-                .foregroundStyle(BBCTheme.Colors.inkSecondary)
-
-            HStack(spacing: BBCTheme.Spacing.xs) {
-                TextField(l10n.searchStationPlaceholder, text: query)
-                    .font(BBCTypography.body)
-                    .autocorrectionDisabled()
-                    .onSubmit {
-                        triggerStationSearch(query: query.wrappedValue, endpoint: endpoint)
-                    }
-
-                Button {
-                    triggerStationSearch(query: query.wrappedValue, endpoint: endpoint)
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                }
-                .buttonStyle(.plain)
-            }
-
-            if activeStationField == endpoint {
-                if isSearchingStations {
-                    ProgressView().controlSize(.small)
-                } else {
-                    ForEach(stationResults.prefix(5), id: \.stableID) { station in
-                        Button {
-                            query.wrappedValue = station.name
-                            store.updatePreferences { prefs in
-                                if endpoint == .home {
-                                    prefs.commute.homeStation = station.name
-                                } else {
-                                    prefs.commute.workplaceStation = station.name
-                                    if prefs.commute.selectedCampus?.nearestSBBStation != station.name {
-                                        prefs.commute.selectedCampus = nil
-                                    }
-                                }
-                            }
-                            activeStationField = nil
-                            stationResults = []
-                            Task { await store.refreshSBBConnections() }
-                        } label: {
-                            HStack {
-                                Text(station.name)
-                                    .font(BBCTypography.captionBold)
-                                    .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                                Spacer()
-                                if station.name == savedName {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(BBCTheme.Colors.positive)
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.plain)
+        PlaceSearchBlock(
+            label: label,
+            placeholder: l10n.searchStationPlaceholder,
+            savedName: savedName,
+            hintText: l10n.searchAnyPlaceHint,
+            clearTitle: nil,
+            clearAccessibilityLabel: nil,
+            query: query,
+            itemID: \.stableID,
+            useCustomLabel: { l10n.useCustomPlaceLabel($0) },
+            onClear: nil,
+            onSearch: { trimmed in
+                await store.searchSBBStations(query: trimmed)
+            },
+            onSelect: { station in
+                query.wrappedValue = station.name
+                saveStationName(station.name, endpoint: endpoint)
+                Task { await store.refreshSBBConnections() }
+            },
+            onUseCustom: { customName in
+                query.wrappedValue = customName
+                saveStationName(customName, endpoint: endpoint)
+                Task { await store.refreshSBBConnections() }
+            },
+            resultRow: { station, savedTrimmed in
+                HStack {
+                    Text(station.name)
+                        .font(BBCTypography.captionBold)
+                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
+                    Spacer()
+                    if station.name == savedTrimmed {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12))
+                            .foregroundStyle(BBCTheme.Colors.positive)
                     }
                 }
+                .padding(.vertical, 4)
             }
-        }
-        .padding(.vertical, 4)
+        )
     }
 
-    private func triggerStationSearch(query: String, endpoint: RouteEndpoint) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        activeStationField = endpoint
-        isSearchingStations = true
-        Task {
-            let results = await store.searchSBBStations(query: trimmed)
-            stationResults = results
-            isSearchingStations = false
+    private func saveStationName(_ stationName: String, endpoint: RouteEndpoint) {
+        store.updatePreferences { prefs in
+            if endpoint == .home {
+                prefs.commute.homeStation = stationName
+            } else {
+                prefs.commute.workplaceStation = stationName
+                if prefs.commute.selectedCampus?.nearestSBBStation != stationName {
+                    prefs.commute.selectedCampus = nil
+                }
+            }
         }
     }
 
@@ -419,164 +388,99 @@ struct DashboardCustomizeSheet: View {
         query: Binding<String>,
         endpoint: RouteEndpoint
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(label)
-                    .font(BBCTypography.captionBold)
-                    .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                Spacer()
-                if let savedPlace {
-                    Button(l10n.clearLabel, role: .destructive) {
-                        query.wrappedValue = ""
-                        store.updatePreferences { prefs in
-                            if endpoint == .home {
-                                prefs.weather.homePlace = nil
-                            } else {
-                                prefs.weather.workplacePlace = nil
+        PlaceSearchBlock(
+            label: label,
+            placeholder: l10n.searchCityPlaceholder,
+            savedName: savedPlace?.name ?? "",
+            hintText: l10n.searchAnyPlaceHint,
+            clearTitle: savedPlace != nil ? l10n.clearLabel : nil,
+            clearAccessibilityLabel: savedPlace.map { "Clear \($0.name)" },
+            query: query,
+            itemID: \.id,
+            useCustomLabel: { l10n.useCustomPlaceLabel($0) },
+            onClear: savedPlace == nil ? nil : {
+                query.wrappedValue = ""
+                saveWeatherPlace(nil, endpoint: endpoint)
+                Task { await store.refreshWeather() }
+            },
+            onSearch: { trimmed in
+                await store.searchWeatherLocations(query: trimmed)
+            },
+            onSelect: { place in
+                query.wrappedValue = place.name
+                saveWeatherPlace(place, endpoint: endpoint)
+                Task { await store.refreshWeather() }
+            },
+            onUseCustom: { customName in
+                query.wrappedValue = customName
+                // Save immediately so custom villages/addresses work offline without waiting on geocoding.
+                let fallbackPlace = SavedWeatherPlace(
+                    id: "custom-\(customName.lowercased())",
+                    name: customName,
+                    region: nil,
+                    countryCode: "CH",
+                    latitude: 47.3769,
+                    longitude: 8.5417
+                )
+                saveWeatherPlace(fallbackPlace, endpoint: endpoint)
+                Task {
+                    if !store.isOffline {
+                        let matches = await store.searchWeatherLocations(query: customName)
+                        if let best = matches.first(where: {
+                            $0.name.caseInsensitiveCompare(customName) == .orderedSame
+                        }) ?? matches.first {
+                            let currentSaved = endpoint == .home
+                                ? store.preferences.weather.homePlace?.name
+                                : store.preferences.weather.workplacePlace?.name
+                            if currentSaved == customName {
+                                saveWeatherPlace(
+                                    SavedWeatherPlace(
+                                        id: best.id,
+                                        name: customName,
+                                        region: best.region,
+                                        countryCode: best.countryCode,
+                                        latitude: best.latitude,
+                                        longitude: best.longitude
+                                    ),
+                                    endpoint: endpoint
+                                )
                             }
                         }
-                        Task { await store.refreshWeather() }
                     }
-                    .font(BBCTypography.caption)
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear \(savedPlace.name)")
+                    await store.refreshWeather()
                 }
-            }
-
-            HStack(spacing: BBCTheme.Spacing.xs) {
-                TextField(l10n.searchCityPlaceholder, text: query)
-                    .font(BBCTypography.body)
-                    .autocorrectionDisabled()
-                    .onSubmit {
-                        triggerWeatherSearch(query: query.wrappedValue, endpoint: endpoint)
-                    }
-
-                Button {
-                    triggerWeatherSearch(query: query.wrappedValue, endpoint: endpoint)
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                }
-                .buttonStyle(.plain)
-            }
-
-            if activeWeatherField == endpoint {
-                if isSearchingWeather {
-                    ProgressView().controlSize(.small)
-                } else {
-                    ForEach(weatherResults.prefix(5)) { place in
-                        Button {
-                            query.wrappedValue = place.name
-                            store.updatePreferences { prefs in
-                                if endpoint == .home {
-                                    prefs.weather.homePlace = place
-                                } else {
-                                    prefs.weather.workplacePlace = place
-                                }
-                            }
-                            activeWeatherField = nil
-                            weatherResults = []
-                            Task { await store.refreshWeather() }
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(place.name)
-                                        .font(BBCTypography.captionBold)
-                                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                                    if !place.subtitle.isEmpty {
-                                        Text(place.subtitle)
-                                            .font(BBCTypography.caption)
-                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                                    }
-                                }
-                                Spacer()
-                            }
-                            .padding(.vertical, 3)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func triggerWeatherSearch(query: String, endpoint: RouteEndpoint) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        activeWeatherField = endpoint
-        isSearchingWeather = true
-        Task {
-            let results = await store.searchWeatherLocations(query: trimmed)
-            weatherResults = results
-            isSearchingWeather = false
-        }
-    }
-
-    // MARK: - Manual Exams
-
-    private var manualExamsSection: some View {
-        Section {
-            ForEach(store.preferences.manualExams) { exam in
+            },
+            resultRow: { place, savedTrimmed in
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(exam.title)
-                            .font(BBCTypography.bodyMedium)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(place.name)
+                            .font(BBCTypography.captionBold)
                             .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                        Text("\(exam.subject) · \(examDateFormatter.string(from: exam.date))")
-                            .font(BBCTypography.caption)
-                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                            .bbcNumeric()
+                        if !place.subtitle.isEmpty {
+                            Text(place.subtitle)
+                                .font(BBCTypography.caption)
+                                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                        }
                     }
                     Spacer()
-                    Button(role: .destructive) {
-                        store.updatePreferences { prefs in
-                            prefs.manualExams.removeAll { $0.id == exam.id }
-                        }
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13))
-                            .foregroundStyle(BBCTheme.Colors.critical)
+                    if place.name == savedTrimmed {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12))
+                            .foregroundStyle(BBCTheme.Colors.positive)
                     }
-                    .buttonStyle(.plain)
                 }
+                .padding(.vertical, 3)
             }
+        )
+    }
 
-            VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
-                TextField(l10n.examTitlePlaceholder, text: $examTitle)
-                    .font(BBCTypography.body)
-                TextField(l10n.examSubjectPlaceholder, text: $examSubject)
-                    .font(BBCTypography.body)
-                TextField(l10n.examLocationPlaceholder, text: $examLocation)
-                    .font(BBCTypography.caption)
-                DatePicker("", selection: $examDate, displayedComponents: [.date, .hourAndMinute])
-                    .labelsHidden()
-                    .environment(\.locale, store.preferences.language.locale)
-
-                Button(l10n.addExamLabel) {
-                    let cleanTitle = examTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let cleanSub = examSubject.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let cleanLoc = examLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !cleanTitle.isEmpty else { return }
-                    let entry = ManualExamEntry(
-                        title: cleanTitle,
-                        subject: cleanSub.isEmpty ? "BMS / Bbc" : cleanSub,
-                        date: examDate,
-                        location: cleanLoc.isEmpty ? nil : cleanLoc
-                    )
-                    store.updatePreferences { $0.manualExams.append(entry) }
-                    examTitle = ""
-                    examSubject = ""
-                    examLocation = ""
-                }
-                .font(BBCTypography.captionBold)
-                .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                .disabled(examTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    private func saveWeatherPlace(_ place: SavedWeatherPlace?, endpoint: RouteEndpoint) {
+        store.updatePreferences { prefs in
+            if endpoint == .home {
+                prefs.weather.homePlace = place
+            } else {
+                prefs.weather.workplacePlace = place
             }
-            .padding(.vertical, 4)
-        } header: {
-            Text(l10n.manualExamsSection)
         }
     }
 
@@ -648,10 +552,6 @@ struct DashboardCustomizeSheet: View {
     private func selectCampus(_ campus: BBCCampus) {
         workplaceStationQuery = campus.nearestSBBStation
         workCityQuery = campus.weatherPlace.name
-        activeStationField = nil
-        activeWeatherField = nil
-        stationResults = []
-        weatherResults = []
         store.selectBBCCampus(campus)
     }
 
@@ -740,11 +640,181 @@ struct DashboardCustomizeSheet: View {
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
+}
 
-    private var examDateFormatter: DateFormatter {
-        let f = DateFormatter()
-        f.locale = store.preferences.language.locale
-        f.dateFormat = "d.M.yyyy, H:mm"
-        return f
+/// Shared debounced autocomplete search block with immediate custom-place fallback for stations and cities.
+private struct PlaceSearchBlock<Item, RowContent: View>: View {
+    let label: String
+    let placeholder: String
+    let savedName: String
+    let hintText: String
+    let clearTitle: String?
+    let clearAccessibilityLabel: String?
+    @Binding var query: String
+    let itemID: KeyPath<Item, String>
+    let useCustomLabel: (String) -> String
+    let onClear: (() -> Void)?
+    let onSearch: (String) async -> [Item]
+    let onSelect: (Item) -> Void
+    let onUseCustom: (String) -> Void
+    @ViewBuilder let resultRow: (Item, String) -> RowContent
+
+    @State private var results: [Item] = []
+    @State private var isSearching = false
+    @State private var isExpanded = false
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var savedTrimmed: String {
+        savedName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var showsCustomFallback: Bool {
+        !trimmedQuery.isEmpty && trimmedQuery != savedTrimmed
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(label)
+                    .font(BBCTypography.captionBold)
+                    .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                Spacer()
+                if let clearTitle, let onClear {
+                    Button(clearTitle, role: .destructive) {
+                        results = []
+                        isExpanded = false
+                        onClear()
+                    }
+                    .font(BBCTypography.caption)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(clearAccessibilityLabel ?? clearTitle)
+                }
+            }
+
+            HStack(spacing: BBCTheme.Spacing.xs) {
+                TextField(placeholder, text: $query)
+                    .font(BBCTypography.body)
+                    .autocorrectionDisabled()
+                    .onSubmit(triggerImmediateSearch)
+
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                        results = []
+                        isExpanded = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button(action: triggerImmediateSearch) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Text(hintText)
+                .font(BBCTypography.caption)
+                .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if showsCustomFallback {
+                Button {
+                    let chosen = trimmedQuery
+                    isExpanded = false
+                    results = []
+                    isSearching = false
+                    onUseCustom(chosen)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                        Text(useCustomLabel(trimmedQuery))
+                            .font(BBCTypography.captionBold)
+                            .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                    }
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(BBCTheme.Colors.brandPrimary.opacity(0.08))
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
+            if isSearching {
+                ProgressView().controlSize(.small)
+            } else if isExpanded && !results.isEmpty {
+                ForEach(Array(results.prefix(8)), id: itemID) { item in
+                    Button {
+                        onSelect(item)
+                        isExpanded = false
+                        results = []
+                        isSearching = false
+                    } label: {
+                        resultRow(item, savedTrimmed)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .task(id: query) {
+            let current = trimmedQuery
+            let saved = savedTrimmed
+            guard current.count >= 2, current != saved else {
+                results = []
+                isSearching = false
+                if current.isEmpty || current == saved {
+                    isExpanded = false
+                }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await runSearch(for: current)
+        }
+        .onChange(of: savedName) { _, newValue in
+            let saved = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmedQuery == saved {
+                isExpanded = false
+                results = []
+                isSearching = false
+            }
+        }
+    }
+
+    private func triggerImmediateSearch() {
+        let current = trimmedQuery
+        guard !current.isEmpty else { return }
+        Task {
+            await runSearch(for: current)
+        }
+    }
+
+    private func runSearch(for current: String) async {
+        isExpanded = true
+        isSearching = true
+        let found = await onSearch(current)
+        guard !Task.isCancelled,
+              trimmedQuery == current,
+              current != savedTrimmed else {
+            isSearching = false
+            return
+        }
+        results = Array(found.prefix(8))
+        isSearching = false
     }
 }

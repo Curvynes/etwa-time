@@ -7,71 +7,80 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		BA106932EAF18E588E92C9B8 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */; };
-		4BCFDCD6EBF5DAC84E489E9D /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D4A0901290AE54AA7C4280 /* AppState.swift */; };
-		8A68FA0E1F25B98ACB871C69 /* BbcStudentApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */; };
-		5105983B3E440C7C6B4D8463 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908C509C1E22A90614B1EFC9 /* RootTabView.swift */; };
-		2BEA4162774B1059C8CC5A3A /* GradeCalculations.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */; };
-		ED231204A1AD506B0A985632 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603C777205741C561DC65C93 /* KeychainStore.swift */; };
-		178B783E29AAD1A35F32DD39 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9302680074A076C0385ACC7E /* AppStrings.swift */; };
-		32F7D392C1619D0E8DD2154B /* HTMLTextCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */; };
+		002CA4064772DEC2557677F2 /* BackgroundRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3878B582B04AF5FA87DCFE /* BackgroundRefreshTests.swift */; };
+		01E3297C8A2536B59A0EC498 /* TAMIntranetService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DB87DA074A6B3ED60421ABA /* TAMIntranetService.swift */; };
 		09B41023FB5C41DB0381C9BD /* HTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4882031AF8D58F6E5FE72B9 /* HTTPClient.swift */; };
 		0A5281FAF246EF545BAD15AA /* PKCEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B6D787575FA28FDF8692F6 /* PKCEHelper.swift */; };
-		DDF2F845361C9FC3AFDACDAC /* ICSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C1B78822FE264B7633DF84 /* ICSParser.swift */; };
-		3E274E2840CB5BFE27B6B64A /* LocalCacheStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */; };
-		1D47DE93046EA54ED8A13843 /* SyncMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AA5CE2618B2813950EB151 /* SyncMetadata.swift */; };
-		1CAD605CFD4A907F49C585C6 /* AuthenticatedWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5616D7450783BAAF17FD2058 /* AuthenticatedWebView.swift */; };
-		CFA4A40079FDA23B5109D503 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E94448D2BC34C1E3D365454 /* EmptyStateView.swift */; };
-		120A884C8773D12AB63F4DFD /* GradeBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7EAAE1CCCBAE201C7D03387 /* GradeBadge.swift */; };
-		FA8D3C05D3D9ABC7F04264BE /* HeroSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EA13C0EE928E5B0CBB3E09 /* HeroSummaryCard.swift */; };
-		F85874D38790D1614FE4DF1B /* MetricStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA59F0174CA7EDEE1EA9E95 /* MetricStrip.swift */; };
-		ED0F9A3CC122E8A5BB977F28 /* SectionContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97951FB8CFB90C47D1CAED55 /* SectionContainer.swift */; };
-		D6EFB19F811ABDE18C7F2222 /* SectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6266A7ED245F5F4BFA5D83E8 /* SectionHeader.swift */; };
-		BB0D515AD2C3517D58BDAE6A /* SourceBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A1BD0293E041EBB3C7E892 /* SourceBadge.swift */; };
-		3BF611A73978944ECD2D5978 /* StatusBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99827B51C0F508622BC95FE7 /* StatusBanner.swift */; };
-		82DC0898AA88B87E15DA521A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7470E99D1BEEFEB526158A /* Theme.swift */; };
-		5A37BB5CCFD782AFD8559435 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D41EBAA1806278C1605325 /* Typography.swift */; };
-		7B1FE6547DF6EF40ABC42184 /* CalendarSourcesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */; };
-		536F261B29920E5CCEA8C7E5 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76DA433AE842600F77F83B9 /* CalendarView.swift */; };
-		A9BC3C436171BF88D58FFCAE /* CalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60F6945682981EED84E3006 /* CalendarViewModel.swift */; };
-		86E130594A02A6A827D33224 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */; };
-		D686BE479927C218792F66BE /* CoursesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */; };
-		A17A0DC14A0731539370786F /* CoursesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */; };
-		8B7DFA0629DBFB2941C0A2BF /* FilePreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */; };
-		70E9FFA7D376A0F0BFB268AD /* DashboardCustomizeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */; };
-		9A4BB7FEA147736B390B88F6 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97064251AEEA58C322B44FB5 /* DashboardView.swift */; };
-		DD4CA3B46AD6BB4467467D13 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */; };
-		BB8AEABF6BC64903C66BFCED /* GradeCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */; };
-		EB85AF383104D9BDFD71C8FA /* GradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1003937B910648132343971A /* GradesView.swift */; };
-		A69E92AF3DEA7F5C71A7CA6A /* GradesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */; };
-		838AF077AE0F5179CA5AB9E4 /* ConnectionSetupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5A849AB5111CF6CDFEA670 /* ConnectionSetupSheet.swift */; };
-		9EF8B94EE043B3AC2CCDBE99 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35EAE0854111179A70E9C8CE /* SettingsView.swift */; };
-		3DD749624DC81F7E3BE8ABB4 /* WorkingHoursView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */; };
-		89052BEE8A20EE406899A00B /* WorkingHoursViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */; };
-		89E7AA51D33591E1D0E008F2 /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B777CF1929DBDD3FC8058E /* AuthModels.swift */; };
-		A24D074C06F3D82BCD051F70 /* CommuteWeatherModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69AADCF735BB01E8E8CBCBD5 /* CommuteWeatherModels.swift */; };
-		9EF8D5D5ECD2BB806FD22CAA /* ExtranetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 461F1BACADDAE588C33FC0DC /* ExtranetModels.swift */; };
-		74ED1035CE7A89D7DB51181F /* MoodleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DB0CE27DA5F3744DAC1EE90 /* MoodleModels.swift */; };
-		46771EA68C33AD1F308CC5C5 /* UnifiedModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B52F084AB9444A5D41D269 /* UnifiedModels.swift */; };
 		0EFB6658323D3B6BCE0F5C52 /* ExtranetAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DD7A221F1EC17C4AC6F7173 /* ExtranetAuthService.swift */; };
-		23FC53DB466182BEF1C636E0 /* MoodleAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EDF7676C7D9F3D9EC6FDAD /* MoodleAuthService.swift */; };
-		DB28B986FDA44332649F02D3 /* CalendarAggregator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */; };
-		67083E08DE0F999B31E00581 /* DeviceCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */; };
-		2B8882228B40B5EDEA665FD3 /* ICSFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */; };
-		545EC42C20CE20DE8016ADD3 /* SBBTransportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A58230992F4FB680D56675 /* SBBTransportService.swift */; };
-		52BCD1184A845FFB0046B6ED /* ExtranetAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */; };
-		156C26D51B93EC7F9598632B /* ExtranetService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */; };
-		29D86A0FAB64341D8F5351E0 /* MoodleAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */; };
-		8EBF28318B8569EDEEABBB71 /* MoodleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */; };
-		B43D047BE769D4C81D45FE53 /* OpenMeteoWeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */; };
-		DF14705EE64C7E46BA6B6376 /* TitilliumWeb-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5955BC96C0B64AFA50EF0A10 /* TitilliumWeb-Bold.ttf */; };
-		82099533DDAFFA65744A6091 /* TitilliumWeb-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */; };
-		85596E083BCD2BF8CA3A5E88 /* TitilliumWeb-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 942AC11A641A92C51C4A64CE /* TitilliumWeb-SemiBold.ttf */; };
-		761171E601EA457D342557E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 36AC342941216A02292B1E64 /* Assets.xcassets */; };
+		11132C93A843B2C379826A59 /* MeteoSwissTAMGradesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A327D17F38B0E17E72F63CE4 /* MeteoSwissTAMGradesTests.swift */; };
 		117D79F47DF09000207DEB38 /* CommuteWeatherCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41DF4718250D1ACC707B4C34 /* CommuteWeatherCalendarTests.swift */; };
-		7FDC9647963CF255FCBD6040 /* DomainLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EFDBF0312784724B83C1D1B /* DomainLogicTests.swift */; };
+		120A884C8773D12AB63F4DFD /* GradeBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7EAAE1CCCBAE201C7D03387 /* GradeBadge.swift */; };
+		156C26D51B93EC7F9598632B /* ExtranetService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */; };
+		178B783E29AAD1A35F32DD39 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9302680074A076C0385ACC7E /* AppStrings.swift */; };
+		1CAD605CFD4A907F49C585C6 /* AuthenticatedWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5616D7450783BAAF17FD2058 /* AuthenticatedWebView.swift */; };
+		1D47DE93046EA54ED8A13843 /* SyncMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AA5CE2618B2813950EB151 /* SyncMetadata.swift */; };
+		23FC53DB466182BEF1C636E0 /* MoodleAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EDF7676C7D9F3D9EC6FDAD /* MoodleAuthService.swift */; };
+		29D86A0FAB64341D8F5351E0 /* MoodleAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */; };
+		2B8882228B40B5EDEA665FD3 /* ICSFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */; };
+		2BEA4162774B1059C8CC5A3A /* GradeCalculations.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */; };
+		311FBBA738425F453FCD924C /* BackendAuditNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FF6F7C80DA26C1C528D8C1 /* BackendAuditNotificationTests.swift */; };
+		3196A0DBC16A40CF17BC36EF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB5FB6340D887A9C0A1A9E7 /* NotificationManager.swift */; };
+		32F7D392C1619D0E8DD2154B /* HTMLTextCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */; };
+		3BF611A73978944ECD2D5978 /* StatusBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99827B51C0F508622BC95FE7 /* StatusBanner.swift */; };
+		3DD749624DC81F7E3BE8ABB4 /* WorkingHoursView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */; };
+		3E274E2840CB5BFE27B6B64A /* LocalCacheStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */; };
+		46771EA68C33AD1F308CC5C5 /* UnifiedModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B52F084AB9444A5D41D269 /* UnifiedModels.swift */; };
+		4BCFDCD6EBF5DAC84E489E9D /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D4A0901290AE54AA7C4280 /* AppState.swift */; };
+		5105983B3E440C7C6B4D8463 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908C509C1E22A90614B1EFC9 /* RootTabView.swift */; };
+		52BCD1184A845FFB0046B6ED /* ExtranetAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */; };
+		536F261B29920E5CCEA8C7E5 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76DA433AE842600F77F83B9 /* CalendarView.swift */; };
+		545EC42C20CE20DE8016ADD3 /* SBBTransportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A58230992F4FB680D56675 /* SBBTransportService.swift */; };
 		569CF3D8691EAA7DB440E811 /* ExtranetDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 497C693F4B0AECC0A5710A3B /* ExtranetDecodingTests.swift */; };
 		594FD17CBD5BD5B1A3D18B07 /* MoodleDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7E425DF8C0080776009B63 /* MoodleDecodingTests.swift */; };
+		5A37BB5CCFD782AFD8559435 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D41EBAA1806278C1605325 /* Typography.swift */; };
+		67083E08DE0F999B31E00581 /* DeviceCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */; };
+		70E9FFA7D376A0F0BFB268AD /* DashboardCustomizeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */; };
+		74ED1035CE7A89D7DB51181F /* MoodleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DB0CE27DA5F3744DAC1EE90 /* MoodleModels.swift */; };
+		761171E601EA457D342557E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 36AC342941216A02292B1E64 /* Assets.xcassets */; };
+		7B1FE6547DF6EF40ABC42184 /* CalendarSourcesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */; };
+		7FDC9647963CF255FCBD6040 /* DomainLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EFDBF0312784724B83C1D1B /* DomainLogicTests.swift */; };
+		82099533DDAFFA65744A6091 /* TitilliumWeb-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */; };
+		82DC0898AA88B87E15DA521A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7470E99D1BEEFEB526158A /* Theme.swift */; };
+		838AF077AE0F5179CA5AB9E4 /* ConnectionSetupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5A849AB5111CF6CDFEA670 /* ConnectionSetupSheet.swift */; };
+		85596E083BCD2BF8CA3A5E88 /* TitilliumWeb-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 942AC11A641A92C51C4A64CE /* TitilliumWeb-SemiBold.ttf */; };
+		86E130594A02A6A827D33224 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */; };
+		89052BEE8A20EE406899A00B /* WorkingHoursViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */; };
+		89E7AA51D33591E1D0E008F2 /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B777CF1929DBDD3FC8058E /* AuthModels.swift */; };
+		8A68FA0E1F25B98ACB871C69 /* BbcStudentApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */; };
+		8B7DFA0629DBFB2941C0A2BF /* FilePreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */; };
+		8EBF28318B8569EDEEABBB71 /* MoodleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */; };
+		9A4BB7FEA147736B390B88F6 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97064251AEEA58C322B44FB5 /* DashboardView.swift */; };
+		9CF615E40B2E8F9CD7532D4C /* ProductionHardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4F9805B1FB7D48E62FDE41 /* ProductionHardeningTests.swift */; };
+		9EF8B94EE043B3AC2CCDBE99 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35EAE0854111179A70E9C8CE /* SettingsView.swift */; };
+		9EF8D5D5ECD2BB806FD22CAA /* ExtranetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 461F1BACADDAE588C33FC0DC /* ExtranetModels.swift */; };
+		A17A0DC14A0731539370786F /* CoursesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */; };
+		A24D074C06F3D82BCD051F70 /* CommuteWeatherModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69AADCF735BB01E8E8CBCBD5 /* CommuteWeatherModels.swift */; };
+		A69E92AF3DEA7F5C71A7CA6A /* GradesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */; };
+		A70BFECFE3B1E4025CF7FF2E /* TAMLoginAndSyncSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07582D5BECF2B6637F7D954C /* TAMLoginAndSyncSheet.swift */; };
+		A9BC3C436171BF88D58FFCAE /* CalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60F6945682981EED84E3006 /* CalendarViewModel.swift */; };
+		B43D047BE769D4C81D45FE53 /* OpenMeteoWeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */; };
+		BA106932EAF18E588E92C9B8 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */; };
+		BB0D515AD2C3517D58BDAE6A /* SourceBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A1BD0293E041EBB3C7E892 /* SourceBadge.swift */; };
+		BB8AEABF6BC64903C66BFCED /* GradeCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */; };
+		CFA4A40079FDA23B5109D503 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E94448D2BC34C1E3D365454 /* EmptyStateView.swift */; };
+		D686BE479927C218792F66BE /* CoursesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */; };
+		D6EFB19F811ABDE18C7F2222 /* SectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6266A7ED245F5F4BFA5D83E8 /* SectionHeader.swift */; };
+		DB28B986FDA44332649F02D3 /* CalendarAggregator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */; };
+		DD4CA3B46AD6BB4467467D13 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */; };
+		DDF2F845361C9FC3AFDACDAC /* ICSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C1B78822FE264B7633DF84 /* ICSParser.swift */; };
+		DF14705EE64C7E46BA6B6376 /* TitilliumWeb-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5955BC96C0B64AFA50EF0A10 /* TitilliumWeb-Bold.ttf */; };
+		EB85AF383104D9BDFD71C8FA /* GradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1003937B910648132343971A /* GradesView.swift */; };
+		ED0F9A3CC122E8A5BB977F28 /* SectionContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97951FB8CFB90C47D1CAED55 /* SectionContainer.swift */; };
+		ED231204A1AD506B0A985632 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603C777205741C561DC65C93 /* KeychainStore.swift */; };
+		EE2EE16726586F2BE8E09E7B /* BackgroundRefreshManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13A78555636150EE187A995C /* BackgroundRefreshManager.swift */; };
+		F85874D38790D1614FE4DF1B /* MetricStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA59F0174CA7EDEE1EA9E95 /* MetricStrip.swift */; };
+		FA8D3C05D3D9ABC7F04264BE /* HeroSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EA13C0EE928E5B0CBB3E09 /* HeroSummaryCard.swift */; };
+		FB3CAA2922F642FF7D2D9C12 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B042B16DD55F994F8FF453 /* OnboardingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,74 +94,83 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		00F3FFE1FC2E0E9432FEA145 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradesViewModel.swift; sourceTree = "<group>"; };
+		07582D5BECF2B6637F7D954C /* TAMLoginAndSyncSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TAMLoginAndSyncSheet.swift; sourceTree = "<group>"; };
+		1003937B910648132343971A /* GradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradesView.swift; sourceTree = "<group>"; };
+		11AA5CE2618B2813950EB151 /* SyncMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMetadata.swift; sourceTree = "<group>"; };
+		120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardCustomizeSheet.swift; sourceTree = "<group>"; };
+		13A78555636150EE187A995C /* BackgroundRefreshManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefreshManager.swift; sourceTree = "<group>"; };
+		1E94448D2BC34C1E3D365454 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BbcStudentApp.swift; sourceTree = "<group>"; };
+		2DB87DA074A6B3ED60421ABA /* TAMIntranetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TAMIntranetService.swift; sourceTree = "<group>"; };
 		346ACC2BE76957950F37A1B9 /* BbcStudent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BbcStudent.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B9F0134CEA8BCFAE72192BD9 /* BbcStudentTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BbcStudentTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppContainer.swift"; sourceTree = "<group>"; };
-		55D4A0901290AE54AA7C4280 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppState.swift"; sourceTree = "<group>"; };
-		1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BbcStudentApp.swift"; sourceTree = "<group>"; };
-		908C509C1E22A90614B1EFC9 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootTabView.swift"; sourceTree = "<group>"; };
-		C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradeCalculations.swift"; sourceTree = "<group>"; };
-		603C777205741C561DC65C93 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeychainStore.swift"; sourceTree = "<group>"; };
-		9302680074A076C0385ACC7E /* AppStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStrings.swift"; sourceTree = "<group>"; };
-		4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HTMLTextCleaner.swift"; sourceTree = "<group>"; };
-		C4882031AF8D58F6E5FE72B9 /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HTTPClient.swift"; sourceTree = "<group>"; };
-		70B6D787575FA28FDF8692F6 /* PKCEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PKCEHelper.swift"; sourceTree = "<group>"; };
-		71C1B78822FE264B7633DF84 /* ICSParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ICSParser.swift"; sourceTree = "<group>"; };
-		68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalCacheStore.swift"; sourceTree = "<group>"; };
-		11AA5CE2618B2813950EB151 /* SyncMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SyncMetadata.swift"; sourceTree = "<group>"; };
-		5616D7450783BAAF17FD2058 /* AuthenticatedWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedWebView.swift"; sourceTree = "<group>"; };
-		1E94448D2BC34C1E3D365454 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EmptyStateView.swift"; sourceTree = "<group>"; };
-		D7EAAE1CCCBAE201C7D03387 /* GradeBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradeBadge.swift"; sourceTree = "<group>"; };
-		68EA13C0EE928E5B0CBB3E09 /* HeroSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HeroSummaryCard.swift"; sourceTree = "<group>"; };
-		ACA59F0174CA7EDEE1EA9E95 /* MetricStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetricStrip.swift"; sourceTree = "<group>"; };
-		97951FB8CFB90C47D1CAED55 /* SectionContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SectionContainer.swift"; sourceTree = "<group>"; };
-		6266A7ED245F5F4BFA5D83E8 /* SectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SectionHeader.swift"; sourceTree = "<group>"; };
-		B3A1BD0293E041EBB3C7E892 /* SourceBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SourceBadge.swift"; sourceTree = "<group>"; };
-		99827B51C0F508622BC95FE7 /* StatusBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StatusBanner.swift"; sourceTree = "<group>"; };
-		5C7470E99D1BEEFEB526158A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
-		45D41EBAA1806278C1605325 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Typography.swift"; sourceTree = "<group>"; };
-		51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarSourcesSheet.swift"; sourceTree = "<group>"; };
-		B76DA433AE842600F77F83B9 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarView.swift"; sourceTree = "<group>"; };
-		A60F6945682981EED84E3006 /* CalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarViewModel.swift"; sourceTree = "<group>"; };
-		8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CourseDetailView.swift"; sourceTree = "<group>"; };
-		9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoursesListView.swift"; sourceTree = "<group>"; };
-		F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoursesViewModel.swift"; sourceTree = "<group>"; };
-		A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilePreviewSheet.swift"; sourceTree = "<group>"; };
-		120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardCustomizeSheet.swift"; sourceTree = "<group>"; };
-		97064251AEEA58C322B44FB5 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView.swift"; sourceTree = "<group>"; };
-		B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardViewModel.swift"; sourceTree = "<group>"; };
-		F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradeCalculatorView.swift"; sourceTree = "<group>"; };
-		1003937B910648132343971A /* GradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradesView.swift"; sourceTree = "<group>"; };
-		03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradesViewModel.swift"; sourceTree = "<group>"; };
-		5C5A849AB5111CF6CDFEA670 /* ConnectionSetupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConnectionSetupSheet.swift"; sourceTree = "<group>"; };
-		35EAE0854111179A70E9C8CE /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
-		66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkingHoursView.swift"; sourceTree = "<group>"; };
-		F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkingHoursViewModel.swift"; sourceTree = "<group>"; };
-		D1B777CF1929DBDD3FC8058E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthModels.swift"; sourceTree = "<group>"; };
-		69AADCF735BB01E8E8CBCBD5 /* CommuteWeatherModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CommuteWeatherModels.swift"; sourceTree = "<group>"; };
-		461F1BACADDAE588C33FC0DC /* ExtranetModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtranetModels.swift"; sourceTree = "<group>"; };
-		6DB0CE27DA5F3744DAC1EE90 /* MoodleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoodleModels.swift"; sourceTree = "<group>"; };
-		69B52F084AB9444A5D41D269 /* UnifiedModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UnifiedModels.swift"; sourceTree = "<group>"; };
-		36AC342941216A02292B1E64 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		35EAE0854111179A70E9C8CE /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		36AC342941216A02292B1E64 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodleService.swift; sourceTree = "<group>"; };
+		3EFDBF0312784724B83C1D1B /* DomainLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainLogicTests.swift; sourceTree = "<group>"; };
+		41DF4718250D1ACC707B4C34 /* CommuteWeatherCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommuteWeatherCalendarTests.swift; sourceTree = "<group>"; };
+		45D41EBAA1806278C1605325 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		461F1BACADDAE588C33FC0DC /* ExtranetModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtranetModels.swift; sourceTree = "<group>"; };
+		4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLTextCleaner.swift; sourceTree = "<group>"; };
+		4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtranetAPIClient.swift; sourceTree = "<group>"; };
+		497C693F4B0AECC0A5710A3B /* ExtranetDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtranetDecodingTests.swift; sourceTree = "<group>"; };
+		4DD7A221F1EC17C4AC6F7173 /* ExtranetAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtranetAuthService.swift; sourceTree = "<group>"; };
+		51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSourcesSheet.swift; sourceTree = "<group>"; };
+		55D4A0901290AE54AA7C4280 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		5616D7450783BAAF17FD2058 /* AuthenticatedWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatedWebView.swift; sourceTree = "<group>"; };
 		5955BC96C0B64AFA50EF0A10 /* TitilliumWeb-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "TitilliumWeb-Bold.ttf"; sourceTree = "<group>"; };
-		979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "TitilliumWeb-Regular.ttf"; sourceTree = "<group>"; };
+		5C5A849AB5111CF6CDFEA670 /* ConnectionSetupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionSetupSheet.swift; sourceTree = "<group>"; };
+		5C7470E99D1BEEFEB526158A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		5C7E425DF8C0080776009B63 /* MoodleDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodleDecodingTests.swift; sourceTree = "<group>"; };
+		603C777205741C561DC65C93 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		6266A7ED245F5F4BFA5D83E8 /* SectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionHeader.swift; sourceTree = "<group>"; };
+		66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkingHoursView.swift; sourceTree = "<group>"; };
+		68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCacheStore.swift; sourceTree = "<group>"; };
+		68EA13C0EE928E5B0CBB3E09 /* HeroSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroSummaryCard.swift; sourceTree = "<group>"; };
+		69AADCF735BB01E8E8CBCBD5 /* CommuteWeatherModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommuteWeatherModels.swift; sourceTree = "<group>"; };
+		69B52F084AB9444A5D41D269 /* UnifiedModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedModels.swift; sourceTree = "<group>"; };
+		6DB0CE27DA5F3744DAC1EE90 /* MoodleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodleModels.swift; sourceTree = "<group>"; };
+		6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
+		70B6D787575FA28FDF8692F6 /* PKCEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCEHelper.swift; sourceTree = "<group>"; };
+		71C1B78822FE264B7633DF84 /* ICSParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICSParser.swift; sourceTree = "<group>"; };
+		7A4F9805B1FB7D48E62FDE41 /* ProductionHardeningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductionHardeningTests.swift; sourceTree = "<group>"; };
+		8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
+		908C509C1E22A90614B1EFC9 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		9302680074A076C0385ACC7E /* AppStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStrings.swift; sourceTree = "<group>"; };
 		942AC11A641A92C51C4A64CE /* TitilliumWeb-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "TitilliumWeb-SemiBold.ttf"; sourceTree = "<group>"; };
-		00F3FFE1FC2E0E9432FEA145 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
-		4DD7A221F1EC17C4AC6F7173 /* ExtranetAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtranetAuthService.swift"; sourceTree = "<group>"; };
-		A6EDF7676C7D9F3D9EC6FDAD /* MoodleAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoodleAuthService.swift"; sourceTree = "<group>"; };
-		DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarAggregator.swift"; sourceTree = "<group>"; };
-		D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeviceCalendarService.swift"; sourceTree = "<group>"; };
-		E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ICSFeedService.swift"; sourceTree = "<group>"; };
-		A9A58230992F4FB680D56675 /* SBBTransportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SBBTransportService.swift"; sourceTree = "<group>"; };
-		4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtranetAPIClient.swift"; sourceTree = "<group>"; };
-		FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtranetService.swift"; sourceTree = "<group>"; };
-		AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoodleAPIClient.swift"; sourceTree = "<group>"; };
-		3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoodleService.swift"; sourceTree = "<group>"; };
-		C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OpenMeteoWeatherService.swift"; sourceTree = "<group>"; };
-		41DF4718250D1ACC707B4C34 /* CommuteWeatherCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CommuteWeatherCalendarTests.swift"; sourceTree = "<group>"; };
-		3EFDBF0312784724B83C1D1B /* DomainLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DomainLogicTests.swift"; sourceTree = "<group>"; };
-		497C693F4B0AECC0A5710A3B /* ExtranetDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtranetDecodingTests.swift"; sourceTree = "<group>"; };
-		5C7E425DF8C0080776009B63 /* MoodleDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoodleDecodingTests.swift"; sourceTree = "<group>"; };
+		97064251AEEA58C322B44FB5 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		97951FB8CFB90C47D1CAED55 /* SectionContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionContainer.swift; sourceTree = "<group>"; };
+		979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "TitilliumWeb-Regular.ttf"; sourceTree = "<group>"; };
+		99827B51C0F508622BC95FE7 /* StatusBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBanner.swift; sourceTree = "<group>"; };
+		9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoursesListView.swift; sourceTree = "<group>"; };
+		A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePreviewSheet.swift; sourceTree = "<group>"; };
+		A327D17F38B0E17E72F63CE4 /* MeteoSwissTAMGradesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeteoSwissTAMGradesTests.swift; sourceTree = "<group>"; };
+		A60F6945682981EED84E3006 /* CalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarViewModel.swift; sourceTree = "<group>"; };
+		A6EDF7676C7D9F3D9EC6FDAD /* MoodleAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodleAuthService.swift; sourceTree = "<group>"; };
+		A9A58230992F4FB680D56675 /* SBBTransportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SBBTransportService.swift; sourceTree = "<group>"; };
+		ACA59F0174CA7EDEE1EA9E95 /* MetricStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricStrip.swift; sourceTree = "<group>"; };
+		AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodleAPIClient.swift; sourceTree = "<group>"; };
+		B3A1BD0293E041EBB3C7E892 /* SourceBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceBadge.swift; sourceTree = "<group>"; };
+		B76DA433AE842600F77F83B9 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardViewModel.swift; sourceTree = "<group>"; };
+		B9F0134CEA8BCFAE72192BD9 /* BbcStudentTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BbcStudentTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA3878B582B04AF5FA87DCFE /* BackgroundRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefreshTests.swift; sourceTree = "<group>"; };
+		C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenMeteoWeatherService.swift; sourceTree = "<group>"; };
+		C4882031AF8D58F6E5FE72B9 /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClient.swift; sourceTree = "<group>"; };
+		C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradeCalculations.swift; sourceTree = "<group>"; };
+		C9FF6F7C80DA26C1C528D8C1 /* BackendAuditNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendAuditNotificationTests.swift; sourceTree = "<group>"; };
+		D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCalendarService.swift; sourceTree = "<group>"; };
+		D1B777CF1929DBDD3FC8058E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
+		D7EAAE1CCCBAE201C7D03387 /* GradeBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradeBadge.swift; sourceTree = "<group>"; };
+		DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarAggregator.swift; sourceTree = "<group>"; };
+		DBB5FB6340D887A9C0A1A9E7 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICSFeedService.swift; sourceTree = "<group>"; };
+		F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradeCalculatorView.swift; sourceTree = "<group>"; };
+		F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkingHoursViewModel.swift; sourceTree = "<group>"; };
+		F5B042B16DD55F994F8FF453 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoursesViewModel.swift; sourceTree = "<group>"; };
+		FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtranetService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,23 +191,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		28385200A9C41B806F9872E9 /* App */ = {
+		0A2D64552D38D861D88C7D39 = {
 			isa = PBXGroup;
 			children = (
-				6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */,
-				55D4A0901290AE54AA7C4280 /* AppState.swift */,
-				1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */,
-				908C509C1E22A90614B1EFC9 /* RootTabView.swift */,
+				7FF5E1A283CAD1AC65E8077A /* BbcStudent */,
+				AAA78245CDF216ACDB8E6CC3 /* BbcStudentTests */,
+				27376E0C7D98A85EF39644D5 /* Products */,
 			);
-			path = "App";
-			sourceTree = "<group>";
-		};
-		7C8F3993CDE9DA4F61BE0F2B /* Domain */ = {
-			isa = PBXGroup;
-			children = (
-				C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */,
-			);
-			path = "Domain";
 			sourceTree = "<group>";
 		};
 		0D307130E03970AF9FD5DD35 /* Keychain */ = {
@@ -197,55 +205,25 @@
 			children = (
 				603C777205741C561DC65C93 /* KeychainStore.swift */,
 			);
-			path = "Keychain";
+			path = Keychain;
 			sourceTree = "<group>";
 		};
-		3234C2BE20408D89A87AB1F9 /* Localization */ = {
+		1EE8BA62331CF70113C24733 /* Weather */ = {
 			isa = PBXGroup;
 			children = (
-				9302680074A076C0385ACC7E /* AppStrings.swift */,
+				C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */,
 			);
-			path = "Localization";
+			path = Weather;
 			sourceTree = "<group>";
 		};
-		B19941A94043795A28F44D63 /* Networking */ = {
+		224377D8B0954C9958269C19 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */,
-				C4882031AF8D58F6E5FE72B9 /* HTTPClient.swift */,
-				70B6D787575FA28FDF8692F6 /* PKCEHelper.swift */,
+				5955BC96C0B64AFA50EF0A10 /* TitilliumWeb-Bold.ttf */,
+				979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */,
+				942AC11A641A92C51C4A64CE /* TitilliumWeb-SemiBold.ttf */,
 			);
-			path = "Networking";
-			sourceTree = "<group>";
-		};
-		661C2BB47FFD908892BB9E1F /* Parsing */ = {
-			isa = PBXGroup;
-			children = (
-				71C1B78822FE264B7633DF84 /* ICSParser.swift */,
-			);
-			path = "Parsing";
-			sourceTree = "<group>";
-		};
-		8A3225A565FD46DA6D7686B4 /* Persistence */ = {
-			isa = PBXGroup;
-			children = (
-				68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */,
-				11AA5CE2618B2813950EB151 /* SyncMetadata.swift */,
-			);
-			path = "Persistence";
-			sourceTree = "<group>";
-		};
-		8ACA83DD64BF805A07F88BD3 /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				7C8F3993CDE9DA4F61BE0F2B /* Domain */,
-				0D307130E03970AF9FD5DD35 /* Keychain */,
-				3234C2BE20408D89A87AB1F9 /* Localization */,
-				B19941A94043795A28F44D63 /* Networking */,
-				661C2BB47FFD908892BB9E1F /* Parsing */,
-				8A3225A565FD46DA6D7686B4 /* Persistence */,
-			);
-			path = "Core";
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		236BEDA3DE1F7AB1943F48F3 /* Components */ = {
@@ -261,97 +239,63 @@
 				B3A1BD0293E041EBB3C7E892 /* SourceBadge.swift */,
 				99827B51C0F508622BC95FE7 /* StatusBanner.swift */,
 			);
-			path = "Components";
-			sourceTree = "<group>";
-		};
-		87BE1031786CAB8261A778A4 /* DesignSystem */ = {
-			isa = PBXGroup;
-			children = (
-				236BEDA3DE1F7AB1943F48F3 /* Components */,
-				5C7470E99D1BEEFEB526158A /* Theme.swift */,
-				45D41EBAA1806278C1605325 /* Typography.swift */,
-			);
-			path = "DesignSystem";
-			sourceTree = "<group>";
-		};
-		91E3CE3FB4E17CA20C8F190A /* Calendar */ = {
-			isa = PBXGroup;
-			children = (
-				51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */,
-				B76DA433AE842600F77F83B9 /* CalendarView.swift */,
-				A60F6945682981EED84E3006 /* CalendarViewModel.swift */,
-			);
-			path = "Calendar";
-			sourceTree = "<group>";
-		};
-		FE821781EA762B03F4D14435 /* Courses */ = {
-			isa = PBXGroup;
-			children = (
-				8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */,
-				9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */,
-				F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */,
-				A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */,
-			);
-			path = "Courses";
-			sourceTree = "<group>";
-		};
-		999158A8DE464983F4705FDA /* Dashboard */ = {
-			isa = PBXGroup;
-			children = (
-				120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */,
-				97064251AEEA58C322B44FB5 /* DashboardView.swift */,
-				B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */,
-			);
-			path = "Dashboard";
-			sourceTree = "<group>";
-		};
-		44838B37774B0387A1E4E2DF /* Grades */ = {
-			isa = PBXGroup;
-			children = (
-				F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */,
-				1003937B910648132343971A /* GradesView.swift */,
-				03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */,
-			);
-			path = "Grades";
+			path = Components;
 			sourceTree = "<group>";
 		};
 		24FE49B5C6E72663D8368F95 /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
 				5C5A849AB5111CF6CDFEA670 /* ConnectionSetupSheet.swift */,
+				F5B042B16DD55F994F8FF453 /* OnboardingView.swift */,
 			);
-			path = "Onboarding";
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
-		486882F4B2C3556E6700BCCD /* Settings */ = {
+		27376E0C7D98A85EF39644D5 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				35EAE0854111179A70E9C8CE /* SettingsView.swift */,
+				346ACC2BE76957950F37A1B9 /* BbcStudent.app */,
+				B9F0134CEA8BCFAE72192BD9 /* BbcStudentTests.xctest */,
 			);
-			path = "Settings";
+			name = Products;
 			sourceTree = "<group>";
 		};
-		8732ED435A8054915B72C17F /* WorkingHours */ = {
+		27FE7E3FE47B325047BAE327 /* Calendar */ = {
 			isa = PBXGroup;
 			children = (
-				66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */,
-				F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */,
+				DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */,
+				D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */,
+				E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */,
 			);
-			path = "WorkingHours";
+			path = Calendar;
 			sourceTree = "<group>";
 		};
-		B2DF4BC213FE3A0B68311582 /* Features */ = {
+		28385200A9C41B806F9872E9 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				91E3CE3FB4E17CA20C8F190A /* Calendar */,
-				FE821781EA762B03F4D14435 /* Courses */,
-				999158A8DE464983F4705FDA /* Dashboard */,
-				44838B37774B0387A1E4E2DF /* Grades */,
-				24FE49B5C6E72663D8368F95 /* Onboarding */,
-				486882F4B2C3556E6700BCCD /* Settings */,
-				8732ED435A8054915B72C17F /* WorkingHours */,
+				6F8DBE4C9DF1D5EDAC07A240 /* AppContainer.swift */,
+				55D4A0901290AE54AA7C4280 /* AppState.swift */,
+				1EE89B14BF623B910FF95542 /* BbcStudentApp.swift */,
+				908C509C1E22A90614B1EFC9 /* RootTabView.swift */,
 			);
-			path = "Features";
+			path = App;
+			sourceTree = "<group>";
+		};
+		2DB1BED25D709FB891465959 /* Moodle */ = {
+			isa = PBXGroup;
+			children = (
+				AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */,
+				3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */,
+			);
+			path = Moodle;
+			sourceTree = "<group>";
+		};
+		3234C2BE20408D89A87AB1F9 /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				9302680074A076C0385ACC7E /* AppStrings.swift */,
+			);
+			path = Localization;
 			sourceTree = "<group>";
 		};
 		431F98BBA010FAED7F50CD60 /* Models */ = {
@@ -363,27 +307,34 @@
 				6DB0CE27DA5F3744DAC1EE90 /* MoodleModels.swift */,
 				69B52F084AB9444A5D41D269 /* UnifiedModels.swift */,
 			);
-			path = "Models";
+			path = Models;
 			sourceTree = "<group>";
 		};
-		224377D8B0954C9958269C19 /* Fonts */ = {
+		44838B37774B0387A1E4E2DF /* Grades */ = {
 			isa = PBXGroup;
 			children = (
-				5955BC96C0B64AFA50EF0A10 /* TitilliumWeb-Bold.ttf */,
-				979CB2B07166F83779CFE981 /* TitilliumWeb-Regular.ttf */,
-				942AC11A641A92C51C4A64CE /* TitilliumWeb-SemiBold.ttf */,
+				F1CDDDE21B31B9AD81C6F5CA /* GradeCalculatorView.swift */,
+				1003937B910648132343971A /* GradesView.swift */,
+				03F4AA612EA0CB7126A98786 /* GradesViewModel.swift */,
 			);
-			path = "Fonts";
+			path = Grades;
 			sourceTree = "<group>";
 		};
-		AADEB669043C04D268198339 /* Resources */ = {
+		486882F4B2C3556E6700BCCD /* Settings */ = {
 			isa = PBXGroup;
 			children = (
-				224377D8B0954C9958269C19 /* Fonts */,
-				36AC342941216A02292B1E64 /* Assets.xcassets */,
-				00F3FFE1FC2E0E9432FEA145 /* Info.plist */,
+				35EAE0854111179A70E9C8CE /* SettingsView.swift */,
 			);
-			path = "Resources";
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		5B5C526A33126812047ABF11 /* TAM */ = {
+			isa = PBXGroup;
+			children = (
+				2DB87DA074A6B3ED60421ABA /* TAMIntranetService.swift */,
+				07582D5BECF2B6637F7D954C /* TAMLoginAndSyncSheet.swift */,
+			);
+			path = TAM;
 			sourceTree = "<group>";
 		};
 		65FF375D17CAB7ECD2258759 /* Auth */ = {
@@ -392,64 +343,23 @@
 				4DD7A221F1EC17C4AC6F7173 /* ExtranetAuthService.swift */,
 				A6EDF7676C7D9F3D9EC6FDAD /* MoodleAuthService.swift */,
 			);
-			path = "Auth";
+			path = Auth;
 			sourceTree = "<group>";
 		};
-		27FE7E3FE47B325047BAE327 /* Calendar */ = {
+		661C2BB47FFD908892BB9E1F /* Parsing */ = {
 			isa = PBXGroup;
 			children = (
-				DAB3F0699606FD68266B7C5B /* CalendarAggregator.swift */,
-				D004F5C100C8235E9A554FD0 /* DeviceCalendarService.swift */,
-				E921331D7029EA6DFF2B1866 /* ICSFeedService.swift */,
+				71C1B78822FE264B7633DF84 /* ICSParser.swift */,
 			);
-			path = "Calendar";
+			path = Parsing;
 			sourceTree = "<group>";
 		};
-		F6FEB743EFCFC9868EBE5767 /* Commute */ = {
+		7C8F3993CDE9DA4F61BE0F2B /* Domain */ = {
 			isa = PBXGroup;
 			children = (
-				A9A58230992F4FB680D56675 /* SBBTransportService.swift */,
+				C8C521E269B9B54C84146FF0 /* GradeCalculations.swift */,
 			);
-			path = "Commute";
-			sourceTree = "<group>";
-		};
-		8808130ABF0695175D7438EE /* Extranet */ = {
-			isa = PBXGroup;
-			children = (
-				4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */,
-				FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */,
-			);
-			path = "Extranet";
-			sourceTree = "<group>";
-		};
-		2DB1BED25D709FB891465959 /* Moodle */ = {
-			isa = PBXGroup;
-			children = (
-				AD100A919CEE2ED47F38BFDC /* MoodleAPIClient.swift */,
-				3BA5E032E7C5F4986F33CA1F /* MoodleService.swift */,
-			);
-			path = "Moodle";
-			sourceTree = "<group>";
-		};
-		1EE8BA62331CF70113C24733 /* Weather */ = {
-			isa = PBXGroup;
-			children = (
-				C1966238D8437E3630F4D20D /* OpenMeteoWeatherService.swift */,
-			);
-			path = "Weather";
-			sourceTree = "<group>";
-		};
-		879CC70305E167542C2ED280 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				65FF375D17CAB7ECD2258759 /* Auth */,
-				27FE7E3FE47B325047BAE327 /* Calendar */,
-				F6FEB743EFCFC9868EBE5767 /* Commute */,
-				8808130ABF0695175D7438EE /* Extranet */,
-				2DB1BED25D709FB891465959 /* Moodle */,
-				1EE8BA62331CF70113C24733 /* Weather */,
-			);
-			path = "Services";
+			path = Domain;
 			sourceTree = "<group>";
 		};
 		7FF5E1A283CAD1AC65E8077A /* BbcStudent */ = {
@@ -463,58 +373,174 @@
 				AADEB669043C04D268198339 /* Resources */,
 				879CC70305E167542C2ED280 /* Services */,
 			);
-			path = "BbcStudent";
+			path = BbcStudent;
+			sourceTree = "<group>";
+		};
+		8732ED435A8054915B72C17F /* WorkingHours */ = {
+			isa = PBXGroup;
+			children = (
+				66FC24D12D6514C9D8FF2500 /* WorkingHoursView.swift */,
+				F40AF188894169DAB8FA3CA0 /* WorkingHoursViewModel.swift */,
+			);
+			path = WorkingHours;
+			sourceTree = "<group>";
+		};
+		879CC70305E167542C2ED280 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				65FF375D17CAB7ECD2258759 /* Auth */,
+				27FE7E3FE47B325047BAE327 /* Calendar */,
+				F6FEB743EFCFC9868EBE5767 /* Commute */,
+				8808130ABF0695175D7438EE /* Extranet */,
+				2DB1BED25D709FB891465959 /* Moodle */,
+				DED395F54AA9F1A3916EFA8D /* Notifications */,
+				5B5C526A33126812047ABF11 /* TAM */,
+				1EE8BA62331CF70113C24733 /* Weather */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		87BE1031786CAB8261A778A4 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				236BEDA3DE1F7AB1943F48F3 /* Components */,
+				5C7470E99D1BEEFEB526158A /* Theme.swift */,
+				45D41EBAA1806278C1605325 /* Typography.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		8808130ABF0695175D7438EE /* Extranet */ = {
+			isa = PBXGroup;
+			children = (
+				4862E3B68FCBABAB1C5BE4A6 /* ExtranetAPIClient.swift */,
+				FCA5F67614EBF1084FA8DFA7 /* ExtranetService.swift */,
+			);
+			path = Extranet;
+			sourceTree = "<group>";
+		};
+		8A3225A565FD46DA6D7686B4 /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				68B98E8CB87ACC820AC64614 /* LocalCacheStore.swift */,
+				11AA5CE2618B2813950EB151 /* SyncMetadata.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		8ACA83DD64BF805A07F88BD3 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				7C8F3993CDE9DA4F61BE0F2B /* Domain */,
+				0D307130E03970AF9FD5DD35 /* Keychain */,
+				3234C2BE20408D89A87AB1F9 /* Localization */,
+				B19941A94043795A28F44D63 /* Networking */,
+				661C2BB47FFD908892BB9E1F /* Parsing */,
+				8A3225A565FD46DA6D7686B4 /* Persistence */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		91E3CE3FB4E17CA20C8F190A /* Calendar */ = {
+			isa = PBXGroup;
+			children = (
+				51BF49E55EF8157913064BB5 /* CalendarSourcesSheet.swift */,
+				B76DA433AE842600F77F83B9 /* CalendarView.swift */,
+				A60F6945682981EED84E3006 /* CalendarViewModel.swift */,
+			);
+			path = Calendar;
+			sourceTree = "<group>";
+		};
+		999158A8DE464983F4705FDA /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				120F50B1335F4E26EC6F3F83 /* DashboardCustomizeSheet.swift */,
+				97064251AEEA58C322B44FB5 /* DashboardView.swift */,
+				B9637850BF19B0BC0417ACAD /* DashboardViewModel.swift */,
+			);
+			path = Dashboard;
 			sourceTree = "<group>";
 		};
 		AAA78245CDF216ACDB8E6CC3 /* BbcStudentTests */ = {
 			isa = PBXGroup;
 			children = (
+				C9FF6F7C80DA26C1C528D8C1 /* BackendAuditNotificationTests.swift */,
+				BA3878B582B04AF5FA87DCFE /* BackgroundRefreshTests.swift */,
 				41DF4718250D1ACC707B4C34 /* CommuteWeatherCalendarTests.swift */,
 				3EFDBF0312784724B83C1D1B /* DomainLogicTests.swift */,
 				497C693F4B0AECC0A5710A3B /* ExtranetDecodingTests.swift */,
+				A327D17F38B0E17E72F63CE4 /* MeteoSwissTAMGradesTests.swift */,
 				5C7E425DF8C0080776009B63 /* MoodleDecodingTests.swift */,
+				7A4F9805B1FB7D48E62FDE41 /* ProductionHardeningTests.swift */,
 			);
-			path = "BbcStudentTests";
+			path = BbcStudentTests;
 			sourceTree = "<group>";
 		};
-		0A2D64552D38D861D88C7D39 /* Main */ = {
+		AADEB669043C04D268198339 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				7FF5E1A283CAD1AC65E8077A /* BbcStudent */,
-				AAA78245CDF216ACDB8E6CC3 /* BbcStudentTests */,
-				27376E0C7D98A85EF39644D5 /* Products */,
+				224377D8B0954C9958269C19 /* Fonts */,
+				36AC342941216A02292B1E64 /* Assets.xcassets */,
+				00F3FFE1FC2E0E9432FEA145 /* Info.plist */,
 			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
-		27376E0C7D98A85EF39644D5 /* Products */ = {
+		B19941A94043795A28F44D63 /* Networking */ = {
 			isa = PBXGroup;
 			children = (
-				346ACC2BE76957950F37A1B9 /* BbcStudent.app */,
-				B9F0134CEA8BCFAE72192BD9 /* BbcStudentTests.xctest */,
+				4847905E906972B3D07D5DD0 /* HTMLTextCleaner.swift */,
+				C4882031AF8D58F6E5FE72B9 /* HTTPClient.swift */,
+				70B6D787575FA28FDF8692F6 /* PKCEHelper.swift */,
 			);
-			name = Products;
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		B2DF4BC213FE3A0B68311582 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				91E3CE3FB4E17CA20C8F190A /* Calendar */,
+				FE821781EA762B03F4D14435 /* Courses */,
+				999158A8DE464983F4705FDA /* Dashboard */,
+				44838B37774B0387A1E4E2DF /* Grades */,
+				24FE49B5C6E72663D8368F95 /* Onboarding */,
+				486882F4B2C3556E6700BCCD /* Settings */,
+				8732ED435A8054915B72C17F /* WorkingHours */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		DED395F54AA9F1A3916EFA8D /* Notifications */ = {
+			isa = PBXGroup;
+			children = (
+				13A78555636150EE187A995C /* BackgroundRefreshManager.swift */,
+				DBB5FB6340D887A9C0A1A9E7 /* NotificationManager.swift */,
+			);
+			path = Notifications;
+			sourceTree = "<group>";
+		};
+		F6FEB743EFCFC9868EBE5767 /* Commute */ = {
+			isa = PBXGroup;
+			children = (
+				A9A58230992F4FB680D56675 /* SBBTransportService.swift */,
+			);
+			path = Commute;
+			sourceTree = "<group>";
+		};
+		FE821781EA762B03F4D14435 /* Courses */ = {
+			isa = PBXGroup;
+			children = (
+				8050F963E0B9E758A1B0BE8E /* CourseDetailView.swift */,
+				9DC2B840948C3AAA81A0CF83 /* CoursesListView.swift */,
+				F84203CBC9720E6CC8126889 /* CoursesViewModel.swift */,
+				A0E3F8C06837D88C24E32DAB /* FilePreviewSheet.swift */,
+			);
+			path = Courses;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		246C9D173927617CC32128E0 /* BbcStudent */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 3CE2F5C7ECAAAB00D8CB6BA5 /* Build configuration list for PBXNativeTarget "BbcStudent" */;
-			buildPhases = (
-				9EB835C0F8A58D8D1705AFA0 /* Sources */,
-				3518DFFB2EC02D9A1287A327 /* Frameworks */,
-				30C77414603E6A8662746A4B /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = BbcStudent;
-			productName = BbcStudent;
-			productReference = 346ACC2BE76957950F37A1B9 /* BbcStudent.app */;
-			productType = "com.apple.product-type.application";
-		};
 		06E90E2145A2737AFCAFE0C1 /* BbcStudentTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = CDB82EF9E4C65272EAFE94D3 /* Build configuration list for PBXNativeTarget "BbcStudentTests" */;
@@ -533,6 +559,23 @@
 			productReference = B9F0134CEA8BCFAE72192BD9 /* BbcStudentTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		246C9D173927617CC32128E0 /* BbcStudent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3CE2F5C7ECAAAB00D8CB6BA5 /* Build configuration list for PBXNativeTarget "BbcStudent" */;
+			buildPhases = (
+				9EB835C0F8A58D8D1705AFA0 /* Sources */,
+				3518DFFB2EC02D9A1287A327 /* Frameworks */,
+				30C77414603E6A8662746A4B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BbcStudent;
+			productName = BbcStudent;
+			productReference = 346ACC2BE76957950F37A1B9 /* BbcStudent.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -541,14 +584,14 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1600;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
-					246C9D173927617CC32128E0 = {
-						CreatedOnToolsVersion = 16.0;
-					};
 					06E90E2145A2737AFCAFE0C1 = {
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = 246C9D173927617CC32128E0;
+					};
+					246C9D173927617CC32128E0 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -576,10 +619,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				DF14705EE64C7E46BA6B6376 /* TitilliumWeb-Bold.ttf */,
-				82099533DDAFFA65744A6091 /* TitilliumWeb-Regular.ttf */,
-				85596E083BCD2BF8CA3A5E88 /* TitilliumWeb-SemiBold.ttf */,
-				761171E601EA457D342557E7 /* Assets.xcassets */,
+				DF14705EE64C7E46BA6B6376 /* TitilliumWeb-Bold.ttf in Resources */,
+				82099533DDAFFA65744A6091 /* TitilliumWeb-Regular.ttf in Resources */,
+				85596E083BCD2BF8CA3A5E88 /* TitilliumWeb-SemiBold.ttf in Resources */,
+				761171E601EA457D342557E7 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -593,78 +636,87 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		9EB835C0F8A58D8D1705AFA0 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				BA106932EAF18E588E92C9B8 /* AppContainer.swift */,
-				4BCFDCD6EBF5DAC84E489E9D /* AppState.swift */,
-				8A68FA0E1F25B98ACB871C69 /* BbcStudentApp.swift */,
-				5105983B3E440C7C6B4D8463 /* RootTabView.swift */,
-				2BEA4162774B1059C8CC5A3A /* GradeCalculations.swift */,
-				ED231204A1AD506B0A985632 /* KeychainStore.swift */,
-				178B783E29AAD1A35F32DD39 /* AppStrings.swift */,
-				32F7D392C1619D0E8DD2154B /* HTMLTextCleaner.swift */,
-				09B41023FB5C41DB0381C9BD /* HTTPClient.swift */,
-				0A5281FAF246EF545BAD15AA /* PKCEHelper.swift */,
-				DDF2F845361C9FC3AFDACDAC /* ICSParser.swift */,
-				3E274E2840CB5BFE27B6B64A /* LocalCacheStore.swift */,
-				1D47DE93046EA54ED8A13843 /* SyncMetadata.swift */,
-				1CAD605CFD4A907F49C585C6 /* AuthenticatedWebView.swift */,
-				CFA4A40079FDA23B5109D503 /* EmptyStateView.swift */,
-				120A884C8773D12AB63F4DFD /* GradeBadge.swift */,
-				FA8D3C05D3D9ABC7F04264BE /* HeroSummaryCard.swift */,
-				F85874D38790D1614FE4DF1B /* MetricStrip.swift */,
-				ED0F9A3CC122E8A5BB977F28 /* SectionContainer.swift */,
-				D6EFB19F811ABDE18C7F2222 /* SectionHeader.swift */,
-				BB0D515AD2C3517D58BDAE6A /* SourceBadge.swift */,
-				3BF611A73978944ECD2D5978 /* StatusBanner.swift */,
-				82DC0898AA88B87E15DA521A /* Theme.swift */,
-				5A37BB5CCFD782AFD8559435 /* Typography.swift */,
-				7B1FE6547DF6EF40ABC42184 /* CalendarSourcesSheet.swift */,
-				536F261B29920E5CCEA8C7E5 /* CalendarView.swift */,
-				A9BC3C436171BF88D58FFCAE /* CalendarViewModel.swift */,
-				86E130594A02A6A827D33224 /* CourseDetailView.swift */,
-				D686BE479927C218792F66BE /* CoursesListView.swift */,
-				A17A0DC14A0731539370786F /* CoursesViewModel.swift */,
-				8B7DFA0629DBFB2941C0A2BF /* FilePreviewSheet.swift */,
-				70E9FFA7D376A0F0BFB268AD /* DashboardCustomizeSheet.swift */,
-				9A4BB7FEA147736B390B88F6 /* DashboardView.swift */,
-				DD4CA3B46AD6BB4467467D13 /* DashboardViewModel.swift */,
-				BB8AEABF6BC64903C66BFCED /* GradeCalculatorView.swift */,
-				EB85AF383104D9BDFD71C8FA /* GradesView.swift */,
-				A69E92AF3DEA7F5C71A7CA6A /* GradesViewModel.swift */,
-				838AF077AE0F5179CA5AB9E4 /* ConnectionSetupSheet.swift */,
-				9EF8B94EE043B3AC2CCDBE99 /* SettingsView.swift */,
-				3DD749624DC81F7E3BE8ABB4 /* WorkingHoursView.swift */,
-				89052BEE8A20EE406899A00B /* WorkingHoursViewModel.swift */,
-				89E7AA51D33591E1D0E008F2 /* AuthModels.swift */,
-				A24D074C06F3D82BCD051F70 /* CommuteWeatherModels.swift */,
-				9EF8D5D5ECD2BB806FD22CAA /* ExtranetModels.swift */,
-				74ED1035CE7A89D7DB51181F /* MoodleModels.swift */,
-				46771EA68C33AD1F308CC5C5 /* UnifiedModels.swift */,
-				0EFB6658323D3B6BCE0F5C52 /* ExtranetAuthService.swift */,
-				23FC53DB466182BEF1C636E0 /* MoodleAuthService.swift */,
-				DB28B986FDA44332649F02D3 /* CalendarAggregator.swift */,
-				67083E08DE0F999B31E00581 /* DeviceCalendarService.swift */,
-				2B8882228B40B5EDEA665FD3 /* ICSFeedService.swift */,
-				545EC42C20CE20DE8016ADD3 /* SBBTransportService.swift */,
-				52BCD1184A845FFB0046B6ED /* ExtranetAPIClient.swift */,
-				156C26D51B93EC7F9598632B /* ExtranetService.swift */,
-				29D86A0FAB64341D8F5351E0 /* MoodleAPIClient.swift */,
-				8EBF28318B8569EDEEABBB71 /* MoodleService.swift */,
-				B43D047BE769D4C81D45FE53 /* OpenMeteoWeatherService.swift */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		85DA2FAA6E15B99E2C9CFDBA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				117D79F47DF09000207DEB38 /* CommuteWeatherCalendarTests.swift */,
-				7FDC9647963CF255FCBD6040 /* DomainLogicTests.swift */,
-				569CF3D8691EAA7DB440E811 /* ExtranetDecodingTests.swift */,
-				594FD17CBD5BD5B1A3D18B07 /* MoodleDecodingTests.swift */,
+				311FBBA738425F453FCD924C /* BackendAuditNotificationTests.swift in Sources */,
+				002CA4064772DEC2557677F2 /* BackgroundRefreshTests.swift in Sources */,
+				117D79F47DF09000207DEB38 /* CommuteWeatherCalendarTests.swift in Sources */,
+				7FDC9647963CF255FCBD6040 /* DomainLogicTests.swift in Sources */,
+				569CF3D8691EAA7DB440E811 /* ExtranetDecodingTests.swift in Sources */,
+				11132C93A843B2C379826A59 /* MeteoSwissTAMGradesTests.swift in Sources */,
+				594FD17CBD5BD5B1A3D18B07 /* MoodleDecodingTests.swift in Sources */,
+				9CF615E40B2E8F9CD7532D4C /* ProductionHardeningTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9EB835C0F8A58D8D1705AFA0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA106932EAF18E588E92C9B8 /* AppContainer.swift in Sources */,
+				4BCFDCD6EBF5DAC84E489E9D /* AppState.swift in Sources */,
+				8A68FA0E1F25B98ACB871C69 /* BbcStudentApp.swift in Sources */,
+				5105983B3E440C7C6B4D8463 /* RootTabView.swift in Sources */,
+				2BEA4162774B1059C8CC5A3A /* GradeCalculations.swift in Sources */,
+				ED231204A1AD506B0A985632 /* KeychainStore.swift in Sources */,
+				178B783E29AAD1A35F32DD39 /* AppStrings.swift in Sources */,
+				32F7D392C1619D0E8DD2154B /* HTMLTextCleaner.swift in Sources */,
+				09B41023FB5C41DB0381C9BD /* HTTPClient.swift in Sources */,
+				0A5281FAF246EF545BAD15AA /* PKCEHelper.swift in Sources */,
+				DDF2F845361C9FC3AFDACDAC /* ICSParser.swift in Sources */,
+				3E274E2840CB5BFE27B6B64A /* LocalCacheStore.swift in Sources */,
+				1D47DE93046EA54ED8A13843 /* SyncMetadata.swift in Sources */,
+				1CAD605CFD4A907F49C585C6 /* AuthenticatedWebView.swift in Sources */,
+				CFA4A40079FDA23B5109D503 /* EmptyStateView.swift in Sources */,
+				120A884C8773D12AB63F4DFD /* GradeBadge.swift in Sources */,
+				FA8D3C05D3D9ABC7F04264BE /* HeroSummaryCard.swift in Sources */,
+				F85874D38790D1614FE4DF1B /* MetricStrip.swift in Sources */,
+				ED0F9A3CC122E8A5BB977F28 /* SectionContainer.swift in Sources */,
+				D6EFB19F811ABDE18C7F2222 /* SectionHeader.swift in Sources */,
+				BB0D515AD2C3517D58BDAE6A /* SourceBadge.swift in Sources */,
+				3BF611A73978944ECD2D5978 /* StatusBanner.swift in Sources */,
+				82DC0898AA88B87E15DA521A /* Theme.swift in Sources */,
+				5A37BB5CCFD782AFD8559435 /* Typography.swift in Sources */,
+				7B1FE6547DF6EF40ABC42184 /* CalendarSourcesSheet.swift in Sources */,
+				536F261B29920E5CCEA8C7E5 /* CalendarView.swift in Sources */,
+				A9BC3C436171BF88D58FFCAE /* CalendarViewModel.swift in Sources */,
+				86E130594A02A6A827D33224 /* CourseDetailView.swift in Sources */,
+				D686BE479927C218792F66BE /* CoursesListView.swift in Sources */,
+				A17A0DC14A0731539370786F /* CoursesViewModel.swift in Sources */,
+				8B7DFA0629DBFB2941C0A2BF /* FilePreviewSheet.swift in Sources */,
+				70E9FFA7D376A0F0BFB268AD /* DashboardCustomizeSheet.swift in Sources */,
+				9A4BB7FEA147736B390B88F6 /* DashboardView.swift in Sources */,
+				DD4CA3B46AD6BB4467467D13 /* DashboardViewModel.swift in Sources */,
+				BB8AEABF6BC64903C66BFCED /* GradeCalculatorView.swift in Sources */,
+				EB85AF383104D9BDFD71C8FA /* GradesView.swift in Sources */,
+				A69E92AF3DEA7F5C71A7CA6A /* GradesViewModel.swift in Sources */,
+				838AF077AE0F5179CA5AB9E4 /* ConnectionSetupSheet.swift in Sources */,
+				FB3CAA2922F642FF7D2D9C12 /* OnboardingView.swift in Sources */,
+				9EF8B94EE043B3AC2CCDBE99 /* SettingsView.swift in Sources */,
+				3DD749624DC81F7E3BE8ABB4 /* WorkingHoursView.swift in Sources */,
+				89052BEE8A20EE406899A00B /* WorkingHoursViewModel.swift in Sources */,
+				89E7AA51D33591E1D0E008F2 /* AuthModels.swift in Sources */,
+				A24D074C06F3D82BCD051F70 /* CommuteWeatherModels.swift in Sources */,
+				9EF8D5D5ECD2BB806FD22CAA /* ExtranetModels.swift in Sources */,
+				74ED1035CE7A89D7DB51181F /* MoodleModels.swift in Sources */,
+				46771EA68C33AD1F308CC5C5 /* UnifiedModels.swift in Sources */,
+				0EFB6658323D3B6BCE0F5C52 /* ExtranetAuthService.swift in Sources */,
+				23FC53DB466182BEF1C636E0 /* MoodleAuthService.swift in Sources */,
+				DB28B986FDA44332649F02D3 /* CalendarAggregator.swift in Sources */,
+				67083E08DE0F999B31E00581 /* DeviceCalendarService.swift in Sources */,
+				2B8882228B40B5EDEA665FD3 /* ICSFeedService.swift in Sources */,
+				545EC42C20CE20DE8016ADD3 /* SBBTransportService.swift in Sources */,
+				52BCD1184A845FFB0046B6ED /* ExtranetAPIClient.swift in Sources */,
+				156C26D51B93EC7F9598632B /* ExtranetService.swift in Sources */,
+				29D86A0FAB64341D8F5351E0 /* MoodleAPIClient.swift in Sources */,
+				8EBF28318B8569EDEEABBB71 /* MoodleService.swift in Sources */,
+				EE2EE16726586F2BE8E09E7B /* BackgroundRefreshManager.swift in Sources */,
+				3196A0DBC16A40CF17BC36EF /* NotificationManager.swift in Sources */,
+				01E3297C8A2536B59A0EC498 /* TAMIntranetService.swift in Sources */,
+				A70BFECFE3B1E4025CF7FF2E /* TAMLoginAndSyncSheet.swift in Sources */,
+				B43D047BE769D4C81D45FE53 /* OpenMeteoWeatherService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -679,90 +731,19 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		ADBF2A7E925260D30804AD46 /* Debug */ = {
+		13698684F06E94BEF0439E88 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_TESTABILITY = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0.0;
-				ONLY_ACTIVE_ARCH = YES;
-				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		97EA59459CE2CD2C081B49D2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
-				SDKROOT = iphoneos;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		F45AE96FACB56DBB28BDECEF /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BbcStudent/Resources/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		C7970D575CA04E572D132F5D /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BbcStudent/Resources/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BbcStudent.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BbcStudent";
 			};
 			name = Release;
 		};
@@ -782,21 +763,150 @@
 			};
 			name = Debug;
 		};
-		13698684F06E94BEF0439E88 /* Release */ = {
+		97EA59459CE2CD2C081B49D2 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BbcStudent.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BbcStudent";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
+		};
+		ADBF2A7E925260D30804AD46 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C7970D575CA04E572D132F5D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TQ4A2258KP;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BbcStudent/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F45AE96FACB56DBB28BDECEF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TQ4A2258KP;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BbcStudent/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.bbcag.student.dashboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -829,7 +939,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
 	};
 	rootObject = E09A2ADEDEEB0C6449A55358 /* Project object */;
 }

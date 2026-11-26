@@ -1,6 +1,6 @@
-import AuthenticationServices
 import Foundation
 import UIKit
+import WebKit
 
 enum MoodleAuthError: LocalizedError, Equatable {
     case invalidLaunchURL
@@ -42,7 +42,7 @@ private struct MoodleTokenResponseDTO: Decodable {
     }
 }
 
-/// Manages BBCAG Moodle authentication via Moodle Mobile SSO (`ASWebAuthenticationSession` + Office 365 OIDC)
+/// Manages BBCAG Moodle authentication via Moodle Mobile SSO (Office 365 OIDC)
 /// and local Moodle token exchange (`/login/token.php`).
 final class MoodleAuthService: @unchecked Sendable {
     static let baseURL = "https://moodle.bbcag.ch"
@@ -51,7 +51,7 @@ final class MoodleAuthService: @unchecked Sendable {
 
     private let httpClient: HTTPClient
     private let keychain: KeychainStoring
-    @MainActor private var activeAuthSession: ASWebAuthenticationSession?
+    @MainActor private var activeBrowser: MoodleSSOBrowser?
 
     init(httpClient: HTTPClient, keychain: KeychainStoring) {
         self.httpClient = httpClient
@@ -70,7 +70,7 @@ final class MoodleAuthService: @unchecked Sendable {
         try? keychain.deleteValue(for: Self.keychainKey)
     }
 
-    /// Initiates Moodle's official Mobile SSO launch flow using `ASWebAuthenticationSession`.
+    /// Initiates Moodle's Mobile SSO flow in a browser with an explicit return-to-app step.
     /// Supports BBCAG's Office 365 OIDC provider (`typeoflogin = 3`) and MFA natively.
     @MainActor
     func signInWithSSO() async throws -> MoodleSession {
@@ -87,33 +87,24 @@ final class MoodleAuthService: @unchecked Sendable {
             throw MoodleAuthError.invalidLaunchURL
         }
 
-        let callbackURL: URL = try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(
-                url: launchURL,
-                callbackURLScheme: Self.urlScheme
-            ) { [weak self] url, error in
-                Task { @MainActor in
-                    self?.activeAuthSession = nil
-                }
-                if let asError = error as? ASWebAuthenticationSessionError,
-                   asError.code == .canceledLogin {
-                    continuation.resume(throwing: MoodleAuthError.userCancelled)
-                    return
-                }
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                guard let url else {
-                    continuation.resume(throwing: MoodleAuthError.invalidCallbackURL)
-                    return
-                }
-                continuation.resume(returning: url)
+        activeBrowser?.finish(.failure(MoodleAuthError.userCancelled))
+        let callbackURL: URL = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+            let browser = MoodleSSOBrowser(launchURL: launchURL, callbackScheme: Self.urlScheme) { [weak self] result in
+                self?.activeBrowser = nil
+                continuation.resume(with: result)
             }
-            session.presentationContextProvider = PresentationAnchorProvider.shared
-            session.prefersEphemeralWebBrowserSession = false
-            self.activeAuthSession = session
-            session.start()
+            guard var presenter = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                .flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else {
+                continuation.resume(throwing: MoodleAuthError.invalidLaunchURL)
+                return
+            }
+            while let presented = presenter.presentedViewController { presenter = presented }
+            self.activeBrowser = browser
+            presenter.present(UINavigationController(rootViewController: browser), animated: true)
+            }
+        } onCancel: { [weak self] in
+            Task { @MainActor in self?.activeBrowser?.finish(.failure(MoodleAuthError.userCancelled)) }
         }
 
         let parsed = try Self.parseSSOCallback(
@@ -172,7 +163,7 @@ final class MoodleAuthService: @unchecked Sendable {
     static func parseSSOCallback(
         url: URL,
         expectedPassport: String,
-        siteURL: String = Self.baseURL
+        siteURL: String = MoodleAuthService.baseURL
     ) throws -> (token: String, privateToken: String?) {
         let rawEncoded: String?
         let absolute = url.absoluteString
@@ -181,9 +172,13 @@ final class MoodleAuthService: @unchecked Sendable {
             rawEncoded = String(absolute[range.upperBound...])
                 .components(separatedBy: "&")
                 .first?
+                .components(separatedBy: "#")
+                .first?
                 .removingPercentEncoding
         } else if url.host == "token", !url.path.isEmpty {
-            rawEncoded = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            rawEncoded = url.path
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                .removingPercentEncoding
         } else {
             rawEncoded = nil
         }
@@ -229,20 +224,76 @@ final class MoodleAuthService: @unchecked Sendable {
     }
 }
 
+/// Keeps the mobile launch URL in the same cookie session as Office 365 login.
+/// Some auth plugins land on /my/ instead of honouring Moodle's wantsurl.
 @MainActor
-private final class PresentationAnchorProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
-    static let shared = PresentationAnchorProvider()
+private final class MoodleSSOBrowser: UIViewController, WKNavigationDelegate, WKUIDelegate, UIAdaptivePresentationControllerDelegate {
+    let launchURL: URL
+    let callbackScheme: String
+    private var completion: ((Result<URL, Error>) -> Void)?
+    private var resumedAfterLogin = false
+    private var webView: WKWebView!
 
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        for scene in scenes {
-            if let keyWindow = scene.windows.first(where: { $0.isKeyWindow }) {
-                return keyWindow
+    init(launchURL: URL, callbackScheme: String, completion: @escaping (Result<URL, Error>) -> Void) {
+        self.launchURL = launchURL
+        self.callbackScheme = callbackScheme
+        self.completion = completion
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func loadView() {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        view = webView
+    }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Moodle"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelLogin))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Continue", style: .plain, target: self, action: #selector(resumeLogin))
+        isModalInPresentation = true
+        navigationController?.isModalInPresentation = true
+        webView.load(URLRequest(url: launchURL))
+    }
+    @objc private func cancelLogin() { finish(.failure(MoodleAuthError.userCancelled)) }
+    @objc private func resumeLogin() { webView.load(URLRequest(url: launchURL)) }
+    func finish(_ result: Result<URL, Error>) {
+        guard let completion else { return }
+        self.completion = nil
+        navigationController?.dismiss(animated: true) { completion(result) }
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+        if url.scheme?.lowercased() == callbackScheme || url.scheme?.lowercased() == "moodlemobile" {
+            decisionHandler(.cancel)
+            finish(.success(url))
+            return
+        }
+        decisionHandler(.allow)
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let url = webView.url, url.host == launchURL.host else { return }
+        if !resumedAfterLogin && (url.path == "/my/" || url.path == "/my" || url.path == "/") {
+            resumedAfterLogin = true
+            resumeLogin()
+        }
+        // iOS Moodle presents a launch link rather than an HTTP redirect.
+        if url.path.hasSuffix("/admin/tool/mobile/launch.php") {
+            webView.evaluateJavaScript("document.querySelector('#launchapp')?.href ?? null") { [weak self] value, _ in
+                guard let self, let text = value as? String, let callback = URL(string: text),
+                      [self.callbackScheme, "moodlemobile"].contains(callback.scheme?.lowercased() ?? "") else { return }
+                self.finish(.success(callback))
             }
         }
-        if let firstWindow = scenes.first?.windows.first {
-            return firstWindow
-        }
-        return ASPresentationAnchor()
+    }
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        webView.load(navigationAction.request)
+        return nil
     }
 }

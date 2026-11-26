@@ -2,8 +2,10 @@ import SwiftUI
 
 struct DashboardView: View {
     @Bindable var store: AppStore
-    @State private var isShowingCustomizeSheet = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var expandedConnectionID: String?
+    @State private var isShowingAddExamSheet = false
+    @State private var isShowingAddReminderSheet = false
 
     private var vm: DashboardViewModel {
         DashboardViewModel(store: store)
@@ -28,10 +30,10 @@ struct DashboardView: View {
                     )
 
                     Button {
-                        isShowingCustomizeSheet = true
+                        store.openSettings(tab: .overview)
                     } label: {
                         HStack {
-                            Label(l10n.customizeOverview, systemImage: "slider.horizontal.3")
+                            Label(l10n.customizeOverview, systemImage: "gearshape")
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
@@ -49,23 +51,14 @@ struct DashboardView: View {
         }
         .background(BBCTheme.Colors.canvas)
         .navigationTitle(l10n.navOverview)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isShowingCustomizeSheet = true
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                }
-                .accessibilityLabel(l10n.customizeOverview)
-            }
-        }
-        .sheet(isPresented: $isShowingCustomizeSheet) {
-            DashboardCustomizeSheet(store: store)
-        }
         .refreshable {
             await store.refreshAll(manual: true)
+        }
+        .sheet(isPresented: $isShowingAddExamSheet) {
+            AddExamSheet(store: store)
+        }
+        .sheet(isPresented: $isShowingAddReminderSheet) {
+            AddReminderSheet(store: store)
         }
     }
 
@@ -88,6 +81,8 @@ struct DashboardView: View {
             todayAndNextSection
         case .upcomingExams:
             upcomingExamsSection
+        case .reminders:
+            remindersSection
         case .upcomingDeadlines:
             upcomingDeadlinesSection
         case .announcements:
@@ -98,11 +93,15 @@ struct DashboardView: View {
     }
 
     private var heroTitle: String {
+        let customName = store.preferences.userDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !customName.isEmpty {
+            return l10n.greeting(customName)
+        }
         if let name = store.extranetSnapshot?.profile?.forename, !name.isEmpty {
             return l10n.greeting(name)
         }
         if let full = store.moodleSnapshot?.siteInfo?.fullName, !full.isEmpty {
-            return full
+            return l10n.greeting(full)
         }
         return l10n.greeting(nil)
     }
@@ -152,17 +151,24 @@ struct DashboardView: View {
     }
 
     private var todayAndNextSection: some View {
-        VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
+        let items = Array((vm.todayEvents.isEmpty ? vm.upcomingEvents : vm.todayEvents).prefix(5))
+        let cancelledCount = items.filter(\.isCancelled).count
+
+        return VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
             SectionHeader(l10n.todayAndNextUp) {
-                Button(l10n.tabCalendar) {
-                    store.selectedTab = .calendar
+                HStack(spacing: BBCTheme.Spacing.xs) {
+                    if cancelledCount > 0 {
+                        cancellationsCountBadgeView(cancelledCount)
+                    }
+                    Button(l10n.tabCalendar) {
+                        store.selectedTab = .calendar
+                    }
+                    .font(BBCTypography.captionBold)
+                    .foregroundStyle(BBCTheme.Colors.brandPrimary)
                 }
-                .font(BBCTypography.captionBold)
-                .foregroundStyle(BBCTheme.Colors.brandPrimary)
             }
 
             SectionContainer(padding: 0) {
-                let items = vm.todayEvents.isEmpty ? vm.upcomingEvents : vm.todayEvents
                 if items.isEmpty {
                     Text(l10n.noUpcomingEventsDash)
                         .font(BBCTypography.body)
@@ -170,48 +176,55 @@ struct DashboardView: View {
                         .padding(BBCTheme.Spacing.md)
                 } else {
                     VStack(spacing: 0) {
-                        ForEach(Array(items.prefix(5).enumerated()), id: \.element.id) { idx, event in
-                            HStack(alignment: .top, spacing: BBCTheme.Spacing.sm) {
-                                SourceAccentBar(event.source)
-                                    .padding(.vertical, 2)
+                        ForEach(Array(items.enumerated()), id: \.element.id) { idx, event in
+                            cancelledAlertSurface(isCancelled: event.isCancelled) {
+                                HStack(alignment: .top, spacing: BBCTheme.Spacing.sm) {
+                                    SourceAccentBar(event.source)
+                                        .padding(.vertical, 2)
 
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(event.isAllDay ? l10n.allDay : timeFormatter.string(from: event.startDate))
-                                        .font(BBCTypography.bodyMedium)
-                                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                                        .bbcNumeric()
-                                    if !Calendar.current.isDateInToday(event.startDate) {
-                                        Text(shortDateFormatter.string(from: event.startDate))
-                                            .font(BBCTypography.caption)
-                                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(event.isAllDay ? l10n.allDay : timeFormatter.string(from: event.startDate))
+                                            .font(BBCTypography.bodyMedium)
+                                            .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkSecondary)
+                                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
                                             .bbcNumeric()
+                                        if !Calendar.current.isDateInToday(event.startDate) {
+                                            Text(shortDateFormatter.string(from: event.startDate))
+                                                .font(BBCTypography.caption)
+                                                .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                                                .bbcNumeric()
+                                        }
                                     }
-                                }
-                                .frame(width: 58, alignment: .leading)
+                                    .frame(width: 58, alignment: .leading)
 
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(event.title)
-                                        .font(BBCTypography.cardTitle)
-                                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                                    let sub = [event.subtitle, event.location]
-                                        .compactMap { $0 }
-                                        .filter { !$0.isEmpty }
-                                        .joined(separator: " · ")
-                                    if !sub.isEmpty {
-                                        Text(sub)
-                                            .font(BBCTypography.caption)
-                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                                            .lineLimit(1)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        if event.isCancelled {
+                                            cancelledStatusPill(l10n.lessonCancelledBadge)
+                                        }
+
+                                        Text(event.title)
+                                            .font(BBCTypography.cardTitle)
+                                            .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkSecondary)
+                                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
+
+                                        let sub = [event.subtitle, event.location]
+                                            .compactMap { $0 }
+                                            .filter { !$0.isEmpty }
+                                            .joined(separator: " · ")
+                                        if !sub.isEmpty {
+                                            Text(sub)
+                                                .font(BBCTypography.caption)
+                                                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                                                .lineLimit(1)
+                                        }
                                     }
-                                }
 
-                                Spacer(minLength: BBCTheme.Spacing.xs)
-                                SourceBadge(event.source)
+                                    Spacer(minLength: BBCTheme.Spacing.xs)
+                                    SourceBadge(event.source)
+                                }
                             }
-                            .padding(.horizontal, BBCTheme.Spacing.md)
-                            .padding(.vertical, BBCTheme.Spacing.sm)
 
-                            if idx < min(items.count, 5) - 1 {
+                            if idx < items.count - 1 {
                                 HairlineDivider()
                             }
                         }
@@ -223,18 +236,32 @@ struct DashboardView: View {
 
     private var trainTodaySection: some View {
         let commute = store.preferences.commute
+        let cancelledCount: Int = {
+            if commute.mode == .sbbAPI {
+                return commute.hasConfiguredRoute
+                    ? vm.displayedSBBConnections.filter(\.isCancelled).count
+                    : 0
+            }
+            return commute.manualTrains.filter { isManualTrainCancelled($0) }.count
+        }()
+
         return VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
             SectionHeader(l10n.trainTodayTitle) {
-                if commute.mode == .sbbAPI && commute.hasConfiguredRoute {
-                    Button {
-                        expandedConnectionID = nil
-                        store.swapCommuteDirection()
-                    } label: {
-                        Image(systemName: "arrow.left.arrow.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                HStack(spacing: BBCTheme.Spacing.xs) {
+                    if cancelledCount > 0 {
+                        cancellationsCountBadgeView(cancelledCount)
                     }
-                    .accessibilityLabel(l10n.reverseDirectionLabel)
+                    if commute.mode == .sbbAPI && commute.hasConfiguredRoute {
+                        Button {
+                            expandedConnectionID = nil
+                            store.swapCommuteDirection()
+                        } label: {
+                            Image(systemName: "arrow.left.arrow.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                        }
+                        .accessibilityLabel(l10n.reverseDirectionLabel)
+                    }
                 }
             }
 
@@ -245,32 +272,43 @@ struct DashboardView: View {
                     } else {
                         VStack(spacing: 0) {
                             ForEach(Array(commute.manualTrains.enumerated()), id: \.element.id) { idx, train in
-                                HStack(alignment: .center, spacing: BBCTheme.Spacing.sm) {
-                                    SourceAccentBar(color: BBCTheme.Colors.critical)
-                                        .padding(.vertical, 2)
+                                let isCancelled = isManualTrainCancelled(train)
+                                cancelledAlertSurface(isCancelled: isCancelled) {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        if isCancelled {
+                                            trainCancelledBanner
+                                        }
 
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("\(train.line.isEmpty ? "SBB" : train.line) · \(train.fromStation) → \(train.toStation)")
-                                            .font(BBCTypography.cardTitle)
-                                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                                            .lineLimit(1)
-                                        Text("\(train.departureTime) – \(train.arrivalTime)")
-                                            .font(BBCTypography.caption)
-                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                                            .bbcNumeric()
-                                    }
+                                        HStack(alignment: .center, spacing: BBCTheme.Spacing.sm) {
+                                            SourceAccentBar(color: BBCTheme.Colors.critical)
+                                                .padding(.vertical, 2)
 
-                                    Spacer()
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                HStack(spacing: 6) {
+                                                    sbbLineBadge(train.line.isEmpty ? "SBB" : train.line)
+                                                    Text("\(train.fromStation) → \(train.toStation)")
+                                                        .font(BBCTypography.cardTitle)
+                                                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
+                                                        .lineLimit(1)
+                                                }
+                                                Text("\(train.departureTime) – \(train.arrivalTime)")
+                                                    .font(BBCTypography.caption)
+                                                    .strikethrough(isCancelled, color: BBCTheme.Colors.inkSecondary)
+                                                    .foregroundStyle(isCancelled ? BBCTheme.Colors.inkPrimary : BBCTheme.Colors.inkSecondary)
+                                                    .bbcNumeric()
+                                            }
 
-                                    if !train.platform.isEmpty {
-                                        Text("\(l10n.platformAbbrev) \(train.platform)")
-                                            .font(BBCTypography.captionBold)
-                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                                            .bbcNumeric()
+                                            Spacer()
+
+                                            if !train.platform.isEmpty {
+                                                Text("\(l10n.platformAbbrev) \(train.platform)")
+                                                    .font(BBCTypography.captionBold)
+                                                    .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                                                    .bbcNumeric()
+                                            }
+                                        }
                                     }
                                 }
-                                .padding(.horizontal, BBCTheme.Spacing.md)
-                                .padding(.vertical, BBCTheme.Spacing.sm)
 
                                 if idx < commute.manualTrains.count - 1 {
                                     HairlineDivider()
@@ -297,7 +335,7 @@ struct DashboardView: View {
                             if store.sbbSync.isSyncing {
                                 ProgressView().controlSize(.small)
                             } else {
-                                SourceBadge(label: "SBB", color: BBCTheme.Colors.critical)
+                                SourceBadge(label: "SBB", color: BBCTheme.Colors.sbbRed)
                             }
                         }
                         .padding(.horizontal, BBCTheme.Spacing.md)
@@ -389,8 +427,8 @@ struct DashboardView: View {
 
     private func sbbConnectionCardRow(_ connection: SBBConnection, isPreferred: Bool) -> some View {
         let isExpanded = expandedConnectionID == connection.id
-        let depText = connection.from.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
-        let arrText = connection.to.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
+        let depText = connection.from.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
+        let arrText = connection.to.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
         let delayMins = connection.to.delay ?? connection.from.delay ?? 0
         let transfersCount = max(connection.transfers ?? 0, max(0, connection.transitSections.count - 1))
         let lineTags = connectionLineTags(for: connection)
@@ -402,9 +440,14 @@ struct DashboardView: View {
                 }
             } label: {
                 VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
+                    if connection.isCancelled {
+                        trainCancelledBanner
+                    }
+
                     HStack(alignment: .center, spacing: BBCTheme.Spacing.sm) {
                         Text(depText)
                             .font(Font.custom(BBCTypography.boldName, size: 18, relativeTo: .headline))
+                            .strikethrough(connection.isCancelled, color: BBCTheme.Colors.inkSecondary)
                             .foregroundStyle(BBCTheme.Colors.inkPrimary)
                             .bbcNumeric()
 
@@ -416,10 +459,11 @@ struct DashboardView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
                             Text(arrText)
                                 .font(Font.custom(BBCTypography.boldName, size: 18, relativeTo: .headline))
+                                .strikethrough(connection.isCancelled, color: BBCTheme.Colors.inkSecondary)
                                 .foregroundStyle(BBCTheme.Colors.inkPrimary)
                                 .bbcNumeric()
 
-                            if delayMins > 0 {
+                            if delayMins > 0 && !connection.isCancelled {
                                 Text("+\(delayMins)'")
                                     .font(BBCTypography.captionBold)
                                     .foregroundStyle(BBCTheme.Colors.warning)
@@ -431,11 +475,11 @@ struct DashboardView: View {
                     HStack(spacing: 6) {
                         sbbLineTagsStrip(lines: lineTags)
 
-                        if let platform = connection.from.effectivePlatform {
+                        if let platform = connection.effectiveDeparturePlatform {
                             Text("\(l10n.platformAbbrev) \(platform)")
                                 .font(BBCTypography.captionBold)
                                 .foregroundStyle(
-                                    connection.from.prognosis?.platform != nil
+                                    connection.isDeparturePlatformChanged
                                         ? BBCTheme.Colors.warning
                                         : BBCTheme.Colors.inkSecondary
                                 )
@@ -468,11 +512,12 @@ struct DashboardView: View {
                     .padding(.bottom, BBCTheme.Spacing.sm)
             }
         }
+        .modifier(CancelledAlertChrome(isCancelled: connection.isCancelled))
     }
 
     private func sbbRouteTrackView(duration: String?, transfers: Int) -> some View {
         VStack(spacing: 3) {
-            Text(duration ?? "—")
+            Text(duration ?? "-")
                 .font(BBCTypography.badge)
                 .foregroundStyle(BBCTheme.Colors.inkSecondary)
                 .bbcNumeric()
@@ -523,7 +568,10 @@ struct DashboardView: View {
     }
 
     private func connectionLineTags(for connection: SBBConnection) -> [String] {
-        let sectionLines = connection.transitSections.compactMap { $0.journey?.displayLine }
+        let sectionLines = connection.transitSections.enumerated().compactMap { idx, section -> String? in
+            guard let journey = section.journey else { return nil }
+            return connection.displayLine(forTransitIndex: idx, journey: journey)
+        }
         if !sectionLines.isEmpty {
             return sectionLines
         }
@@ -542,17 +590,7 @@ struct DashboardView: View {
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(BBCTheme.Colors.inkTertiary)
                 }
-                Text(line)
-                    .font(BBCTypography.badge)
-                    .foregroundStyle(idx == 0 ? BBCTheme.Colors.critical : BBCTheme.Colors.inkPrimary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2.5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(idx == 0 ? BBCTheme.Colors.critical.opacity(0.12) : BBCTheme.Colors.surfaceSubtle)
-                    )
-                    .bbcNumeric()
-                    .lineLimit(1)
+                sbbLineBadge(line)
             }
             if lines.count > 3 {
                 Text("+\(lines.count - 3)")
@@ -561,6 +599,84 @@ struct DashboardView: View {
                     .bbcNumeric()
             }
         }
+    }
+
+    private func sbbLineBadgeColor(for line: String) -> Color {
+        switch SBBConnection.categoryStyle(for: line) {
+        case .sBahn:
+            return BBCTheme.Colors.sbbSBahnDark
+        case .longDistance:
+            return BBCTheme.Colors.sbbRed
+        case .regional:
+            return Color(red: 0.176, green: 0.200, blue: 0.251)
+        }
+    }
+
+    private func sbbLineBadge(_ line: String) -> some View {
+        Text(line)
+            .font(Font.custom(BBCTypography.boldName, size: 11, relativeTo: .caption2))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(sbbLineBadgeColor(for: line))
+            )
+            .bbcNumeric()
+            .lineLimit(1)
+    }
+
+    private func isManualTrainCancelled(_ train: ManualTrainEntry) -> Bool {
+        let haystack = "\(train.line) \(train.platform)".lowercased()
+        return haystack.contains("ausfall")
+            || haystack.contains("cancelled")
+            || haystack.contains("canceled")
+    }
+
+    private func cancellationsCountBadgeView(_ count: Int) -> some View {
+        Text(l10n.cancellationsCountBadge(count))
+            .font(BBCTypography.captionBold)
+            .foregroundStyle(BBCTheme.Colors.sbbRed)
+            .bbcNumeric()
+            .lineLimit(1)
+    }
+
+    private func cancelledStatusPill(_ title: String) -> some View {
+        Text(title)
+            .font(BBCTypography.badge)
+            .foregroundStyle(BBCTheme.Colors.sbbRed)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(
+                Capsule()
+                    .fill(BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.20 : 0.10))
+            )
+            .lineLimit(1)
+    }
+
+    private var trainCancelledBanner: some View {
+        HStack(alignment: .center, spacing: 6) {
+            cancelledStatusPill(l10n.trainCancelledBadge)
+
+            Text(l10n.trainCancelledFallbackHint)
+                .font(BBCTypography.caption)
+                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func cancelledAlertSurface<Content: View>(
+        isCancelled: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .padding(.horizontal, BBCTheme.Spacing.md)
+            .padding(.vertical, BBCTheme.Spacing.sm)
+            .modifier(CancelledAlertChrome(isCancelled: isCancelled))
     }
 
     private func sbbExpandedItineraryView(connection: SBBConnection, isPreferred: Bool) -> some View {
@@ -694,20 +810,7 @@ struct DashboardView: View {
                     .frame(width: 10)
 
                 HStack(spacing: 6) {
-                    Text(line)
-                        .font(BBCTypography.badge)
-                        .foregroundStyle(BBCTheme.Colors.critical)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(BBCTheme.Colors.surface)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .stroke(BBCTheme.Colors.border, lineWidth: BBCTheme.Border.hairline)
-                        )
-                        .bbcNumeric()
+                    sbbLineBadge(line)
 
                     if let direction, !direction.isEmpty {
                         Text("→ \(direction)")
@@ -799,8 +902,8 @@ struct DashboardView: View {
 
     private func legBreakdownItems(for connection: SBBConnection) -> [SBBConnectionLegItem] {
         guard let sections = connection.sections, !sections.isEmpty else {
-            let depTime = connection.from.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
-            let arrTime = connection.to.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
+            let depTime = connection.from.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
+            let arrTime = connection.to.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
             return [
                 .transit(
                     id: "fallback-\(connection.id)",
@@ -811,35 +914,38 @@ struct DashboardView: View {
                     fromName: connection.from.station.name,
                     toName: connection.to.station.name,
                     depPlatform: connection.from.effectivePlatform,
-                    depPlatformChanged: connection.from.prognosis?.platform != nil,
+                    depPlatformChanged: connection.from.isPlatformChanged,
                     arrPlatform: connection.to.effectivePlatform,
-                    arrPlatformChanged: connection.to.prognosis?.platform != nil
+                    arrPlatformChanged: connection.to.isPlatformChanged
                 )
             ]
         }
 
         var items: [SBBConnectionLegItem] = []
         var index = 0
+        var transitIndex = 0
 
         while index < sections.count {
             let section = sections[index]
             if let journey = section.journey {
-                let depTime = section.departure.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
-                let arrTime = section.arrival.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "—"
+                let depTime = section.departure.departureDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
+                let arrTime = section.arrival.arrivalDate.map { sbbTimeFormatter.string(from: $0) } ?? "-"
                 let cleanDirection = journey.to?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let line = connection.displayLine(forTransitIndex: transitIndex, journey: journey)
+                transitIndex += 1
                 items.append(
                     .transit(
                         id: "transit-\(index)-\(section.id)",
-                        line: journey.displayLine,
+                        line: line,
                         direction: cleanDirection,
                         depTime: depTime,
                         arrTime: arrTime,
                         fromName: section.departure.station.name,
                         toName: section.arrival.station.name,
                         depPlatform: section.departure.effectivePlatform,
-                        depPlatformChanged: section.departure.prognosis?.platform != nil,
+                        depPlatformChanged: section.departure.isPlatformChanged,
                         arrPlatform: section.arrival.effectivePlatform,
-                        arrPlatformChanged: section.arrival.prognosis?.platform != nil
+                        arrPlatformChanged: section.arrival.isPlatformChanged
                     )
                 )
 
@@ -889,7 +995,9 @@ struct DashboardView: View {
 
     private func transferWaitMinutes(arrival: Date?, nextDeparture: Date?) -> Int? {
         guard let arrival, let nextDeparture else { return nil }
-        let mins = Int((nextDeparture.timeIntervalSince(arrival) / 60.0).rounded())
+        let rawMinutes = nextDeparture.timeIntervalSince(arrival) / 60.0
+        guard rawMinutes.isFinite else { return nil }
+        let mins = Int(rawMinutes.rounded())
         return mins > 0 ? mins : nil
     }
 
@@ -930,7 +1038,8 @@ struct DashboardView: View {
         place: SavedWeatherPlace,
         snapshot: WeatherSnapshot?
     ) -> some View {
-        SectionContainer {
+        let campus = BBCCampus.allCases.first(where: { $0.weatherPlace.id == place.id })
+        return SectionContainer {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 4) {
                     Text(roleLabel.uppercased())
@@ -944,24 +1053,47 @@ struct DashboardView: View {
                     }
                 }
 
-                Text(place.name)
-                    .font(BBCTypography.cardTitle)
-                    .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                    .lineLimit(1)
-
-                if let campusAddress = BBCCampus.allCases.first(where: { $0.weatherPlace.id == place.id })?.streetAddress {
-                    Text(campusAddress)
-                        .font(BBCTypography.badge)
-                        .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                if let campus {
+                    Text(campus.displayName)
+                        .font(BBCTypography.cardTitle)
+                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.80)
+
+                    Text(campus.workplaceLabel)
+                        .font(BBCTypography.badge)
+                        .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                        .lineLimit(1)
+                } else {
+                    Text(place.name)
+                        .font(BBCTypography.cardTitle)
+                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
+                        .lineLimit(1)
+
+                    if let postal = place.postalCode, !postal.isEmpty, !place.name.hasPrefix(postal) {
+                        Text("\(postal) \(place.name)")
+                            .font(BBCTypography.badge)
+                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                            .lineLimit(1)
+                    } else if !place.subtitle.isEmpty {
+                        Text(place.subtitle)
+                            .font(BBCTypography.badge)
+                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.80)
+                    }
                 }
 
                 if let snapshot {
-                    Text("\(Int(snapshot.temperatureC.rounded()))°C")
-                        .font(BBCTypography.metricMedium)
-                        .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                        .bbcNumeric()
+                    if snapshot.temperatureC.isFinite {
+                        Text("\(Int(snapshot.temperatureC.rounded()))°C")
+                            .font(BBCTypography.metricMedium)
+                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
+                            .bbcNumeric()
+                    } else {
+                        Text("-")
+                            .font(BBCTypography.metricMedium)
+                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                    }
 
                     Text(WeatherConditionMapper.description(for: snapshot.weatherCode, language: store.preferences.language))
                         .font(BBCTypography.caption)
@@ -969,7 +1101,7 @@ struct DashboardView: View {
                         .lineLimit(1)
 
                     HStack(spacing: 6) {
-                        if let high = snapshot.highC, let low = snapshot.lowC {
+                        if let high = snapshot.highC, let low = snapshot.lowC, high.isFinite, low.isFinite {
                             Text("\(Int(low.rounded()))°/\(Int(high.rounded()))°")
                         }
                         if let rain = snapshot.precipitationProbability {
@@ -979,8 +1111,13 @@ struct DashboardView: View {
                     .font(BBCTypography.caption)
                     .foregroundStyle(BBCTheme.Colors.inkTertiary)
                     .bbcNumeric()
+
+                    Text(snapshot.sourceLabel ?? l10n.meteoSwissAttribution)
+                        .font(BBCTypography.badge)
+                        .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                        .lineLimit(1)
                 } else {
-                    Text("—")
+                    Text("-")
                         .font(BBCTypography.metricMedium)
                         .foregroundStyle(BBCTheme.Colors.inkTertiary)
                 }
@@ -992,7 +1129,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
             SectionHeader(l10n.upcomingExamsTitle) {
                 Button(l10n.addExamLabel) {
-                    isShowingCustomizeSheet = true
+                    isShowingAddExamSheet = true
                 }
                 .font(BBCTypography.captionBold)
                 .foregroundStyle(BBCTheme.Colors.brandPrimary)
@@ -1037,6 +1174,20 @@ struct DashboardView: View {
                                         .bbcNumeric()
                                     SourceBadge(exam.source)
                                 }
+
+                                if exam.id.hasPrefix("manual-exam-") {
+                                    Button(role: .destructive) {
+                                        store.updatePreferences { prefs in
+                                            prefs.manualExams.removeAll { "manual-exam-\($0.id)" == exam.id }
+                                        }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                                            .padding(6)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                             .padding(.horizontal, BBCTheme.Spacing.md)
                             .padding(.vertical, BBCTheme.Spacing.sm)
@@ -1051,16 +1202,129 @@ struct DashboardView: View {
         }
     }
 
+    private var remindersSection: some View {
+        VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
+            SectionHeader(l10n.remindersTitle) {
+                HStack(spacing: BBCTheme.Spacing.xs) {
+                    if vm.openRemindersCount > 0 {
+                        Text(l10n.openRemindersCount(vm.openRemindersCount))
+                            .font(BBCTypography.captionBold)
+                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                            .bbcNumeric()
+                    }
+                    Button {
+                        isShowingAddReminderSheet = true
+                    } label: {
+                        Label(l10n.addReminderLabel, systemImage: "plus.circle.fill")
+                            .font(BBCTypography.captionBold)
+                            .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                    }
+                }
+            }
+
+            SectionContainer(padding: 0) {
+                if vm.orderedReminders.isEmpty {
+                    Text(l10n.noRemindersMessage)
+                        .font(BBCTypography.body)
+                        .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                        .padding(BBCTheme.Spacing.md)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(vm.orderedReminders.enumerated()), id: \.element.id) { idx, reminder in
+                            let isOverdue = !reminder.isCompleted && reminder.dueDate < Date()
+                            HStack(alignment: .center, spacing: BBCTheme.Spacing.sm) {
+                                Button {
+                                    store.toggleReminderCompletion(id: reminder.id)
+                                } label: {
+                                    ZStack {
+                                        if reminder.isCompleted {
+                                            Circle()
+                                                .fill(BBCTheme.Colors.positive)
+                                                .frame(width: 16, height: 16)
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 9.5, weight: .bold))
+                                                .foregroundStyle(Color.white)
+                                        } else {
+                                            Circle()
+                                                .strokeBorder(BBCTheme.Colors.brandPrimary, lineWidth: 1.5)
+                                                .frame(width: 16, height: 16)
+                                        }
+                                    }
+                                    .frame(width: 28, height: 28)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(reminder.title)
+                                        .font(BBCTypography.cardTitle)
+                                        .strikethrough(reminder.isCompleted)
+                                        .foregroundStyle(
+                                            reminder.isCompleted
+                                                ? BBCTheme.Colors.inkTertiary
+                                                : BBCTheme.Colors.inkPrimary
+                                        )
+
+                                    HStack(spacing: 6) {
+                                        Text(shortDateTimeFormatter.string(from: reminder.dueDate))
+                                            .font(BBCTypography.captionBold)
+                                            .foregroundStyle(
+                                                isOverdue
+                                                    ? BBCTheme.Colors.critical
+                                                    : BBCTheme.Colors.inkSecondary
+                                            )
+                                            .bbcNumeric()
+
+                                        if let subject = reminder.subject, !subject.isEmpty {
+                                            Text("· \(subject)")
+                                                .font(BBCTypography.caption)
+                                                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                                                .lineLimit(1)
+                                        }
+
+                                        if reminder.notifyAtDeadline && !reminder.isCompleted {
+                                            Image(systemName: "bell.fill")
+                                                .font(.system(size: 10))
+                                                .foregroundStyle(BBCTheme.Colors.brandPrimary)
+                                        }
+                                    }
+                                }
+
+                                Spacer(minLength: BBCTheme.Spacing.xs)
+
+                                Button(role: .destructive) {
+                                    store.deleteReminder(id: reminder.id)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                                        .padding(6)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, BBCTheme.Spacing.md)
+                            .padding(.vertical, BBCTheme.Spacing.sm)
+
+                            if idx < vm.orderedReminders.count - 1 {
+                                HairlineDivider()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func configureWidgetRow(prompt: String) -> some View {
         Button {
-            isShowingCustomizeSheet = true
+            store.openSettings(tab: .overview)
         } label: {
             HStack {
                 Text(prompt)
                     .font(BBCTypography.body)
                     .foregroundStyle(BBCTheme.Colors.inkSecondary)
                 Spacer()
-                Image(systemName: "slider.horizontal.3")
+                Image(systemName: "gearshape")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(BBCTheme.Colors.brandPrimary)
             }
@@ -1316,5 +1580,210 @@ private enum SBBConnectionLegItem: Identifiable {
         case .transfer(let id, _, _, _, _, _): return id
         case .walk(let id, _, _, _): return id
         }
+    }
+}
+
+
+/// Sleek Swiss-editorial cancellation surface with a thin 2pt left red bar and whisper-soft red tint.
+private struct CancelledAlertChrome: ViewModifier {
+    let isCancelled: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if isCancelled {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.11 : 0.045)
+                )
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(BBCTheme.Colors.sbbRed)
+                        .frame(width: 2)
+                }
+        } else {
+            content
+        }
+    }
+}
+
+private struct AddExamSheet: View {
+    @Bindable var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var title = ""
+    @State private var subject = ""
+    @State private var location = ""
+    @State private var examDate = Date().addingTimeInterval(60 * 60 * 24)
+    @State private var didSave = false
+
+    private var l10n: L10n {
+        L10n(store.preferences.language)
+    }
+
+    private var cleanTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(l10n.examTitlePlaceholder, text: $title)
+                        .font(BBCTypography.body)
+                    TextField(l10n.examSubjectPlaceholder, text: $subject)
+                        .font(BBCTypography.body)
+                    TextField(l10n.examLocationPlaceholder, text: $location)
+                        .font(BBCTypography.body)
+                }
+
+                Section {
+                    DatePicker(
+                        l10n.examDateTimeLabel,
+                        selection: $examDate,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                    .font(BBCTypography.bodyMedium)
+                    .environment(\.locale, store.preferences.language.locale)
+                }
+
+                Section {
+                    Button {
+                        saveExam()
+                    } label: {
+                        Text(l10n.saveWeight)
+                    }
+                    .buttonStyle(BBCPrimaryButtonStyle())
+                    .disabled(cleanTitle.isEmpty || didSave)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(BBCTheme.Colors.canvas)
+            .navigationTitle(l10n.addExamSheetTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(l10n.cancel) { dismiss() }
+                        .font(BBCTypography.controlLabel)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(l10n.saveWeight) {
+                        saveExam()
+                    }
+                    .font(BBCTypography.controlLabel)
+                    .disabled(cleanTitle.isEmpty || didSave)
+                }
+            }
+        }
+        .tint(BBCTheme.Colors.brandPrimary)
+    }
+
+    private func saveExam() {
+        guard !didSave, !cleanTitle.isEmpty else { return }
+        didSave = true
+        let cleanSubject = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanLocation = location.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entry = ManualExamEntry(
+            title: cleanTitle,
+            subject: cleanSubject,
+            date: examDate,
+            location: cleanLocation.isEmpty ? nil : cleanLocation
+        )
+        store.updatePreferences { prefs in
+            prefs.manualExams.append(entry)
+        }
+        dismiss()
+    }
+}
+
+private struct AddReminderSheet: View {
+    @Bindable var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var title = ""
+    @State private var subject = ""
+    @State private var dueDate = Date().addingTimeInterval(60 * 60 * 24)
+    @State private var notify = true
+    @State private var didSave = false
+
+    private var l10n: L10n {
+        L10n(store.preferences.language)
+    }
+
+    private var cleanTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(l10n.reminderTitlePlaceholder, text: $title)
+                        .font(BBCTypography.body)
+                    TextField(l10n.reminderSubjectPlaceholder, text: $subject)
+                        .font(BBCTypography.body)
+                }
+
+                Section {
+                    DatePicker(
+                        l10n.reminderDueDateLabel,
+                        selection: $dueDate,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                    .font(BBCTypography.bodyMedium)
+                    .environment(\.locale, store.preferences.language.locale)
+
+                    Toggle(l10n.notifyDeadlineToggle, isOn: $notify)
+                        .font(BBCTypography.bodyMedium)
+                        .tint(BBCTheme.Colors.brandPrimary)
+                }
+
+                Section {
+                    Button {
+                        saveReminder()
+                    } label: {
+                        Text(l10n.saveWeight)
+                    }
+                    .buttonStyle(BBCPrimaryButtonStyle())
+                    .disabled(cleanTitle.isEmpty || didSave)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(BBCTheme.Colors.canvas)
+            .navigationTitle(l10n.addReminderSheetTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(l10n.cancel) { dismiss() }
+                        .font(BBCTypography.controlLabel)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(l10n.saveWeight) {
+                        saveReminder()
+                    }
+                    .font(BBCTypography.controlLabel)
+                    .disabled(cleanTitle.isEmpty || didSave)
+                }
+            }
+        }
+        .tint(BBCTheme.Colors.brandPrimary)
+    }
+
+    private func saveReminder() {
+        guard !didSave, !cleanTitle.isEmpty else { return }
+        didSave = true
+        let cleanSubject = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.addReminder(
+            title: cleanTitle,
+            notes: nil,
+            dueDate: dueDate,
+            subject: cleanSubject.isEmpty ? nil : cleanSubject,
+            notify: notify
+        )
+        dismiss()
     }
 }

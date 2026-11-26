@@ -76,6 +76,18 @@ def check_info_plist(expected_fonts):
     else:
         ok("Info.plist enforces strict ATS HTTPS")
 
+    bg_modes = plist.get("UIBackgroundModes", [])
+    if not isinstance(bg_modes, list) or "fetch" not in bg_modes:
+        fail("Info.plist missing UIBackgroundModes 'fetch'")
+    else:
+        ok("Info.plist registers UIBackgroundModes 'fetch'")
+
+    bg_identifiers = plist.get("BGTaskSchedulerPermittedIdentifiers", [])
+    if not isinstance(bg_identifiers, list) or "ch.bbcag.student.refresh" not in bg_identifiers:
+        fail("Info.plist missing BGTaskSchedulerPermittedIdentifiers 'ch.bbcag.student.refresh'")
+    else:
+        ok("Info.plist registers BGTaskSchedulerPermittedIdentifiers 'ch.bbcag.student.refresh'")
+
 
 def check_assets():
     assets_dir = os.path.join(ROOT, "BbcStudent/Resources/Assets.xcassets")
@@ -180,7 +192,7 @@ def check_xcodeproj():
                     all_swift.append((base, fn, os.path.relpath(os.path.join(dirpath, fn), ROOT)))
 
     for base, fn, rel in all_swift:
-        if f'path = "{fn}"' not in pbx:
+        if not re.search(rf'path = (?:"{re.escape(fn)}"|{re.escape(fn)});', pbx):
             fail(f"Swift file missing from project.pbxproj: {rel}")
 
     ok(f"All {len(all_swift)} Swift files and {len(defined_ids)} PBX objects verified in project.pbxproj")
@@ -296,9 +308,103 @@ def swift_delimiters_balanced(source: str) -> tuple[bool, str]:
     return True, ""
 
 
+def strip_swift_comments(source: str) -> str:
+    """Replaces // and nested /* ... */ comments with spaces while preserving line numbers and strings."""
+    out = []
+    i = 0
+    n = len(source)
+
+    while i < n:
+        if source.startswith("//", i):
+            nl = source.find("\n", i)
+            end = n if nl == -1 else nl
+            out.append(" " * (end - i))
+            i = end
+            continue
+
+        if source.startswith("/*", i):
+            depth = 1
+            j = i + 2
+            while j < n and depth > 0:
+                if source.startswith("/*", j):
+                    depth += 1
+                    j += 2
+                elif source.startswith("*/", j):
+                    depth -= 1
+                    j += 2
+                else:
+                    j += 1
+            out.append("".join("\n" if ch == "\n" else " " for ch in source[i:j]))
+            i = j
+            continue
+
+        if source.startswith('"""', i):
+            j = i + 3
+            while j < n and not source.startswith('"""', j):
+                j += 1
+            j = min(n, j + 3)
+            out.append(source[i:j])
+            i = j
+            continue
+
+        if source[i] == '"':
+            j = i + 1
+            while j < n:
+                if source[j] == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if source[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append(source[i:j])
+            i = j
+            continue
+
+        out.append(source[i])
+        i += 1
+
+    return "".join(out)
+
+
+def check_swift_default_self_arguments(stripped_source: str, rel: str):
+    """Flags '= Self...' in func/init parameter lists, which fails with covariant Self errors in Swift classes."""
+    sig_re = re.compile(r"\b(?:func\s+[A-Za-z_]\w*(?:<[^>]+>)?|init\??(?:<[^>]+>)?)\s*\(")
+    n = len(stripped_source)
+    for m in sig_re.finditer(stripped_source):
+        depth = 0
+        j = m.end() - 1
+        while j < n:
+            ch = stripped_source[j]
+            if ch == '"':
+                j += 1
+                while j < n:
+                    if stripped_source[j] == "\\" and j + 1 < n:
+                        j += 2
+                        continue
+                    if stripped_source[j] == '"':
+                        j += 1
+                        break
+                    j += 1
+                continue
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+
+        sig = stripped_source[m.start() : j + 1]
+        if re.search(r"=\s*[^,)]*\bSelf\b", sig):
+            line_no = stripped_source[: m.start()].count("\n") + 1
+            fail(f"Covariant 'Self' used in parameter default argument at {rel}:{line_no}")
+
+
 def check_swift_sources():
     allowed_imports = {
         "AuthenticationServices",
+        "BackgroundTasks",
         "CryptoKit",
         "EventKit",
         "Foundation",
@@ -308,6 +414,7 @@ def check_swift_sources():
         "Security",
         "SwiftUI",
         "UIKit",
+        "UserNotifications",
         "WebKit",
         "XCTest",
         "BbcStudent",
@@ -327,10 +434,13 @@ def check_swift_sources():
     for base, path in swift_files:
         rel = os.path.relpath(path, ROOT)
         src = open(path, encoding="utf-8").read()
+        stripped = strip_swift_comments(src)
 
         balanced, err = swift_delimiters_balanced(src)
         if not balanced:
             fail(f"Syntax balance check failed in {rel}: {err}")
+
+        check_swift_default_self_arguments(stripped, rel)
 
         if "TODO" in src or "FIXME" in src:
             fail(f"Found TODO/FIXME in {rel}")
@@ -348,7 +458,9 @@ def check_swift_sources():
                 if mod not in allowed_imports:
                     fail(f"Unexpected third-party/unknown import '{mod}' in {rel}")
 
-    ok(f"Checked syntax balance, imports, iOS 17 API rules, and hygiene across {len(swift_files)} Swift files")
+    ok(
+        f"Checked syntax balance, imports, iOS 17 API rules, default-Self & WebKit guards across {len(swift_files)} Swift files"
+    )
 
 
 def main():

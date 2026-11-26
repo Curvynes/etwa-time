@@ -57,9 +57,10 @@ final class DeviceCalendarService: @unchecked Sendable {
         let selectedCalendars = allCalendars.filter { calendarIDs.contains($0.calendarIdentifier) }
         guard !selectedCalendars.isEmpty else { return [] }
 
+        let resolvedEnd = max(windowStart, windowEnd)
         let predicate = eventStore.predicateForEvents(
             withStart: windowStart,
-            end: windowEnd,
+            end: resolvedEnd,
             calendars: selectedCalendars
         )
 
@@ -116,6 +117,7 @@ final class DeviceCalendarService: @unchecked Sendable {
         } else {
             return nil
         }
+        guard r.isFinite, g.isFinite, b.isFinite else { return nil }
         return String(
             format: "#%02X%02X%02X",
             Int((max(0, min(1, r)) * 255).rounded()),

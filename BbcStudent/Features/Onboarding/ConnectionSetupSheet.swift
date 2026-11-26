@@ -33,7 +33,27 @@ struct ConnectionSetupSheet: View {
                         .font(BBCTypography.controlLabel)
                 }
             }
+            .sheet(item: connectionExtranetBinding, onDismiss: {
+                store.handleExtranetOAuthSheetDismissed()
+            }) { request in
+                ExtranetOAuthSheet(store: store, request: request)
+            }
         }
+    }
+
+    private var connectionExtranetBinding: Binding<ExtranetAuthorizationRequest?> {
+        Binding(
+            get: {
+                (store.isShowingConnectionSheet && !store.isShowingOnboarding && !store.isShowingSettingsSheet)
+                    ? store.activeExtranetAuthRequest
+                    : nil
+            },
+            set: { newValue in
+                if store.isShowingConnectionSheet && !store.isShowingOnboarding && !store.isShowingSettingsSheet {
+                    store.activeExtranetAuthRequest = newValue
+                }
+            }
+        )
     }
 
     private var extranetCard: some View {

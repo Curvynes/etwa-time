@@ -12,14 +12,28 @@ struct WebFallbackDestination: Identifiable, Equatable {
 /// for areas without direct REST APIs (such as the Extranet full GradeBook matrix or Moodle interactive quizzes).
 struct AuthenticatedWebViewSheet: View {
     let destination: WebFallbackDestination
+    var doneTitle: String = "Done"
+    var retryTitle: String = "Retry"
     @Environment(\.dismiss) private var dismiss
     @State private var isLoading = true
     @State private var currentURL: URL
     @State private var reloadTrigger = UUID()
+    @State private var loadError: String?
 
-    init(destination: WebFallbackDestination) {
+    init(
+        destination: WebFallbackDestination,
+        doneTitle: String = "Done",
+        retryTitle: String = "Retry"
+    ) {
         self.destination = destination
+        self.doneTitle = doneTitle
+        self.retryTitle = retryTitle
         self._currentURL = State(initialValue: destination.url)
+    }
+
+    private var externalSafariURL: URL {
+        let scheme = currentURL.scheme?.lowercased()
+        return (scheme == "https" || scheme == "http") ? currentURL : destination.url
     }
 
     var body: some View {
@@ -43,29 +57,45 @@ struct AuthenticatedWebViewSheet: View {
 
                 HairlineDivider()
 
+                if let loadError {
+                    StatusBanner(
+                        severity: .error,
+                        message: loadError,
+                        actionTitle: retryTitle,
+                        action: {
+                            self.loadError = nil
+                            reloadTrigger = UUID()
+                        }
+                    )
+                    .padding(.horizontal, BBCTheme.Spacing.md)
+                    .padding(.vertical, BBCTheme.Spacing.xs)
+                }
+
                 ManagedWebView(
                     initialURL: destination.url,
                     reloadTrigger: reloadTrigger,
                     isLoading: $isLoading,
-                    currentURL: $currentURL
+                    currentURL: $currentURL,
+                    loadError: $loadError
                 )
             }
             .navigationTitle(destination.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { dismiss() }
+                    Button(doneTitle) { dismiss() }
                         .font(BBCTypography.controlLabel)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
+                        loadError = nil
                         reloadTrigger = UUID()
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
                     .accessibilityLabel("Reload page")
 
-                    Link(destination: currentURL) {
+                    Link(destination: externalSafariURL) {
                         Image(systemName: "safari")
                     }
                     .accessibilityLabel("Open in Safari")
@@ -80,9 +110,10 @@ private struct ManagedWebView: UIViewRepresentable {
     let reloadTrigger: UUID
     @Binding var isLoading: Bool
     @Binding var currentURL: URL
+    @Binding var loadError: String?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(isLoading: $isLoading, currentURL: $currentURL)
+        Coordinator(isLoading: $isLoading, currentURL: $currentURL, loadError: $loadError)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -90,6 +121,7 @@ private struct ManagedWebView: UIViewRepresentable {
         config.websiteDataStore = .default()
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         context.coordinator.lastReloadTrigger = reloadTrigger
         webView.load(URLRequest(url: initialURL))
@@ -99,40 +131,94 @@ private struct ManagedWebView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {
         if context.coordinator.lastReloadTrigger != reloadTrigger {
             context.coordinator.lastReloadTrigger = reloadTrigger
-            uiView.reload()
+            if uiView.url == nil {
+                uiView.load(URLRequest(url: initialURL))
+            } else {
+                uiView.reload()
+            }
         }
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        coordinator.isDismantled = true
+        uiView.stopLoading()
+        uiView.navigationDelegate = nil
+        uiView.uiDelegate = nil
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         @Binding var isLoading: Bool
         @Binding var currentURL: URL
+        @Binding var loadError: String?
         var lastReloadTrigger: UUID?
+        var isDismantled = false
 
-        init(isLoading: Binding<Bool>, currentURL: Binding<URL>) {
+        init(isLoading: Binding<Bool>, currentURL: Binding<URL>, loadError: Binding<String?>) {
             _isLoading = isLoading
             _currentURL = currentURL
+            _loadError = loadError
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-            isLoading = true
-            if let url = webView.url {
-                currentURL = url
+            let navURL = webView.url
+            Task { @MainActor [weak self] in
+                guard let self, !self.isDismantled else { return }
+                self.isLoading = true
+                self.loadError = nil
+                if let url = navURL, self.isSupportedScheme(url) {
+                    self.currentURL = url
+                }
             }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            isLoading = false
-            if let url = webView.url {
-                currentURL = url
+            let navURL = webView.url
+            Task { @MainActor [weak self] in
+                guard let self, !self.isDismantled else { return }
+                self.isLoading = false
+                self.loadError = nil
+                if let url = navURL, self.isSupportedScheme(url) {
+                    self.currentURL = url
+                }
             }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            isLoading = false
+            handleError(error)
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            isLoading = false
+            handleError(error)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            if navigationAction.targetFrame == nil {
+                webView.load(navigationAction.request)
+            }
+            return nil
+        }
+
+        private func handleError(_ error: Error) {
+            let nsError = error as NSError
+            let ignored = (nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled)
+                || (nsError.domain == "WebKitErrorDomain" && nsError.code == 102)
+            Task { @MainActor [weak self] in
+                guard let self, !self.isDismantled else { return }
+                self.isLoading = false
+                if !ignored {
+                    self.loadError = error.localizedDescription
+                }
+            }
+        }
+
+        private func isSupportedScheme(_ url: URL) -> Bool {
+            let scheme = url.scheme?.lowercased()
+            return scheme == "https" || scheme == "http"
         }
     }
 }

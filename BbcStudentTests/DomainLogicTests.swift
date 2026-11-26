@@ -29,7 +29,7 @@ final class DomainLogicTests: XCTestCase {
         XCTAssertEqual(validResult.weightedAverage ?? 0, 4.5, accuracy: 0.0001)
     }
 
-    func testICSParserExtractsSingleAndRecurringWeeklyEvents() {
+    func testICSParserExtractsSingleAndRecurringWeeklyEvents() throws {
         let ics = """
         BEGIN:VCALENDAR\r
         VERSION:2.0\r
@@ -55,8 +55,8 @@ final class DomainLogicTests: XCTestCase {
         formatter.timeZone = TimeZone(identifier: "Europe/Zurich")
         formatter.dateFormat = "yyyy-MM-dd"
 
-        let start = formatter.date(from: "2026-11-20")!
-        let end = formatter.date(from: "2026-12-20")!
+        let start = try XCTUnwrap(formatter.date(from: "2026-11-20"))
+        let end = try XCTUnwrap(formatter.date(from: "2026-12-20"))
 
         let events = ICSParser.parseEvents(from: ics, windowStart: start, windowEnd: end)
         XCTAssertEqual(events.count, 4) // 3 weekly occurrences + 1 all-day event
@@ -177,7 +177,7 @@ final class DomainLogicTests: XCTestCase {
                 targetAverage: 4.0,
                 nextWeight: 0.5
             ),
-            .alreadySecured(-2.0)
+            .alreadySecured(1.0)
         )
         XCTAssertEqual(
             GradeCalculator.requiredGrade(
@@ -273,6 +273,7 @@ final class DomainLogicTests: XCTestCase {
         XCTAssertEqual(math?.effectiveGrade ?? 0, 5.0, accuracy: 0.0001)
         XCTAssertEqual(result.countBelowFour, 2)
         XCTAssertEqual(result.deficitSum, 2.0, accuracy: 0.0001)
-        XCTAssertTrue(result.isPassed)
+        XCTAssertEqual(result.overallAverage, 3.875, accuracy: 0.0001)
+        XCTAssertFalse(result.isPassed) // The overall average must also be at least 4.0.
     }
 }

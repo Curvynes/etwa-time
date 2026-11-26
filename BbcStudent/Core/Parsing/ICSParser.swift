@@ -9,6 +9,50 @@ struct ICSEvent: Identifiable, Codable, Equatable, Sendable {
     let startDate: Date
     let endDate: Date
     let isAllDay: Bool
+    let isCancelled: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case location
+        case notes
+        case startDate
+        case endDate
+        case isAllDay
+        case isCancelled
+    }
+
+    init(
+        id: String,
+        title: String,
+        location: String?,
+        notes: String?,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        isCancelled: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.location = location
+        self.notes = notes
+        self.startDate = startDate
+        self.endDate = endDate
+        self.isAllDay = isAllDay
+        self.isCancelled = isCancelled
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.location = try container.decodeIfPresent(String.self, forKey: .location)
+        self.notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        self.startDate = try container.decode(Date.self, forKey: .startDate)
+        self.endDate = try container.decode(Date.self, forKey: .endDate)
+        self.isAllDay = try container.decode(Bool.self, forKey: .isAllDay)
+        self.isCancelled = (try? container.decodeIfPresent(Bool.self, forKey: .isCancelled)) ?? false
+    }
 }
 
 /// Pure-Swift RFC 5545 iCalendar (`.ics`) parser supporting line unfolding, timezones, all-day events, and weekly recurrence rules.
@@ -49,7 +93,8 @@ enum ICSParser {
     }
 
     private static func unfoldLines(_ content: String) -> [String] {
-        let normalized = content
+        let withoutBOM = content.hasPrefix("\u{FEFF}") ? String(content.dropFirst()) : content
+        let normalized = withoutBOM
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
 
@@ -92,6 +137,7 @@ enum ICSParser {
         var summary = ""
         var location: String?
         var description: String?
+        var status: String?
         var dtStartProp: (params: [String: String], value: String)?
         var dtEndProp: (params: [String: String], value: String)?
         var rrule: String?
@@ -100,7 +146,10 @@ enum ICSParser {
         for prop in props {
             switch prop.name {
             case "UID":
-                uid = prop.value
+                let trimmedUID = prop.value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedUID.isEmpty {
+                    uid = trimmedUID
+                }
             case "SUMMARY":
                 summary = unescapeICSText(prop.value)
             case "LOCATION":
@@ -109,6 +158,8 @@ enum ICSParser {
             case "DESCRIPTION":
                 let cleaned = unescapeICSText(prop.value)
                 description = cleaned.isEmpty ? nil : cleaned
+            case "STATUS":
+                status = prop.value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             case "DTSTART":
                 dtStartProp = (prop.params, prop.value)
             case "DTEND":
@@ -134,13 +185,16 @@ enum ICSParser {
 
         let startDate = parsedStart.date
         let isAllDay = parsedStart.isAllDay
+        let isCancelled = detectCancelled(status: status, summary: summary, description: description)
         let endDate: Date
         if let dtEndProp, let parsedEnd = parseICSDate(dtEndProp.value, params: dtEndProp.params) {
             endDate = max(parsedEnd.date, startDate)
+        } else if isAllDay {
+            var zurichCalendar = Calendar(identifier: .gregorian)
+            zurichCalendar.timeZone = zurichTimeZone
+            endDate = zurichCalendar.date(byAdding: .day, value: 1, to: startDate) ?? startDate
         } else {
-            endDate = isAllDay
-                ? Calendar.current.date(byAdding: .day, value: 1, to: startDate) ?? startDate
-                : startDate.addingTimeInterval(3600)
+            endDate = startDate.addingTimeInterval(3600)
         }
 
         let duration = endDate.timeIntervalSince(startDate)
@@ -157,7 +211,8 @@ enum ICSParser {
                     notes: description,
                     startDate: startDate,
                     endDate: endDate,
-                    isAllDay: isAllDay
+                    isAllDay: isAllDay,
+                    isCancelled: isCancelled
                 )
             ]
         }
@@ -182,9 +237,26 @@ enum ICSParser {
                 notes: description,
                 startDate: occurrenceStart,
                 endDate: occurrenceEnd,
-                isAllDay: isAllDay
+                isAllDay: isAllDay,
+                isCancelled: isCancelled
             )
         }
+    }
+
+    private static let cancellationKeywords: [String] = [
+        "ausfall",
+        "entfällt",
+        "fällt aus",
+        "abgesagt",
+        "cancelled"
+    ]
+
+    private static func detectCancelled(status: String?, summary: String, description: String?) -> Bool {
+        if let status, status == "CANCELLED" || status == "CANCELED" {
+            return true
+        }
+        let combined = "\(summary) \(description ?? "")".lowercased()
+        return cancellationKeywords.contains { combined.contains($0) }
     }
 
     private static func parseICSDate(_ raw: String, params: [String: String]) -> (date: Date, isAllDay: Bool)? {
@@ -194,8 +266,12 @@ enum ICSParser {
         let tz: TimeZone
         if value.hasSuffix("Z") {
             tz = TimeZone(secondsFromGMT: 0) ?? .gmt
-        } else if let tzid = params["TZID"], let resolved = TimeZone(identifier: tzid) {
-            tz = resolved
+        } else if let tzid = params["TZID"] {
+            if tzid.uppercased() == "UTC" || tzid.uppercased() == "COORDINATED UNIVERSAL TIME" {
+                tz = TimeZone(secondsFromGMT: 0) ?? .gmt
+            } else {
+                tz = TimeZone(identifier: tzid) ?? zurichTimeZone
+            }
         } else {
             tz = zurichTimeZone
         }

@@ -6,8 +6,10 @@ struct CourseDetailView: View {
 
     @State private var selectedTab: CourseDetailSectionTab = .materials
     @State private var sections: [MoodleCourseSection] = []
+    @State private var expandedSectionIDs = Set<Int>()
     @State private var isLoadingContents = false
     @State private var contentError: String?
+    @State private var downloadError: String?
     @State private var downloadingContentID: String?
     @State private var previewFileItem: PreviewableFile?
 
@@ -66,20 +68,27 @@ struct CourseDetailView: View {
             await loadContents(forceRefresh: true)
         }
         .sheet(item: $previewFileItem) { item in
-            FilePreviewSheet(file: item)
+            FilePreviewSheet(
+                file: item,
+                doneTitle: l10n.done,
+                unavailableTitle: l10n.fileUnavailableTitle,
+                unavailableMessage: l10n.fileUnavailableMessage
+            )
         }
     }
 
     private var courseHeaderCard: some View {
-        HeroSummaryCard(
+        let progressText: String? = course.progress.flatMap { value in
+            guard value.isFinite else { return nil }
+            let pct = Int(min(100, max(0, value)).rounded())
+            return store.preferences.language == .german ? "\(pct)% erledigt" : "\(pct)% complete"
+        }
+        return HeroSummaryCard(
             gradient: .inspirationalPurple,
             eyebrow: course.shortName.isEmpty ? "MOODLE COURSE" : "MOODLE · \(course.shortName.uppercased())",
             title: course.fullName,
             subtitle: course.cleanSummary.isEmpty ? nil : course.cleanSummary,
-            badgeText: course.progress.map {
-                let pct = Int($0.rounded())
-                return store.preferences.language == .german ? "\(pct)% erledigt" : "\(pct)% complete"
-            }
+            badgeText: progressText
         )
     }
 
@@ -114,26 +123,48 @@ struct CourseDetailView: View {
                 )
             } else {
                 VStack(alignment: .leading, spacing: BBCTheme.Spacing.md) {
+                    if let downloadError {
+                        StatusBanner(severity: .error, message: downloadError)
+                    }
+
+                    HStack {
+                        Button(store.preferences.language == .german ? "Alle öffnen" : "Expand all") {
+                            expandedSectionIDs = Set(visibleSections.map(\.id))
+                        }
+                        Spacer()
+                        Button(store.preferences.language == .german ? "Alle schliessen" : "Collapse all") {
+                            expandedSectionIDs.removeAll()
+                        }
+                    }
+                    .font(BBCTypography.captionBold)
                     ForEach(visibleSections) { section in
-                        VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
-                            SectionHeader(section.name)
-
-                            if !section.cleanSummary.isEmpty {
-                                Text(section.cleanSummary)
-                                    .font(BBCTypography.caption)
-                                    .foregroundStyle(BBCTheme.Colors.inkSecondary)
-                            }
-
-                            if !section.modules.isEmpty {
-                                SectionContainer(padding: 0) {
-                                    VStack(spacing: 0) {
-                                        ForEach(Array(section.modules.enumerated()), id: \.element.id) { idx, module in
-                                            moduleRow(module)
-                                            if idx < section.modules.count - 1 {
-                                                HairlineDivider()
-                                            }
-                                        }
+                        SectionContainer {
+                            DisclosureGroup(isExpanded: Binding(
+                                get: { expandedSectionIDs.contains(section.id) },
+                                set: { expanded in
+                                    if expanded { expandedSectionIDs.insert(section.id) }
+                                    else { expandedSectionIDs.remove(section.id) }
+                                }
+                            )) {
+                                VStack(alignment: .leading, spacing: BBCTheme.Spacing.sm) {
+                                    if !section.cleanSummary.isEmpty {
+                                        Text(section.cleanSummary)
+                                            .font(BBCTypography.caption)
+                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
                                     }
+                                    ForEach(Array(section.modules.enumerated()), id: \.element.id) { index, module in
+                                        moduleRow(module)
+                                        if index < section.modules.count - 1 { HairlineDivider() }
+                                    }
+                                }
+                                .padding(.top, BBCTheme.Spacing.sm)
+                            } label: {
+                                HStack {
+                                    Text(section.name).font(BBCTypography.cardTitle)
+                                    Spacer()
+                                    Text("\(section.modules.count)")
+                                        .font(BBCTypography.caption)
+                                        .foregroundStyle(BBCTheme.Colors.inkSecondary)
                                 }
                             }
                         }
@@ -213,6 +244,7 @@ struct CourseDetailView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: BBCTheme.Radius.badge, style: .continuous))
                             }
                             .buttonStyle(.plain)
+                            .disabled(downloadingContentID != nil)
                         }
                     }
                 }
@@ -329,22 +361,33 @@ struct CourseDetailView: View {
     private func loadContents(forceRefresh: Bool) async {
         isLoadingContents = true
         contentError = nil
+        downloadError = nil
         defer { isLoadingContents = false }
         do {
             sections = try await store.loadCourseContents(courseID: course.id, forceRefresh: forceRefresh)
+        } catch is CancellationError {
+            return
         } catch {
-            contentError = error.localizedDescription
+            if !Task.isCancelled {
+                contentError = error.localizedDescription
+            }
         }
     }
 
     private func openResource(_ content: MoodleModuleContent) async {
+        guard downloadingContentID == nil else { return }
         downloadingContentID = content.id
+        downloadError = nil
         defer { downloadingContentID = nil }
         do {
             let localURL = try await store.downloadMoodleResource(content)
             previewFileItem = PreviewableFile(url: localURL, title: content.fileName ?? "Resource")
+        } catch is CancellationError {
+            return
         } catch {
-            contentError = error.localizedDescription
+            if !Task.isCancelled {
+                downloadError = error.localizedDescription
+            }
         }
     }
 

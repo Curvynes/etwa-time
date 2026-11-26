@@ -102,8 +102,8 @@ struct GradeCalculatorView: View {
     }
 
     private var resultsSummaryCard: some View {
-        let exactText = currentExactAverage.map { String(format: "%.2f", $0) } ?? "—"
-        let roundedText = currentExactAverage.map { String(format: "%.1f", GradeCalculator.roundToHalfGrade($0)) } ?? "—"
+        let exactText = currentExactAverage.map { String(format: "%.2f", $0) } ?? "-"
+        let roundedText = currentExactAverage.map { String(format: "%.1f", GradeCalculator.roundToHalfGrade($0)) } ?? "-"
         let exactTone: MetricStripItem.Tone = currentExactAverage.map { $0 >= 4.0 ? .positive : .critical } ?? .neutral
 
         return HeroSummaryCard(
@@ -142,8 +142,9 @@ struct GradeCalculatorView: View {
             }
 
             SectionContainer(padding: 0) {
+                let lastEntryID = entries.last?.id
                 VStack(spacing: 0) {
-                    ForEach(Array($entries.enumerated()), id: \.element.id) { idx, $entry in
+                    ForEach($entries) { $entry in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: BBCTheme.Spacing.xs) {
                                 TextField(
@@ -206,7 +207,7 @@ struct GradeCalculatorView: View {
                         .padding(.horizontal, BBCTheme.Spacing.md)
                         .padding(.vertical, BBCTheme.Spacing.sm)
 
-                        if idx < entries.count - 1 {
+                        if entry.id != lastEntryID {
                             HairlineDivider()
                         }
                     }
@@ -284,7 +285,7 @@ struct GradeCalculatorView: View {
                 .bbcNumeric()
                 .foregroundStyle(BBCTheme.Colors.critical)
         case nil:
-            Text("—")
+            Text("-")
                 .font(BBCTypography.metricMedium)
                 .foregroundStyle(BBCTheme.Colors.inkTertiary)
         }
@@ -293,7 +294,12 @@ struct GradeCalculatorView: View {
     private func loadSubject(_ subject: String) {
         selectedSubject = subject
         let matching = allGrades.filter {
-            let name = ($0.moduleName?.isEmpty == false ? $0.moduleName! : "Module \($0.moduleID)")
+            let name: String
+            if let rawName = $0.moduleName?.trimmingCharacters(in: .whitespacesAndNewlines), !rawName.isEmpty {
+                name = rawName
+            } else {
+                name = "Module \($0.moduleID)"
+            }
             return name == subject
         }
 

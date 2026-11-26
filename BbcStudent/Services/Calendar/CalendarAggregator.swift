@@ -11,6 +11,7 @@ enum CalendarAggregator {
         deviceEvents: [DeviceCalendarEvent] = [],
         outlookFeedEvents: [(feedName: String, isOutlook: Bool, events: [ICSEvent])] = [],
         manualExams: [ManualExamEntry] = [],
+        tamEvents: [ICSEvent] = [],
         now: Date = Date()
     ) -> [UnifiedCalendarEvent] {
         var events: [UnifiedCalendarEvent] = []
@@ -81,27 +82,21 @@ enum CalendarAggregator {
         }
 
         for item in icsEvents {
-            let lowered = item.title.lowercased()
-            let category: CalendarEventCategory
-            if lowered.contains("prüfung") || lowered.contains("exam") || lowered.contains("test") || lowered.contains("lb") {
-                category = .exam
-            } else {
-                category = .lesson
-            }
-
             events.append(
-                UnifiedCalendarEvent(
-                    id: "ics-\(item.id)",
-                    title: item.title,
-                    subtitle: item.notes,
-                    location: item.location,
-                    startDate: item.startDate,
-                    endDate: item.endDate,
-                    isAllDay: item.isAllDay,
-                    source: .icsTimetable,
-                    category: category,
-                    courseID: nil,
-                    url: nil
+                unifiedTimetableEvent(
+                    from: item,
+                    idPrefix: "ics",
+                    source: .icsTimetable
+                )
+            )
+        }
+
+        for item in tamEvents {
+            events.append(
+                unifiedTimetableEvent(
+                    from: item,
+                    idPrefix: "tam",
+                    source: .tamIntranet
                 )
             )
         }
@@ -114,6 +109,7 @@ enum CalendarAggregator {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: startAnchor) else { continue }
                 let weekday = calendar.component(.weekday, from: day)
                 guard schoolDay.weekdays.contains(weekday) else { continue }
+                if (tamEvents + icsEvents).contains(where: { calendar.isDate($0.startDate, inSameDayAs: day) }) { continue }
 
                 let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) ?? day
                 let dayStamp = Int(day.timeIntervalSince1970)
@@ -150,7 +146,7 @@ enum CalendarAggregator {
                     subtitle: subtitle.isEmpty ? nil : subtitle,
                     location: item.location,
                     startDate: item.startDate,
-                    endDate: item.endDate,
+                    endDate: max(item.startDate, item.endDate),
                     isAllDay: item.isAllDay,
                     source: item.isOutlookSource ? .outlook : .deviceCalendar,
                     category: category,
@@ -181,7 +177,8 @@ enum CalendarAggregator {
                         source: feed.isOutlook ? .outlook : .icsTimetable,
                         category: category,
                         courseID: nil,
-                        url: nil
+                        url: nil,
+                        isCancelled: item.isCancelled
                     )
                 )
             }
@@ -206,12 +203,64 @@ enum CalendarAggregator {
             )
         }
 
-        return events.sorted { lhs, rhs in
+        let sorted = events.sorted { lhs, rhs in
             if lhs.startDate != rhs.startDate {
                 return lhs.startDate < rhs.startDate
             }
             return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
         }
+
+        // Legacy TAM imports may contain the same lesson twice with different IDs.
+        var seenContent = Set<String>()
+        let unique = sorted.filter { event in
+            let title = event.title.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
+            let key = "\(event.source)|\(title)|\(event.startDate.timeIntervalSince1970)|\(event.endDate.timeIntervalSince1970)|\(event.location ?? "")|\(event.isCancelled)"
+            return seenContent.insert(key).inserted
+        }
+        // Ensure unique IDs for SwiftUI ForEach while preserving original IDs for first occurrences.
+        var seenIDCounts: [String: Int] = [:]
+        return unique.map { event in
+            let count = seenIDCounts[event.id, default: 0]
+            seenIDCounts[event.id] = count + 1
+            guard count > 0 else { return event }
+            return UnifiedCalendarEvent(
+                id: "\(event.id)#\(count)",
+                title: event.title,
+                subtitle: event.subtitle,
+                location: event.location,
+                startDate: event.startDate,
+                endDate: event.endDate,
+                isAllDay: event.isAllDay,
+                source: event.source,
+                category: event.category,
+                courseID: event.courseID,
+                url: event.url,
+                isCancelled: event.isCancelled
+            )
+        }
+    }
+
+    private static func unifiedTimetableEvent(
+        from item: ICSEvent,
+        idPrefix: String,
+        source: DataSourceKind
+    ) -> UnifiedCalendarEvent {
+        let lowered = item.title.lowercased()
+        let category: CalendarEventCategory = (isExamTitle(lowered) || lowered.contains("lb")) ? .exam : .lesson
+        return UnifiedCalendarEvent(
+            id: "\(idPrefix)-\(item.id)",
+            title: item.title,
+            subtitle: item.notes,
+            location: item.location,
+            startDate: item.startDate,
+            endDate: item.endDate,
+            isAllDay: item.isAllDay,
+            source: source,
+            category: category,
+            courseID: nil,
+            url: nil,
+            isCancelled: item.isCancelled
+        )
     }
 
     private static func isExamTitle(_ loweredTitle: String) -> Bool {

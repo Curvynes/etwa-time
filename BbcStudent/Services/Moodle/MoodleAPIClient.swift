@@ -17,7 +17,7 @@ private struct MoodleErrorEnvelope: Decodable {
 final class MoodleAPIClient: Sendable {
     private let httpClient: HTTPClient
     private let authService: MoodleAuthService
-    private let restEndpoint = URL(string: "\(MoodleAuthService.baseURL)/webservice/rest/server.php")!
+    private let restEndpoint: URL? = URL(string: "\(MoodleAuthService.baseURL)/webservice/rest/server.php")
 
     init(httpClient: HTTPClient, authService: MoodleAuthService) {
         self.httpClient = httpClient
@@ -29,7 +29,10 @@ final class MoodleAPIClient: Sendable {
         function: String,
         arguments: [(String, String)] = []
     ) async throws -> T {
-        guard let session = authService.currentSession() else {
+        guard let restEndpoint else {
+            throw HTTPError.invalidURL
+        }
+        guard let session = authService.currentSession(), !session.token.isEmpty else {
             throw HTTPError.unauthorized
         }
 
@@ -52,6 +55,7 @@ final class MoodleAPIClient: Sendable {
 
     func authenticatedFileURL(from rawURLString: String) -> URL? {
         guard let session = authService.currentSession(),
+              !session.token.isEmpty,
               var components = URLComponents(string: rawURLString) else {
             return nil
         }
@@ -68,11 +72,14 @@ final class MoodleAPIClient: Sendable {
             throw HTTPError.invalidURL
         }
 
-        let sanitizedName = suggestedFilename.replacingOccurrences(
+        let rawSanitized = suggestedFilename.replacingOccurrences(
             of: "[^a-zA-Z0-9._-]",
             with: "_",
             options: .regularExpression
         )
+        let sanitizedName = (rawSanitized.isEmpty || rawSanitized == "." || rawSanitized == "..")
+            ? "resource"
+            : rawSanitized
         let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let dest = cacheDir

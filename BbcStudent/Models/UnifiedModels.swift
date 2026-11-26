@@ -8,6 +8,7 @@ enum DataSourceKind: String, Codable, Equatable, Sendable {
     case outlook
     case deviceCalendar
     case webView
+    case tamIntranet
 
     var displayLabel: String {
         switch self {
@@ -17,6 +18,7 @@ enum DataSourceKind: String, Codable, Equatable, Sendable {
         case .outlook: return "Outlook"
         case .deviceCalendar: return "Calendar"
         case .webView: return "Web View"
+        case .tamIntranet: return "TAM"
         }
     }
 }
@@ -53,6 +55,35 @@ struct UnifiedCalendarEvent: Identifiable, Equatable, Sendable {
     let category: CalendarEventCategory
     let courseID: Int?
     let url: String?
+    let isCancelled: Bool
+
+    init(
+        id: String,
+        title: String,
+        subtitle: String?,
+        location: String?,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        source: DataSourceKind,
+        category: CalendarEventCategory,
+        courseID: Int?,
+        url: String?,
+        isCancelled: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.location = location
+        self.startDate = startDate
+        self.endDate = endDate
+        self.isAllDay = isAllDay
+        self.source = source
+        self.category = category
+        self.courseID = courseID
+        self.url = url
+        self.isCancelled = isCancelled
+    }
 }
 
 // MARK: - Working Hours Summary
@@ -68,6 +99,7 @@ struct WorkingHoursSummary: Equatable, Sendable {
     let monthMinutes: Int
     let activeCalculationBase: CalculationBase?
     let latestCompletion: MonthlyCompletion?
+    var currentMonthFlextimeSeconds: Double? = nil
 
     var dailyTargetMinutes: Int? {
         activeCalculationBase?.dailyTargetMinutes
@@ -87,7 +119,7 @@ struct WorkingHoursSummary: Equatable, Sendable {
 
     /// Flextime balance in seconds from the latest monthly completion's `worktime` account.
     var flextimeSeconds: Double? {
-        latestCompletion?.workTimeAccount?.computedSeconds
+        currentMonthFlextimeSeconds ?? latestCompletion?.workTimeAccount?.computedSeconds
     }
 
     /// Remaining vacation balance in seconds from the latest monthly completion's `vacation` account.
@@ -109,7 +141,11 @@ struct WorkingHoursSummary: Equatable, Sendable {
     }
 
     static func formatSeconds(_ seconds: Double, showPlusSign: Bool = true) -> String {
-        let roundedSeconds = Int(seconds.rounded())
+        guard seconds.isFinite else {
+            return "0h 00m"
+        }
+        let clamped = max(Double(Int.min / 2), min(Double(Int.max / 2), seconds.rounded()))
+        let roundedSeconds = Int(clamped)
         let sign: String
         if roundedSeconds < 0 {
             sign = "-"
@@ -125,10 +161,13 @@ struct WorkingHoursSummary: Equatable, Sendable {
     }
 
     static func formatDays(fromSeconds seconds: Double, language: AppLanguage = .english) -> String {
-        let days = seconds / 86_400.0
         let singular = language == .german ? "Tag" : "day"
         let plural = language == .german ? "Tage" : "days"
-        if abs(days - days.rounded()) < 0.05 {
+        guard seconds.isFinite else {
+            return "0 \(plural)"
+        }
+        let days = seconds / 86_400.0
+        if abs(days - days.rounded()) < 0.05, abs(days) < Double(Int.max / 2) {
             let rounded = Int(days.rounded())
             return "\(rounded) \(abs(rounded) == 1 ? singular : plural)"
         }
@@ -154,7 +193,7 @@ struct GradeWeightingSummary: Equatable, Sendable {
             )
         }
 
-        let validWeights = grades.compactMap { grade -> (grade: Double, weight: Double)? in
+        let validWeights = ImportedGradeWeights.resolved(grades, customWeights: customWeights).compactMap { grade -> (grade: Double, weight: Double)? in
             if let rawCustom = customWeights[grade.id],
                let parsedCustom = GradeWeight.parse(rawCustom) {
                 return (grade.grade, parsedCustom)
@@ -242,6 +281,20 @@ struct DisplayPreferences: Codable, Equatable, Sendable {
     var commute: CommutePreferences = CommutePreferences()
     var weather: WeatherPreferences = WeatherPreferences()
     var manualExams: [ManualExamEntry] = []
+    var hasCompletedOnboarding: Bool = false
+    var tam: TAMPreferences = TAMPreferences()
+    var schoolWeekdays: [Int] = [2, 3]
+    var smartWeekdayCalendarSplit: Bool = true
+    var timetableQuarterStarts: [Date] = SchoolQuarterCalendar.defaultStarts
+    var berufsschuleIncludedSubjects: [String] = []
+    var berufsschuleExcludedSubjects: [String] = []
+    var bbcIncludedSubjects: [String] = []
+    var bbcExcludedSubjects: [String] = []
+    var showBMSTab: Bool = true
+    var manualGrades: [ManualGradeEntry] = []
+    var reminders: [PersonalReminder] = []
+    var notifications: NotificationPreferences = NotificationPreferences()
+    var userDisplayName: String = ""
 
     enum CodingKeys: String, CodingKey {
         case language
@@ -260,6 +313,20 @@ struct DisplayPreferences: Codable, Equatable, Sendable {
         case commute
         case weather
         case manualExams
+        case hasCompletedOnboarding
+        case tam
+        case schoolWeekdays
+        case smartWeekdayCalendarSplit
+        case timetableQuarterStarts
+        case berufsschuleIncludedSubjects
+        case berufsschuleExcludedSubjects
+        case bbcIncludedSubjects
+        case bbcExcludedSubjects
+        case showBMSTab
+        case manualGrades
+        case reminders
+        case notifications
+        case userDisplayName
     }
 
     init(
@@ -280,7 +347,20 @@ struct DisplayPreferences: Codable, Equatable, Sendable {
         outlookCalendarFeeds: [CalendarFeedConfig] = [],
         commute: CommutePreferences = CommutePreferences(),
         weather: WeatherPreferences = WeatherPreferences(),
-        manualExams: [ManualExamEntry] = []
+        manualExams: [ManualExamEntry] = [],
+        hasCompletedOnboarding: Bool = false,
+        tam: TAMPreferences = TAMPreferences(),
+        schoolWeekdays: [Int] = [2, 3],
+        smartWeekdayCalendarSplit: Bool = true,
+        berufsschuleIncludedSubjects: [String] = [],
+        berufsschuleExcludedSubjects: [String] = [],
+        bbcIncludedSubjects: [String] = [],
+        bbcExcludedSubjects: [String] = [],
+        showBMSTab: Bool = true,
+        manualGrades: [ManualGradeEntry] = [],
+        reminders: [PersonalReminder] = [],
+        notifications: NotificationPreferences = NotificationPreferences(),
+        userDisplayName: String = ""
     ) {
         self.language = language
         self.appearance = appearance
@@ -298,6 +378,19 @@ struct DisplayPreferences: Codable, Equatable, Sendable {
         self.commute = commute
         self.weather = weather
         self.manualExams = manualExams
+        self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.tam = tam
+        self.schoolWeekdays = schoolWeekdays
+        self.smartWeekdayCalendarSplit = smartWeekdayCalendarSplit
+        self.berufsschuleIncludedSubjects = berufsschuleIncludedSubjects
+        self.berufsschuleExcludedSubjects = berufsschuleExcludedSubjects
+        self.bbcIncludedSubjects = bbcIncludedSubjects
+        self.bbcExcludedSubjects = bbcExcludedSubjects
+        self.showBMSTab = showBMSTab
+        self.manualGrades = manualGrades
+        self.reminders = reminders
+        self.notifications = notifications
+        self.userDisplayName = userDisplayName
     }
 
     init(from decoder: Decoder) throws {
@@ -320,14 +413,55 @@ struct DisplayPreferences: Codable, Equatable, Sendable {
         self.commute = (try? container.decodeIfPresent(CommutePreferences.self, forKey: .commute)) ?? CommutePreferences()
         self.weather = (try? container.decodeIfPresent(WeatherPreferences.self, forKey: .weather)) ?? WeatherPreferences()
         self.manualExams = (try? container.decodeIfPresent([ManualExamEntry].self, forKey: .manualExams)) ?? []
+        self.hasCompletedOnboarding = (try? container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
+        self.tam = (try? container.decodeIfPresent(TAMPreferences.self, forKey: .tam)) ?? TAMPreferences()
+        let decodedWeekdays = (try? container.decodeIfPresent([Int].self, forKey: .schoolWeekdays)) ?? [2, 3]
+        self.schoolWeekdays = decodedWeekdays.isEmpty ? [2, 3] : decodedWeekdays
+        self.smartWeekdayCalendarSplit = (try? container.decodeIfPresent(Bool.self, forKey: .smartWeekdayCalendarSplit)) ?? true
+        self.timetableQuarterStarts = (try? container.decodeIfPresent([Date].self, forKey: .timetableQuarterStarts)) ?? SchoolQuarterCalendar.defaultStarts
+        self.berufsschuleIncludedSubjects = (try? container.decodeIfPresent([String].self, forKey: .berufsschuleIncludedSubjects)) ?? []
+        self.berufsschuleExcludedSubjects = (try? container.decodeIfPresent([String].self, forKey: .berufsschuleExcludedSubjects)) ?? []
+        self.bbcIncludedSubjects = (try? container.decodeIfPresent([String].self, forKey: .bbcIncludedSubjects)) ?? []
+        self.bbcExcludedSubjects = (try? container.decodeIfPresent([String].self, forKey: .bbcExcludedSubjects)) ?? []
+        self.showBMSTab = (try? container.decodeIfPresent(Bool.self, forKey: .showBMSTab)) ?? true
+        self.manualGrades = (try? container.decodeIfPresent([ManualGradeEntry].self, forKey: .manualGrades)) ?? []
+        self.reminders = (try? container.decodeIfPresent([PersonalReminder].self, forKey: .reminders)) ?? []
+        self.notifications = (try? container.decodeIfPresent(NotificationPreferences.self, forKey: .notifications)) ?? NotificationPreferences()
+        self.userDisplayName = (try? container.decodeIfPresent(String.self, forKey: .userDisplayName)) ?? ""
     }
 
     private static func mergedWidgets(_ existing: [DashboardWidgetConfig]) -> [DashboardWidgetConfig] {
-        var result = existing
-        let present = Set(existing.map(\.kind))
-        for kind in DashboardWidgetKind.defaultOrder where !present.contains(kind) {
+        var seen = Set<DashboardWidgetKind>()
+        var result: [DashboardWidgetConfig] = []
+        for item in existing where seen.insert(item.kind).inserted {
+            result.append(item)
+        }
+        for kind in DashboardWidgetKind.defaultOrder where !seen.contains(kind) {
             result.append(DashboardWidgetConfig(kind: kind, isEnabled: true))
         }
         return result
+    }
+}
+
+/// School-year boundaries, independently editable from calendar-year quarters.
+enum SchoolQuarterCalendar {
+    // Calendar quarters until the student supplies class-specific quarter dates.
+    static var defaultStarts: [Date] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Zurich")!
+        let year = calendar.component(.year, from: Date())
+        return ((year - 1)...(year + 2)).flatMap { year in
+            [1, 4, 7, 10].compactMap { month in
+                calendar.date(from: DateComponents(year: year, month: month, day: 1))
+            }
+        }
+    }
+
+    static func interval(containing date: Date, starts: [Date]) -> DateInterval? {
+        let dates = Array(Set(starts)).sorted()
+        for (start, end) in zip(dates, dates.dropFirst()) where start <= date && date < end {
+            return DateInterval(start: start, end: end)
+        }
+        return nil
     }
 }

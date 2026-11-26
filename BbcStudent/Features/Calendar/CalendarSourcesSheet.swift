@@ -1,15 +1,11 @@
 import EventKit
 import SwiftUI
-import UIKit
 
-/// Lets the student connect iOS/Outlook accounts via EventKit, choose which calendars to include,
-/// and optionally add published Outlook `.ics` subscription feeds.
+/// Lets the student pick which synced Outlook, Exchange, iOS, Outlook ICS feed,
+/// and Extranet calendars appear in the calendar.
 struct CalendarSourcesSheet: View {
     @Bindable var store: AppStore
     @Environment(\.dismiss) private var dismiss
-
-    @State private var newFeedName = ""
-    @State private var newFeedURL = ""
 
     private var l10n: L10n {
         L10n(store.preferences.language)
@@ -27,8 +23,11 @@ struct CalendarSourcesSheet: View {
         NavigationStack {
             List {
                 eventKitSection
-                outlookFeedsSection
+                if !store.preferences.outlookCalendarFeeds.isEmpty {
+                    outlookFeedsSection
+                }
                 extranetSection
+                schoolQuarterSection
             }
             .scrollContentBackground(.hidden)
             .background(BBCTheme.Colors.canvas)
@@ -49,8 +48,7 @@ struct CalendarSourcesSheet: View {
     @ViewBuilder
     private var eventKitSection: some View {
         Section {
-            switch store.deviceCalendarAuthStatus {
-            case .fullAccess:
+            if store.deviceCalendarAuthStatus == .fullAccess {
                 if store.availableDeviceCalendars.isEmpty {
                     Text(l10n.noData)
                         .font(BBCTypography.body)
@@ -75,42 +73,16 @@ struct CalendarSourcesSheet: View {
                         .font(BBCTypography.bodyMedium)
                         .foregroundStyle(BBCTheme.Colors.brandPrimary)
                 }
-
-            case .denied, .restricted:
-                VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
-                    Text(l10n.calendarAccessDenied)
-                        .font(BBCTypography.caption)
-                        .foregroundStyle(BBCTheme.Colors.warning)
-
-                    Button(l10n.open) {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    }
-                    .font(BBCTypography.captionBold)
-                    .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                }
-                .padding(.vertical, 4)
-
-            default:
-                VStack(alignment: .leading, spacing: BBCTheme.Spacing.sm) {
-                    Text(l10n.outlookConnectPrompt)
-                        .font(BBCTypography.caption)
-                        .foregroundStyle(BBCTheme.Colors.inkSecondary)
-
-                    Button {
-                        Task { await store.requestDeviceCalendarAccess() }
-                    } label: {
-                        Text(l10n.connectOutlookCalendars)
-                    }
-                    .buttonStyle(BBCPrimaryButtonStyle())
-                }
-                .padding(.vertical, 4)
+            } else {
+                Text(l10n.outlookConnectInSettingsHint)
+                    .font(BBCTypography.caption)
+                    .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                    .padding(.vertical, 4)
             }
         } header: {
             Text(l10n.outlookDeviceSection)
         } footer: {
-            if !outlookCalendars.isEmpty && !otherCalendars.isEmpty {
+            if store.deviceCalendarAuthStatus == .fullAccess && !outlookCalendars.isEmpty && !otherCalendars.isEmpty {
                 Text("\(l10n.outlookCalendarsGroup) & \(l10n.otherCalendarsGroup)")
             }
         }
@@ -155,73 +127,28 @@ struct CalendarSourcesSheet: View {
     private var outlookFeedsSection: some View {
         Section {
             ForEach(store.preferences.outlookCalendarFeeds) { feed in
-                HStack(spacing: BBCTheme.Spacing.sm) {
-                    Toggle(isOn: Binding(
-                        get: { feed.isEnabled },
-                        set: { newValue in
-                            store.updatePreferences { prefs in
-                                if let idx = prefs.outlookCalendarFeeds.firstIndex(where: { $0.id == feed.id }) {
-                                    prefs.outlookCalendarFeeds[idx].isEnabled = newValue
-                                }
-                            }
-                            Task { await store.refreshOutlookFeeds() }
-                        }
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(feed.name)
-                                .font(BBCTypography.bodyMedium)
-                                .foregroundStyle(BBCTheme.Colors.inkPrimary)
-                            Text(feed.url)
-                                .font(BBCTypography.caption)
-                                .foregroundStyle(BBCTheme.Colors.inkTertiary)
-                                .lineLimit(1)
-                        }
-                    }
-
-                    Button(role: .destructive) {
+                Toggle(isOn: Binding(
+                    get: { feed.isEnabled },
+                    set: { newValue in
                         store.updatePreferences { prefs in
-                            prefs.outlookCalendarFeeds.removeAll { $0.id == feed.id }
+                            if let idx = prefs.outlookCalendarFeeds.firstIndex(where: { $0.id == feed.id }) {
+                                prefs.outlookCalendarFeeds[idx].isEnabled = newValue
+                            }
                         }
                         Task { await store.refreshOutlookFeeds() }
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13))
-                            .foregroundStyle(BBCTheme.Colors.critical)
                     }
-                    .buttonStyle(.plain)
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(feed.name)
+                            .font(BBCTypography.bodyMedium)
+                            .foregroundStyle(BBCTheme.Colors.inkPrimary)
+                        Text(feed.url)
+                            .font(BBCTypography.caption)
+                            .foregroundStyle(BBCTheme.Colors.inkTertiary)
+                            .lineLimit(1)
+                    }
                 }
             }
-
-            VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
-                TextField(l10n.feedNamePlaceholder, text: $newFeedName)
-                    .font(BBCTypography.body)
-
-                TextField(l10n.feedURLPlaceholder, text: $newFeedURL)
-                    .font(BBCTypography.caption)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-
-                Button(l10n.addOutlookFeed) {
-                    let trimmedURL = newFeedURL.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !trimmedURL.isEmpty else { return }
-                    let trimmedName = newFeedName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let feed = CalendarFeedConfig(
-                        name: trimmedName.isEmpty ? "Outlook" : trimmedName,
-                        url: trimmedURL,
-                        isEnabled: true,
-                        isOutlook: true
-                    )
-                    store.updatePreferences { $0.outlookCalendarFeeds.append(feed) }
-                    newFeedName = ""
-                    newFeedURL = ""
-                    Task { await store.refreshOutlookFeeds() }
-                }
-                .font(BBCTypography.captionBold)
-                .foregroundStyle(BBCTheme.Colors.brandPrimary)
-                .disabled(newFeedURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding(.vertical, 4)
 
             if let error = store.outlookSync.lastError {
                 Text(error)
@@ -230,8 +157,6 @@ struct CalendarSourcesSheet: View {
             }
         } header: {
             Text(l10n.outlookFeedsSection)
-        } footer: {
-            Text(l10n.outlookFeedsFooter)
         }
     }
 
@@ -244,6 +169,29 @@ struct CalendarSourcesSheet: View {
             .font(BBCTypography.bodyMedium)
         } header: {
             Text("BBCAG Extranet")
+        }
+    }
+
+    private var schoolQuarterSection: some View {
+        Section {
+            ForEach(store.preferences.timetableQuarterStarts.indices, id: \.self) { index in
+                DatePicker(store.preferences.language == .german ? "Beginn \(index + 1)" : "Start \(index + 1)", selection: Binding(
+                    get: { store.preferences.timetableQuarterStarts[index] },
+                    set: { date in store.updatePreferences { $0.timetableQuarterStarts[index] = date } }
+                ), displayedComponents: .date)
+            }
+            Button(store.preferences.language == .german ? "Nächsten Quartalsbeginn hinzufügen" : "Add next quarter start") {
+                store.updatePreferences { preferences in
+                    let last = preferences.timetableQuarterStarts.max() ?? Date()
+                    preferences.timetableQuarterStarts.append(Calendar.current.date(byAdding: .month, value: 3, to: last) ?? last)
+                }
+            }
+        } header: {
+            Text(store.preferences.language == .german ? "Schulquartale · Stundenplan" : "School quarters · timetable")
+        } footer: {
+            Text(store.preferences.language == .german
+                 ? "Die Beginn-Daten bestimmen, wann der gemeinsame Montag-/Dienstag-Stundenplan wechselt. Passe sie an den Quartalsplan deiner Klasse an."
+                 : "These start dates determine when the shared Monday/Tuesday timetable changes. Adjust them to your class quarter dates.")
         }
     }
 

@@ -94,7 +94,10 @@ final class MoodleService: Sendable {
             arguments: [("userid", String(siteInfo.userID))]
         )
 
-        let courseNameMap = Dictionary(uniqueKeysWithValues: courses.map { ($0.id, $0.fullName) })
+        let courseNameMap = Dictionary(
+            courses.map { ($0.id, $0.fullName) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let courseIDs = courses.map(\.id)
         var warnings: [String] = []
 
@@ -109,6 +112,17 @@ final class MoodleService: Sendable {
             calendarTask,
             gradesTask
         )
+
+        let subErrors: [Error?] = [assignmentsRes.error, announcementsRes.error, calendarRes.error, gradesRes.error]
+        if Task.isCancelled {
+            throw HTTPError.cancelled
+        }
+        if let cancelError = subErrors.compactMap({ $0 }).first(where: { isCancellation($0) }) {
+            throw cancelError
+        }
+        if subErrors.compactMap({ $0 }).contains(where: { isUnauthorized($0) }) {
+            throw HTTPError.unauthorized
+        }
 
         let assignments = assignmentsRes.value ?? []
         if let err = assignmentsRes.error, !isForbidden(err) {
@@ -182,6 +196,12 @@ final class MoodleService: Sendable {
         return list.sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
     }
 
+    private enum ForumBatchResult: Sendable {
+        case items([MoodleAnnouncement])
+        case unauthorized
+        case cancelled
+    }
+
     private func fetchAnnouncements(courseIDs: [Int], courseNameMap: [Int: String]) async throws -> [MoodleAnnouncement] {
         guard !courseIDs.isEmpty else { return [] }
         let args = courseIDs.enumerated().map { ("courseids[\($0.offset)]", String($0.element)) }
@@ -189,73 +209,109 @@ final class MoodleService: Sendable {
 
         let newsForums = forums.filter { $0.type == "news" }
         var announcements: [MoodleAnnouncement] = []
+        var sawUnauthorized = false
+        var sawCancelled = false
 
-        await withTaskGroup(of: [MoodleAnnouncement].self) { group in
+        await withTaskGroup(of: ForumBatchResult.self) { group in
             for forum in newsForums {
                 group.addTask {
-                    guard let dto = try? await self.apiClient.call(
-                        DiscussionsResponseDTO.self,
-                        function: "mod_forum_get_forum_discussions",
-                        arguments: [
-                            ("forumid", String(forum.id)),
-                            ("sortorder", "1"),
-                            ("page", "0"),
-                            ("perpage", "8")
-                        ]
-                    ) else {
-                        return []
-                    }
-
-                    return (dto.discussions ?? []).map { discussion in
-                        let timestamp = discussion.timemodified ?? discussion.created
-                        return MoodleAnnouncement(
-                            id: discussion.discussion ?? discussion.id,
-                            courseID: forum.courseID,
-                            courseName: courseNameMap[forum.courseID],
-                            subject: discussion.name,
-                            message: discussion.message ?? "",
-                            authorName: discussion.userfullname,
-                            createdAt: timestamp.map { Date(timeIntervalSince1970: $0) }
+                    do {
+                        let dto = try await self.apiClient.call(
+                            DiscussionsResponseDTO.self,
+                            function: "mod_forum_get_forum_discussions",
+                            arguments: [
+                                ("forumid", String(forum.id)),
+                                ("sortorder", "1"),
+                                ("page", "0"),
+                                ("perpage", "8")
+                            ]
                         )
+
+                        let mapped = (dto.discussions ?? []).map { discussion in
+                            let timestamp = discussion.timemodified ?? discussion.created
+                            return MoodleAnnouncement(
+                                id: discussion.discussion ?? discussion.id,
+                                courseID: forum.courseID,
+                                courseName: courseNameMap[forum.courseID],
+                                subject: discussion.name,
+                                message: discussion.message ?? "",
+                                authorName: discussion.userfullname,
+                                createdAt: timestamp.map { Date(timeIntervalSince1970: $0) }
+                            )
+                        }
+                        return .items(mapped)
+                    } catch HTTPError.unauthorized {
+                        return .unauthorized
+                    } catch is CancellationError {
+                        return .cancelled
+                    } catch HTTPError.cancelled {
+                        return .cancelled
+                    } catch let urlError as URLError where urlError.code == .cancelled {
+                        return .cancelled
+                    } catch {
+                        return .items([])
                     }
                 }
             }
 
             for await batch in group {
-                announcements.append(contentsOf: batch)
+                switch batch {
+                case .items(let items):
+                    announcements.append(contentsOf: items)
+                case .unauthorized:
+                    sawUnauthorized = true
+                case .cancelled:
+                    sawCancelled = true
+                }
             }
+        }
+
+        if sawUnauthorized {
+            throw HTTPError.unauthorized
+        }
+        if sawCancelled || Task.isCancelled {
+            throw HTTPError.cancelled
         }
 
         return announcements.sorted { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
     }
 
-    private func fetchCalendarEvents(courseNameMap: [Int: String], now: Date = Date()) async throws -> [MoodleCalendarEvent] {
+    func fetchCalendarEvents(courseNameMap: [Int: String] = [:], now: Date = Date()) async throws -> [MoodleCalendarEvent] {
         var collectedByID: [Int: MoodleCalendarEvent] = [:]
 
         // 1. Upcoming view (captures imminent deadlines & course events across months).
-        if let upcoming = try? await apiClient.call(
-            CalendarViewResponseDTO.self,
-            function: "core_calendar_get_calendar_upcoming_view"
-        ) {
+        do {
+            let upcoming = try await apiClient.call(
+                CalendarViewResponseDTO.self,
+                function: "core_calendar_get_calendar_upcoming_view"
+            )
             for dto in upcoming.events ?? [] {
                 let mapped = mapCalendarEvent(dto, courseNameMap: courseNameMap)
                 collectedByID[mapped.id] = mapped
             }
+        } catch HTTPError.unauthorized {
+            throw HTTPError.unauthorized
+        } catch let error where isCancellation(error) {
+            throw error
+        } catch {
+            // Preserve partial resilience for non-auth errors on optional calendar views.
         }
 
         // 2. Monthly view covering previous, current, and next month.
         let calendar = Calendar(identifier: .gregorian)
         let offsets = [-1, 0, 1]
         for offset in offsets {
+            if Task.isCancelled { throw HTTPError.cancelled }
             guard let targetDate = calendar.date(byAdding: .month, value: offset, to: now) else { continue }
             let year = calendar.component(.year, from: targetDate)
             let month = calendar.component(.month, from: targetDate)
 
-            if let monthly = try? await apiClient.call(
-                CalendarViewResponseDTO.self,
-                function: "core_calendar_get_calendar_monthly_view",
-                arguments: [("year", String(year)), ("month", String(month))]
-            ) {
+            do {
+                let monthly = try await apiClient.call(
+                    CalendarViewResponseDTO.self,
+                    function: "core_calendar_get_calendar_monthly_view",
+                    arguments: [("year", String(year)), ("month", String(month))]
+                )
                 for week in monthly.weeks ?? [] {
                     for day in week.days ?? [] {
                         for dto in day.events ?? [] {
@@ -264,6 +320,12 @@ final class MoodleService: Sendable {
                         }
                     }
                 }
+            } catch HTTPError.unauthorized {
+                throw HTTPError.unauthorized
+            } catch let error where isCancellation(error) {
+                throw error
+            } catch {
+                // Preserve partial resilience for non-auth errors on individual monthly requests.
             }
         }
 
@@ -315,8 +377,20 @@ final class MoodleService: Sendable {
         }
     }
 
+    private func isUnauthorized(_ error: Error) -> Bool {
+        if case HTTPError.unauthorized = error { return true }
+        return false
+    }
+
     private func isForbidden(_ error: Error) -> Bool {
         if case HTTPError.forbidden = error { return true }
+        return false
+    }
+
+    private func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if case HTTPError.cancelled = error { return true }
+        if let urlError = error as? URLError, urlError.code == .cancelled { return true }
         return false
     }
 }

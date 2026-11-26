@@ -35,8 +35,16 @@ final class ICSFeedService: Sendable {
         request.setValue("text/calendar, text/plain, */*", forHTTPHeaderField: "Accept")
         let (data, _) = try await httpClient.perform(request)
 
-        guard let content = String(data: data, encoding: .utf8),
-              content.contains("BEGIN:VCALENDAR") else {
+        let rawContent = [String.Encoding.utf8, .utf16, .isoLatin1, .windowsCP1252]
+            .lazy.compactMap { String(data: data, encoding: $0) }
+            .first { $0.contains("BEGIN:VCALENDAR") }
+
+        guard let rawContent else {
+            throw ICSFeedError.emptyFeed
+        }
+
+        let content = rawContent.hasPrefix("\u{FEFF}") ? String(rawContent.dropFirst()) : rawContent
+        guard content.contains("BEGIN:VCALENDAR") else {
             throw ICSFeedError.emptyFeed
         }
 

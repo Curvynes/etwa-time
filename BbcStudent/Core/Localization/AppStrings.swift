@@ -95,7 +95,7 @@ struct L10n: Sendable {
         if let name, !name.isEmpty {
             return t("Hallo, \(name)", "Hello, \(name)")
         }
-        return t("Lernenden-Dashboard", "Student Dashboard")
+        return t("Hallo", "Hello")
     }
 
     var connectPromptTitle: String { t("Bbc-Konten verbinden", "Connect your BBCAG accounts") }
@@ -415,4 +415,184 @@ struct L10n: Sendable {
     var directLabel: String { t("Direkt", "Direct") }
     var walkLabel: String { t("Fussweg", "Walk") }
     var resetToDefaults: String { t("Standard wiederherstellen", "Reset to Defaults") }
+    var dragToReorderHint: String { t("Zum Sortieren halten und ziehen", "Drag handles to reorder") }
+
+    // MARK: - Onboarding
+    var onboardingWelcomeTitle: String { t("Willkommen bei BbcStudent", "Welcome to BbcStudent") }
+    var onboardingWelcomeBody: String {
+        t(
+            "Dein ruhiger Lernbegleiter für Noten, Arbeitszeit, SBB-Pendelweg, TAM-Stundenplan und Abgaben.",
+            "Your calm companion for grades, working hours, SBB commute, TAM timetable, and deadlines."
+        )
+    }
+    var onboardingStepLanguage: String { t("Sprache & Design", "Language & Appearance") }
+    var onboardingStepSchool: String { t("Standort & BMS-Schule", "Campus & BMS School") }
+    var onboardingStepLocationCommute: String { t("Standort, Pendelweg & Wetter", "Campus, Commute & Weather") }
+    var onboardingStepAccounts: String { t("Konten verbinden", "Connect Accounts") }
+    var onboardingStepCommute: String { t("Pendelweg & Wetter", "Commute & Weather") }
+    var onboardingStepNotifications: String { t("Mitteilungen", "Notifications") }
+    var onboardingNext: String { t("Weiter", "Next") }
+    var onboardingBack: String { t("Zurück", "Back") }
+    var onboardingFinish: String { t("Einrichtung abschliessen", "Finish Setup") }
+    var onboardingSkip: String { t("Überspringen", "Skip") }
+    var replayOnboardingLabel: String { t("Onboarding wiederholen", "Replay Onboarding") }
+
+    // MARK: - TAM Intranet (BMS)
+    var tamIntranetTitle: String { t("TAM Intranet", "TAM Intranet") }
+    var tamSchoolPickerLabel: String { t("TAM-Schule wählen", "Choose TAM School") }
+    var tamOpenPortal: String { t("TAM Intranet öffnen", "Open TAM Intranet") }
+    var tamOpenGrades: String { t("BMS Noten in TAM öffnen", "Open BMS Grades in TAM") }
+    var tamOpenTimetable: String { t("Stundenplan in TAM öffnen", "Open Timetable in TAM") }
+    var tamICSPlaceholder: String { t("TAM Stundenplan .ics Link (optional)", "TAM Timetable .ics Link (optional)") }
+    var tamSchoolCustomPlaceholder: String { t("Eigenes Schulkürzel (z.B. bmz)", "Custom school slug (e.g. bmz)") }
+
+    // MARK: - Grades, Schools & Berufsschule
+    var segAllGrades: String { t("Alle", "All") }
+    var segBerufsschule: String { t("Berufsschule", "Vocational") }
+    var schoolAveragesHeader: String { t("Durchschnitt pro Schule", "Average by School") }
+    var subjectAveragesHeader: String { t("Durchschnitt pro Fach", "Average by Subject") }
+    var berufsschuleSelectSubjects: String { t("Berufsschul-Fächer wählen", "Select Vocational Subjects") }
+    var berufsschuleHeaderTitle: String { t("Berufsschule & Bbc", "Vocational School & Bbc") }
+    var berufsschuleSubjectsHeader: String { t("Berufsschul-Fächer & Module", "Vocational Subjects & Modules") }
+    var berufsschuleNoSubjectsMessage: String {
+        t(
+            "Keine Berufsschul-Fächer erkannt oder ausgewählt. Wähle unter «Berufsschul-Fächer wählen» deine Module aus.",
+            "No vocational subjects were detected or selected. Use 'Select Vocational Subjects' to include your modules."
+        )
+    }
+    var bmsSchoolLabel: String { "BMS" }
+    var berufsschuleSchoolLabel: String { t("Berufsschule / Bbc", "Vocational / Bbc") }
+    var passedShort: String { t("Bestanden", "Passed") }
+    var modulesLabel: String { t("Module", "Modules") }
+    func subjectsCountLabel(_ count: Int) -> String { t("\(count) Fächer", "\(count) subjects") }
+    func gradesCountLabel(_ count: Int) -> String { t("\(count) Noten", "\(count) grades") }
+
+    // MARK: - Smart Calendar Split & Cancellations
+    var stundenplanModeTitle: String { t("Stundenplan (Mo / Di)", "Timetable (Mon / Tue)") }
+    var workCalendarModeTitle: String { t("Arbeitskalender (Mi – Fr)", "Work Calendar (Wed – Fri)") }
+    var allEventsModeTitle: String { t("Alle Termine", "All Events") }
+    var smartScheduleSplitToggle: String { t("Mo/Di Stundenplan · Mi–Fr Kalender", "Mon/Tue Timetable · Wed–Fri Calendar") }
+    var lessonCancelledBadge: String { t("Fällt aus", "Cancelled") }
+    var trainCancelledBadge: String { t("Ausfall", "Cancelled") }
+
+    // MARK: - Personal Reminders
+    var remindersTitle: String { t("Erinnerungen", "Reminders") }
+    var addReminderLabel: String { t("Erinnerung hinzufügen", "Add Reminder") }
+    var reminderTitlePlaceholder: String { t("Erinnerung (z.B. Notenauszug abgeben)", "Reminder title") }
+    var reminderSubjectPlaceholder: String { t("Fach / Kontext (optional)", "Subject / Context (optional)") }
+    var reminderDueDateLabel: String { t("Frist", "Deadline") }
+    var noRemindersMessage: String { t("Keine offenen Erinnerungen.", "No open reminders.") }
+    var notifyDeadlineToggle: String { t("Bei Frist benachrichtigen", "Notify at deadline") }
+    var completedRemindersHeader: String { t("Erledigt", "Completed") }
+    func openRemindersCount(_ count: Int) -> String { t("\(count) offen", "\(count) open") }
+
+    // MARK: - Notifications Settings
+    var settingsNotifications: String { t("Benachrichtigungen", "Notifications") }
+    var enableNotificationsLabel: String { t("Mitteilungen aktivieren", "Enable Notifications") }
+    var notifNewGradesLabel: String { t("Neue Noten", "New Grades") }
+    var notifCancelledLessonLabel: String { t("Lektionsausfall (Mo/Di)", "Cancelled Lessons (Mon/Tue)") }
+    var notifCancelledTrainLabel: String { t("Zugausfall / Verspätung (SBB)", "Cancelled / Delayed Trains (SBB)") }
+    var notifExtranetApprovalLabel: String { t("Extranet-Freigaben & Notenauszug", "Extranet Approvals & Grade Reports") }
+    var notifMonthlyTimeLabel: String { t("Monatsabschluss Arbeitszeit", "Monthly Time Submission") }
+    var notifRemindersLabel: String { t("Eigene Erinnerungen", "Personal Reminders") }
+
+    // MARK: - Unified Settings Tabs, Privacy, Custom Search, Ausfälle & TAM Guidance
+    var settingsTabOverview: String { t("Übersicht", "Overview") }
+    var settingsTabConnections: String { t("Verbindungen", "Connections") }
+    var settingsTabNotifications: String { t("Mitteilungen", "Notifications") }
+    var settingsTabGeneral: String { t("Allgemein", "General") }
+
+    var settingsPrivacy: String { t("Datenschutz & Telemetrie", "Privacy & Telemetry") }
+    var privacyLocalTitle: String { t("100% Lokal · Keine Telemetrie", "100% Local · Zero Telemetry") }
+    var privacyLocalBody: String {
+        t(
+            "Alle Daten, Einstellungen, Erinnerungen und Zugangsdaten bleiben ausschliesslich lokal auf diesem Gerät. Es werden keinerlei Nutzungsdaten oder Telemetrie gesammelt.",
+            "All data, preferences, reminders, and credentials stay strictly on this device. Zero analytics or telemetry are collected."
+        )
+    }
+    var keychainZeroTrackingNote: String {
+        t(
+            "Zugangsdaten und OAuth-Tokens bleiben lokal in der Apple Keychain gespeichert und werden nur an offizielle Endpunkte gesendet.",
+            "Credentials and OAuth tokens remain stored locally in the Apple Keychain and are sent only to official endpoints."
+        )
+    }
+
+    func useCustomPlaceLabel(_ query: String) -> String {
+        t("\"\(query)\" übernehmen", "Use \"\(query)\"")
+    }
+    var searchAnyPlaceHint: String {
+        t(
+            "Beliebigen Ort oder Bahnhof in der Schweiz suchen oder direkt eingeben",
+            "Search any Swiss town or station, or enter it directly"
+        )
+    }
+
+    var trainCancelledBannerTitle: String { t("ZUGAUSFALL", "TRAIN CANCELLED") }
+    var trainCancelledFallbackHint: String {
+        t("Verbindung fällt aus, Alternativverbindung wählen", "Connection cancelled, choose an alternative")
+    }
+    var lessonCancelledBannerTitle: String { t("LEKTION FÄLLT AUS", "LESSON CANCELLED") }
+    func cancellationsCountBadge(_ count: Int) -> String {
+        t(count == 1 ? "1 Ausfall" : "\(count) Ausfälle", count == 1 ? "1 Cancellation" : "\(count) Cancellations")
+    }
+
+    var tamApiInfoNote: String {
+        t(
+            "TAM Intranet hat keine öffentliche Noten-API. Der Stundenplan synchronisiert über den persönlichen .ics-Link (rest/ics/…/calendar.ics); das Notenbuch öffnet im angemeldeten Web-Portal.",
+            "TAM Intranet has no public grades API. Timetable syncs via your personal .ics link (rest/ics/…/calendar.ics); grades open in the authenticated web portal."
+        )
+    }
+    var configureTAMInSettingsLabel: String { t("TAM in Einstellungen verwalten", "Manage TAM in Settings") }
+    var smartCalendarSectionLabel: String { t("Intelligenter Kalender", "Smart Calendar") }
+
+    // MARK: - 3-School Grades, Manual Entry, TAM Sync, Reset & MeteoSwiss
+    var segBbcGrades: String { t("Bbc Noten", "Bbc Grades") }
+    var showBMSTabLabel: String { t("BMS-Tab anzeigen", "Show BMS Tab") }
+    var openCalculatorLabel: String { t("Rechner", "Calculator") }
+    var addManualGradeLabel: String { t("Note erfassen", "Add Grade") }
+    var gradeSubjectPlaceholder: String { t("Fach / Modul (z.B. M187, Mathematik)", "Subject / Module (e.g. M187, Math)") }
+    var gradeTitlePlaceholder: String { t("Prüfung / Beschreibung", "Exam / Description") }
+    var gradeValuePlaceholder: String { t("Note (1.0 – 6.0)", "Grade (1.0 – 6.0)") }
+    var manualBadgeLabel: String { t("Manuell", "Manual") }
+    var expandGradesHint: String { t("Tippen für alle Noten", "Tap to view past grades") }
+    var bbcGradesSelectSubjects: String { t("Bbc / ÜK-Module wählen", "Select Bbc / ÜK Modules") }
+    var tamSignInAndSync: String { t("In TAM anmelden & synchronisieren", "Sign in & Sync TAM") }
+    var tamDisconnectLabel: String { t("TAM trennen & Daten löschen", "Disconnect TAM & Clear Data") }
+    var tamImportCurrentPage: String { t("Aktuelle Seite importieren", "Import Current Page") }
+    var tamSyncingMessage: String { t("Daten werden aus TAM geladen…", "Importing timetable & grades from TAM…") }
+    var tamLoginPrompt: String {
+        t(
+            "Melde dich bei TAM an, damit Stundenplan & Noten direkt übernommen werden.",
+            "Sign in to TAM to sync your timetable & grades automatically."
+        )
+    }
+    func tamImportedSummary(lessons: Int, grades: Int) -> String {
+        t("\(lessons) Lektionen · \(grades) Noten", "\(lessons) lessons · \(grades) grades")
+    }
+    var resetAllLocalDataButton: String { t("Lokale Daten zurücksetzen", "Reset Local Data") }
+    var resetAllLocalDataConfirm: String {
+        t(
+            "Alle lokalen Einstellungen, zwischengespeicherten Daten und manuelle Einträge zurücksetzen?",
+            "Reset all local preferences, cached data, and manual entries?"
+        )
+    }
+    var meteoSwissAttribution: String { "MeteoSwiss" }
+
+    // MARK: - Auth Flows, Modals & Calendar Connections
+    var outlookConnectInSettingsHint: String { t("Verbinde Outlook oder iOS-Kalender unter Einstellungen → Verbindungen.", "Connect Outlook or iOS Calendars in Settings → Connections.") }
+    var onboardingSkipStep: String { t("Später verbinden", "Skip for now") }
+    var addExamSheetTitle: String { t("Neue Prüfung", "New Exam") }
+    var addReminderSheetTitle: String { t("Neue Erinnerung", "New Reminder") }
+    var examDateTimeLabel: String { t("Datum & Uhrzeit", "Date & Time") }
+    var outlookConnectionSection: String { t("Microsoft Outlook / Exchange", "Microsoft Outlook / Exchange") }
+    var manageCalendarsLabel: String { t("Kalender auswählen", "Select Calendars") }
+    var displayNameLabel: String { t("Dein Name", "Your Name") }
+    var displayNamePlaceholder: String { t("Benutzername oder Vorname", "Username or first name") }
+    var fileUnavailableTitle: String { t("Datei nicht verfügbar", "File Unavailable") }
+    var fileUnavailableMessage: String {
+        t(
+            "Die heruntergeladene Datei konnte nicht geöffnet werden. Bitte lade sie erneut herunter.",
+            "The downloaded file could not be opened. Please download it again."
+        )
+    }
 }

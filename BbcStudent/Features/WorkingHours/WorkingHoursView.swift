@@ -185,8 +185,10 @@ struct WorkingHoursView: View {
                                     .foregroundStyle(BBCTheme.Colors.inkPrimary)
 
                                 let details = [
-                                    base.workTimePercentage.map { "\(Int($0))%" },
-                                    base.numberOfVacationDaysPerYear.map { "\(Int($0)) \(store.preferences.language == .german ? "Ferientage/Jahr" : "vacation days/yr")" },
+                                    base.workTimePercentage.flatMap { $0.isFinite ? "\(Int($0.rounded()))%" : nil },
+                                    base.numberOfVacationDaysPerYear.flatMap {
+                                        $0.isFinite ? "\(Int($0.rounded())) \(store.preferences.language == .german ? "Ferientage/Jahr" : "vacation days/yr")" : nil
+                                    },
                                     base.calendarName
                                 ]
                                 .compactMap { $0 }
@@ -229,8 +231,8 @@ struct WorkingHoursView: View {
                                         .foregroundStyle(BBCTheme.Colors.inkPrimary)
 
                                     HStack(spacing: BBCTheme.Spacing.sm) {
-                                        if let flex = completion.workTimeAccount {
-                                            Text("\(l10n.metricFlextime) \(WorkingHoursSummary.formatSeconds(flex.computedSeconds))")
+                                        if let flex = vm.flexSeconds(for: completion) {
+                                            Text("\(l10n.metricFlextime) \(WorkingHoursSummary.formatSeconds(flex))")
                                                 .font(BBCTypography.caption)
                                                 .foregroundStyle(BBCTheme.Colors.inkSecondary)
                                                 .bbcNumeric()

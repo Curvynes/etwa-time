@@ -1,5 +1,9 @@
 import Foundation
 
+extension CodingUserInfoKey {
+    static let extranetWeightTicks = CodingUserInfoKey(rawValue: "extranetWeightTicks")!
+}
+
 // MARK: - Person & School Day
 
 struct ExtranetSchoolDay: Codable, Equatable, Sendable {
@@ -105,8 +109,8 @@ struct ExtranetPersonProfile: Codable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
-            ?? (try container.decode(FlexibleID.self, forKey: .pid).rawValue)
+        self.id = try (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
+            ?? container.decode(FlexibleID.self, forKey: .pid).rawValue
         self.forename = (try? container.decodeIfPresent(String.self, forKey: .forename)) ?? ""
         self.surname = (try? container.decodeIfPresent(String.self, forKey: .surname)) ?? ""
         self.type = try? container.decodeIfPresent(String.self, forKey: .type)
@@ -159,8 +163,8 @@ struct ExtranetModule: Codable, Identifiable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
-            ?? (try container.decode(FlexibleID.self, forKey: .pid).rawValue)
+        self.id = try (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
+            ?? container.decode(FlexibleID.self, forKey: .pid).rawValue
         self.name = (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "Module"
         self.code = (try? container.decodeIfPresent(String.self, forKey: .code))
             ?? (try? container.decodeIfPresent(String.self, forKey: .number))
@@ -197,8 +201,8 @@ struct ExtranetGradeBook: Codable, Identifiable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
-            ?? (try container.decode(FlexibleID.self, forKey: .pid).rawValue)
+        self.id = try (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
+            ?? container.decode(FlexibleID.self, forKey: .pid).rawValue
         self.personID = (try? container.decodeIfPresent(FlexibleID.self, forKey: .personId))?.rawValue
         self.name = try? container.decodeIfPresent(String.self, forKey: .name)
         self.semester = try? container.decodeIfPresent(Int.self, forKey: .semester)
@@ -221,9 +225,9 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
     let moduleID: String
     let gradeBookID: String?
     let grade: Double
-    let weight: Double?
-    let weightDisplay: String?
-    let semester: String?
+    var weight: Double?
+    var weightDisplay: String?
+    var semester: String?
     let comment: String?
     let createdAt: Date?
     var moduleName: String?
@@ -235,6 +239,7 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, pid, personId, moduleId, gradeBookId, grade, weight, weighting, factor, weightDisplay, semester, comment, description, createdAt, date, moduleName, institutionName
+        case weightEncodingVersion
     }
 
     init(
@@ -267,8 +272,8 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
-            ?? (try container.decode(FlexibleID.self, forKey: .pid).rawValue)
+        self.id = try (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
+            ?? container.decode(FlexibleID.self, forKey: .pid).rawValue
         self.personID = (try? container.decodeIfPresent(FlexibleID.self, forKey: .personId))?.rawValue ?? ""
         self.moduleID = (try? container.decodeIfPresent(FlexibleID.self, forKey: .moduleId))?.rawValue ?? ""
         self.gradeBookID = (try? container.decodeIfPresent(FlexibleID.self, forKey: .gradeBookId))?.rawValue
@@ -279,25 +284,32 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
 
         for key in [CodingKeys.weight, .weighting, .factor] {
             if let num = try? container.decodeIfPresent(Double.self, forKey: key), num > 0 {
-                parsedWeight = num
+                // Extranet stores weight in sixtieths: 60 = 1.0, 30 = 0.5.
+                let usesTicks = key == .weight && decoder.userInfo[.extranetWeightTicks] as? Bool == true
+                    && !container.contains(.weightEncodingVersion)
+                parsedWeight = usesTicks ? num / 60 : num
                 break
             }
             if let str = try? container.decodeIfPresent(String.self, forKey: key),
                let parsed = GradeWeight.parse(str) {
-                parsedWeight = parsed
-                if parsedWeightDisplay == nil {
+                let usesTicks = key == .weight && decoder.userInfo[.extranetWeightTicks] as? Bool == true
+                    && !container.contains(.weightEncodingVersion)
+                parsedWeight = usesTicks ? parsed / 60 : parsed
+                if parsedWeightDisplay == nil && !usesTicks {
                     parsedWeightDisplay = str.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
                 break
             }
         }
-        self.weight = parsedWeight
+        self.weight = parsedWeight ?? parsedWeightDisplay.flatMap(GradeWeight.parse)
         self.weightDisplay = parsedWeightDisplay
 
-        if let semStr = try? container.decodeIfPresent(String.self, forKey: .semester) {
-            self.semester = semStr
-        } else if let semInt = try? container.decodeIfPresent(Int.self, forKey: .semester) {
-            self.semester = "Semester \(semInt)"
+        if let text = try? container.decode(String.self, forKey: .semester) {
+            self.semester = Self.semesterLabel(text)
+        } else if let number = try? container.decode(Int.self, forKey: .semester) {
+            self.semester = Self.semesterLabel(String(number))
+        } else if let nested = try? container.decode([String: String].self, forKey: .semester) {
+            self.semester = Self.semesterLabel(nested["name"] ?? nested["label"] ?? nested["number"])
         } else {
             self.semester = nil
         }
@@ -312,6 +324,15 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
         self.institutionName = try? container.decodeIfPresent(String.self, forKey: .institutionName)
     }
 
+    static func semesterLabel(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = text.replacingOccurrences(of: "Semester", with: "", options: .caseInsensitive)
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        guard let number = Int(digits), (1...12).contains(number) else { return nil }
+        return "Semester \(number)"
+    }
+
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
@@ -319,6 +340,7 @@ struct ExtranetGrade: Codable, Identifiable, Equatable, Sendable {
         try container.encode(moduleID, forKey: .moduleId)
         try container.encodeIfPresent(gradeBookID, forKey: .gradeBookId)
         try container.encode(grade, forKey: .grade)
+        try container.encode(1, forKey: .weightEncodingVersion)
         try container.encodeIfPresent(weight, forKey: .weight)
         try container.encodeIfPresent(weightDisplay, forKey: .weightDisplay)
         try container.encodeIfPresent(semester, forKey: .semester)
@@ -338,12 +360,17 @@ struct TimesheetInterval: Codable, Equatable, Sendable {
     let to: String?
     let manualFrom: Bool?
     let manualTo: Bool?
+    let type: String?
+    let amount: Double?
 
-    init(from: String? = nil, to: String? = nil, manualFrom: Bool? = nil, manualTo: Bool? = nil) {
+    init(from: String? = nil, to: String? = nil, manualFrom: Bool? = nil, manualTo: Bool? = nil,
+         type: String? = nil, amount: Double? = nil) {
         self.from = from
         self.to = to
         self.manualFrom = manualFrom
         self.manualTo = manualTo
+        self.type = type
+        self.amount = amount
     }
 }
 
@@ -361,7 +388,7 @@ struct TimesheetRecord: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// Computes recorded duration in minutes using `interval.from`/`to` (or open punch against `now`), falling back to `durationSeconds`.
-    func durationMinutes(referenceNow: Date = Date()) -> Int? {
+    func durationMinutes(referenceNow: Date = Date(), dailyTargetMinutes: Int = WorkingHoursSummary.defaultDailyTargetMinutes) -> Int? {
         if let fromMins = Self.minutesOfDay(from: interval.from) {
             if let toMins = Self.minutesOfDay(from: interval.to) {
                 return max(0, toMins - fromMins)
@@ -376,6 +403,17 @@ struct TimesheetRecord: Codable, Identifiable, Equatable, Sendable {
         if let durationSeconds {
             return max(0, durationSeconds / 60)
         }
+        if let amount = interval.amount, amount.isFinite, amount >= 0 {
+            let minutes: Double
+            switch interval.type?.lowercased() {
+            case "days": minutes = amount * Double(dailyTargetMinutes)
+            case "hours": minutes = amount * 60
+            case "minutes": minutes = amount
+            default: return nil
+            }
+            guard minutes < Double(Int.max) else { return nil }
+            return Int(minutes.rounded())
+        }
         return nil
     }
 
@@ -388,9 +426,22 @@ struct TimesheetRecord: Codable, Identifiable, Equatable, Sendable {
             let comps = Calendar.current.dateComponents([.hour, .minute], from: parsed)
             return (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
         }
-        let parts = raw.split(separator: ":").compactMap { Int($0) }
-        guard parts.count >= 2 else { return nil }
-        return parts[0] * 60 + parts[1]
+        let segments = raw.split(separator: ":")
+        guard segments.count >= 2 else { return nil }
+        let hourToken = segments[0].prefix(while: \.isNumber)
+        let minuteToken = segments[1].prefix(while: \.isNumber)
+        guard !hourToken.isEmpty, !minuteToken.isEmpty,
+              let hours = Int(hourToken),
+              let minutes = Int(minuteToken) else {
+            return nil
+        }
+        if hours == 24 && minutes == 0 {
+            return 24 * 60
+        }
+        guard (0..<24).contains(hours), (0..<60).contains(minutes) else {
+            return nil
+        }
+        return hours * 60 + minutes
     }
 
     enum CodingKeys: String, CodingKey {
@@ -704,8 +755,8 @@ struct ExtranetTimesheetInfo: Codable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
-            ?? (try container.decode(FlexibleID.self, forKey: .pid).rawValue)
+        self.id = try (try? container.decode(FlexibleID.self, forKey: .id).rawValue)
+            ?? container.decode(FlexibleID.self, forKey: .pid).rawValue
         self.personID = (try? container.decodeIfPresent(FlexibleID.self, forKey: .personId))?.rawValue
     }
 

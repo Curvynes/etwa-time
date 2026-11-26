@@ -72,17 +72,10 @@ final class HTTPClient: Sendable {
             }
         } catch let error as HTTPError {
             throw error
+        } catch is CancellationError {
+            throw HTTPError.cancelled
         } catch let urlError as URLError {
-            switch urlError.code {
-            case .cancelled:
-                throw HTTPError.cancelled
-            case .timedOut:
-                throw HTTPError.timedOut
-            case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
-                throw HTTPError.networkUnavailable
-            default:
-                throw HTTPError.httpStatus(urlError.errorCode, urlError.localizedDescription)
-            }
+            throw mapURLError(urlError)
         } catch {
             throw HTTPError.httpStatus(0, error.localizedDescription)
         }
@@ -140,13 +133,25 @@ final class HTTPClient: Sendable {
             return destinationURL
         } catch let error as HTTPError {
             throw error
+        } catch is CancellationError {
+            throw HTTPError.cancelled
         } catch let urlError as URLError {
-            if urlError.code == .notConnectedToInternet || urlError.code == .networkConnectionLost {
-                throw HTTPError.networkUnavailable
-            }
-            throw HTTPError.httpStatus(urlError.errorCode, urlError.localizedDescription)
+            throw mapURLError(urlError)
         } catch {
             throw HTTPError.httpStatus(0, error.localizedDescription)
+        }
+    }
+
+    private func mapURLError(_ urlError: URLError) -> HTTPError {
+        switch urlError.code {
+        case .cancelled:
+            return .cancelled
+        case .timedOut:
+            return .timedOut
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
+            return .networkUnavailable
+        default:
+            return .httpStatus(urlError.errorCode, urlError.localizedDescription)
         }
     }
 
@@ -209,6 +214,8 @@ enum FlexibleDateParser {
         }
 
         let formats = [
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+            "yyyy-MM-dd'T'HH:mm:ssZ",
             "yyyy-MM-dd'T'HH:mm:ss.SSS",
             "yyyy-MM-dd'T'HH:mm:ss",
             "yyyy-MM-dd HH:mm:ss",

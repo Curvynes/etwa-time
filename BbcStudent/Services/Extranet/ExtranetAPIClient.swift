@@ -4,19 +4,17 @@ import Foundation
 final class ExtranetAPIClient: Sendable {
     private let httpClient: HTTPClient
     private let authService: ExtranetAuthService
-    private let decoder: JSONDecoder
 
     init(httpClient: HTTPClient, authService: ExtranetAuthService) {
         self.httpClient = httpClient
         self.authService = authService
-        let jsonDecoder = JSONDecoder()
-        jsonDecoder.dateDecodingStrategy = .iso8601
-        self.decoder = jsonDecoder
     }
 
     func get<T: Decodable>(_ type: T.Type, path: String, queryItems: [URLQueryItem] = []) async throws -> T {
         let baseURL = await authService.currentConfig().apiBaseUrl
-        guard var components = URLComponents(string: baseURL + path) else {
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let normalizedPath = path.hasPrefix("/") ? path : "/\(path)"
+        guard var components = URLComponents(string: baseURL + normalizedPath) else {
             throw HTTPError.invalidURL
         }
         if !queryItems.isEmpty {
@@ -34,7 +32,7 @@ final class ExtranetAPIClient: Sendable {
             )
             return try decode(type, from: data)
         } catch HTTPError.unauthorized {
-            let refreshed = try await authService.refreshAccessToken()
+            let refreshed = try await authService.refreshAccessTokenIfNeeded(failingToken: token)
             let retryData = try await httpClient.getData(
                 from: url,
                 headers: ["Authorization": "Bearer \(refreshed.accessToken)"]
@@ -44,6 +42,9 @@ final class ExtranetAPIClient: Sendable {
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.userInfo[.extranetWeightTicks] = true
+        decoder.dateDecodingStrategy = .iso8601
         do {
             return try decoder.decode(type, from: data)
         } catch {

@@ -33,19 +33,23 @@ final class SBBTransportService: Sendable {
         to: String,
         time: String? = nil,
         isArrivalTime: Bool = true,
-        limit: Int = 5
+        limit: Int = 5,
+        now: Date = Date()
     ) async throws -> [SBBConnection] {
         let fromTrimmed = from.trimmingCharacters(in: .whitespacesAndNewlines)
         let toTrimmed = to.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !fromTrimmed.isEmpty, !toTrimmed.isEmpty else { return [] }
 
+        let cleanTime = time?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetDate = Self.targetZurichDateString(forTargetHHmm: cleanTime, now: now)
+
         var queryItems = [
             URLQueryItem(name: "from", value: fromTrimmed),
             URLQueryItem(name: "to", value: toTrimmed),
+            URLQueryItem(name: "date", value: targetDate),
             URLQueryItem(name: "limit", value: "\(max(1, min(6, limit)))")
         ]
 
-        let cleanTime = time?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let cleanTime, !cleanTime.isEmpty {
             queryItems.append(URLQueryItem(name: "time", value: cleanTime))
             queryItems.append(URLQueryItem(name: "isArrivalTime", value: isArrivalTime ? "1" : "0"))
@@ -74,15 +78,44 @@ final class SBBTransportService: Sendable {
         from: String,
         to: String,
         arrivalTime: String?,
-        limit: Int = 5
+        limit: Int = 5,
+        now: Date = Date()
     ) async throws -> [SBBConnection] {
         try await fetchConnections(
             from: from,
             to: to,
             time: arrivalTime,
             isArrivalTime: true,
-            limit: limit
+            limit: limit,
+            now: now
         )
+    }
+
+    /// Computes the Zurich target `YYYY-MM-DD` date string for SBB queries.
+    /// Rolls forward to the next day when a configured target time has already passed today by more than `graceMinutes` (default 15).
+    static func targetZurichDateString(
+        forTargetHHmm targetHHmm: String?,
+        now: Date = Date(),
+        timeZone: TimeZone = TimeZone(identifier: "Europe/Zurich") ?? .current,
+        graceMinutes: Int = 15
+    ) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+
+        var targetDay = calendar.startOfDay(for: now)
+        if let targetHHmm, let targetMins = minutesSinceMidnight(fromHHmm: targetHHmm) {
+            let comps = calendar.dateComponents([.hour, .minute], from: now)
+            let nowMins = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+            if nowMins - targetMins > graceMinutes {
+                targetDay = calendar.date(byAdding: .day, value: 1, to: targetDay) ?? targetDay
+            }
+        }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: targetDay)
     }
 
     /// Filters connections arriving on or before `targetHHmm` in `timeZone`,

@@ -63,6 +63,21 @@ struct DashboardViewModel {
             || store.preferences.weather.homePlace != nil
             || store.preferences.weather.workplacePlace != nil
             || !store.preferences.manualExams.isEmpty
+            || !store.preferences.reminders.isEmpty
+    }
+
+    var orderedReminders: [PersonalReminder] {
+        let open = store.preferences.reminders
+            .filter { !$0.isCompleted }
+            .sorted { $0.dueDate < $1.dueDate }
+        let completed = store.preferences.reminders
+            .filter(\.isCompleted)
+            .sorted { $0.dueDate > $1.dueDate }
+        return open + completed
+    }
+
+    var openRemindersCount: Int {
+        store.preferences.reminders.filter { !$0.isCompleted }.count
     }
 
     var displayedSBBConnections: [SBBConnection] {
@@ -152,7 +167,7 @@ struct DashboardViewModel {
                 hoursDetail = l10n.today
             }
         } else {
-            hoursValue = "—"
+            hoursValue = "-"
             hoursDetail = store.extranetConnection.isConnected ? l10n.noData : "Extranet"
         }
 
@@ -162,7 +177,7 @@ struct DashboardViewModel {
             gradeValue = GradeBadge.format(latest.grade)
             gradeDetail = latest.moduleName
         } else {
-            gradeValue = "—"
+            gradeValue = "-"
             gradeDetail = store.extranetConnection.isConnected ? l10n.noGradesShort : "Extranet"
         }
 
@@ -179,7 +194,7 @@ struct DashboardViewModel {
                 deadlineDetail = l10n.upcomingShort
             }
         } else {
-            deadlineValue = "—"
+            deadlineValue = "-"
             deadlineDetail = store.moodleConnection.isConnected ? l10n.noData : "Moodle"
         }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Clean BBC container surface bounded by a soft 1pt border.
+/// Clean BBC editorial container surface using a borderless 20pt architectural block.
 struct SectionContainer<Content: View>: View {
     private let padding: CGFloat
     private let content: Content
@@ -18,10 +18,7 @@ struct SectionContainer<Content: View>: View {
                 RoundedRectangle(cornerRadius: BBCTheme.Radius.container, style: .continuous)
                     .fill(BBCTheme.Colors.surface)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: BBCTheme.Radius.container, style: .continuous)
-                    .stroke(BBCTheme.Colors.border, lineWidth: BBCTheme.Border.hairline)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: BBCTheme.Radius.container, style: .continuous))
     }
 }
 

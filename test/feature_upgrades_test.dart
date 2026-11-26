@@ -1,0 +1,2009 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:bbc_student/app/app_container.dart';
+import 'package:bbc_student/app/app_store.dart';
+import 'package:bbc_student/core/core.dart';
+import 'package:bbc_student/data/data.dart';
+import 'package:bbc_student/domain/domain.dart';
+import 'package:bbc_student/ui/core/sheets/outlook_login_sheet.dart';
+import 'package:bbc_student/ui/core/ui_core.dart';
+import 'package:bbc_student/ui/features/calendar/calendar_view.dart';
+import 'package:bbc_student/ui/features/calendar/calendar_view_model.dart';
+import 'package:bbc_student/ui/features/dashboard/dashboard_view.dart';
+import 'package:bbc_student/ui/features/grades/grades_view.dart';
+import 'package:bbc_student/ui/features/settings/settings_view.dart';
+import 'package:bbc_student/ui/features/working_hours/working_hours_view.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _StubDeviceCalendarService extends DeviceCalendarService {
+  _StubDeviceCalendarService({
+    required this.status,
+    required this.calendars,
+    required this.events,
+  }) : super(enablePlatformChannels: false);
+
+  final DeviceCalendarAuthStatus status;
+  final List<DeviceCalendarSummary> calendars;
+  final List<DeviceCalendarEvent> events;
+
+  @override
+  Future<DeviceCalendarAuthStatus> getAuthorizationStatus() async => status;
+
+  @override
+  Future<bool> requestAccess() async =>
+      status == DeviceCalendarAuthStatus.granted;
+
+  @override
+  Future<List<DeviceCalendarSummary>> availableCalendars() async => calendars;
+
+  @override
+  Future<List<DeviceCalendarEvent>> fetchEvents({
+    required Set<String> calendarIDs,
+    DateTime? windowStart,
+    DateTime? windowEnd,
+  }) async {
+    return events.where((e) => calendarIDs.contains(e.calendarID)).toList();
+  }
+}
+
+AppStore _createTestStore({
+  DisplayPreferences? preferences,
+  DeviceCalendarService? deviceCalendarService,
+  http.Client? rawHttpClient,
+  LocalCacheStore? cacheStore,
+}) {
+  final prefs = preferences ??
+      DisplayPreferences(
+        hasCompletedOnboarding: true,
+        userDisplayName: 'Alex',
+      );
+  final resolvedCache = cacheStore ??
+      LocalCacheStore(
+        directory: Directory.systemTemp.createTempSync('bbc_wave4_test_'),
+        enablePlatformChannels: false,
+      );
+  final resolvedHttp = HttpClient(
+    client: rawHttpClient ??
+        MockClient((request) async {
+          if (request.url.path.contains('/api/person/v1/person/')) {
+            return http.Response(
+              '{"pid":"1","forename":"Alex","surname":"Test"}',
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/config.json')) {
+            return http.Response('{}', 200);
+          }
+          return http.Response('[]', 200);
+        }),
+  );
+
+  final store = AppStore(
+    container: AppContainer(
+      enablePlatformChannels: false,
+      cacheStore: resolvedCache,
+      preferencesStore: InMemoryPreferencesStore(prefs),
+      tokenStore: InMemorySecureTokenStore(),
+      httpClient: resolvedHttp,
+      deviceCalendarService: deviceCalendarService,
+    ),
+    enablePlatformChannels: false,
+  );
+  store.updatePreferences((p) {
+    p.language = prefs.language;
+    p.appearance = prefs.appearance;
+    p.defaultCalendarMode = prefs.defaultCalendarMode;
+    p.userDisplayName = prefs.userDisplayName;
+    p.hasCompletedOnboarding = prefs.hasCompletedOnboarding;
+    p.showBMSTab = prefs.showBMSTab;
+    p.manualGrades = prefs.manualGrades;
+    p.manualExams = prefs.manualExams;
+    p.weather = prefs.weather;
+    p.commute = prefs.commute;
+    p.useTamGradesForBms = prefs.useTamGradesForBms;
+    p.useTamGradesForBerufsschule = prefs.useTamGradesForBerufsschule;
+    p.tamBackgroundSyncIntervalMinutes = prefs.tamBackgroundSyncIntervalMinutes;
+    p.selectedDeviceCalendarIDs = prefs.selectedDeviceCalendarIDs;
+    p.hasConfiguredDeviceCalendars = prefs.hasConfiguredDeviceCalendars;
+  });
+  store.isShowingOnboarding = false;
+  return store;
+}
+
+Widget _wrapWithApp(Widget child, {AppLanguage language = AppLanguage.german}) {
+  return MaterialApp(
+    theme: BbcTheme.light(),
+    darkTheme: BbcTheme.dark(),
+    locale: language == AppLanguage.german
+        ? const Locale('de', 'CH')
+        : const Locale('en', 'GB'),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [
+      Locale('de', 'CH'),
+      Locale('de'),
+      Locale('en', 'GB'),
+      Locale('en'),
+    ],
+    home: child,
+  );
+}
+
+String _meteoSwissPlzPayload(double tempC) {
+  return jsonEncode({
+    'currentWeather': {
+      'time': 1795436400000,
+      'icon': 1,
+      'iconV2': 1,
+      'temperature': tempC,
+    },
+    'forecast': [
+      {
+        'dayDate': '2026-11-26',
+        'temperatureMin': tempC - 3.0,
+        'temperatureMax': tempC + 4.0,
+        'precipitation': 0.0,
+        'iconDayV2': 1,
+      },
+    ],
+  });
+}
+
+void main() {
+  setUpAll(() async {
+    ZurichTime.ensureInitialized();
+    await Future.wait([
+      initializeDateFormatting('de_CH'),
+      initializeDateFormatting('en_GB'),
+    ]);
+  });
+
+  group('Experimental Grade Source Toggles', () {
+    test('uses Extranet BMS/Berufsschule by default, toggles independently, and preserves manual + BBC grades', () async {
+      final tempDir = Directory.systemTemp.createTempSync('bbc_grades_toggle_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final cacheStore = LocalCacheStore(
+        directory: tempDir,
+        enablePlatformChannels: false,
+      );
+
+      final extranetSnapshot = ExtranetDashboardSnapshot(
+        grades: [
+          ExtranetGrade(
+            id: 'ext-bms-1',
+            personID: 'ext-1',
+            moduleID: 'math',
+            grade: 4.5,
+            weight: 1.0,
+            moduleName: 'Mathematik',
+            institutionName: 'BMS Zürich',
+            createdAt: DateTime.utc(2026, 11, 10),
+          ),
+          ExtranetGrade(
+            id: 'ext-voc-1',
+            personID: 'ext-1',
+            moduleID: 'm183',
+            grade: 5.0,
+            weight: 1.0,
+            moduleName: 'Modul 183',
+            institutionName: 'TBZ Berufsschule',
+            createdAt: DateTime.utc(2026, 11, 11),
+          ),
+          ExtranetGrade(
+            id: 'ext-bbc-1',
+            personID: 'ext-1',
+            moduleID: 'm187',
+            grade: 5.5,
+            weight: 1.0,
+            moduleName: 'Modul 187 · Grundlagen ICT',
+            institutionName: 'BBC Bern',
+            createdAt: DateTime.utc(2026, 11, 12),
+          ),
+        ],
+      );
+
+      await cacheStore.save<ExtranetDashboardSnapshot>(
+        AppCacheKey.extranetSnapshot,
+        extranetSnapshot,
+        (s) => s.toJson(),
+        syncedAt: DateTime.utc(2026, 11, 20),
+      );
+
+      final manualBms = ManualGradeEntry(
+        id: 'man-bms-1',
+        school: SchoolGradeCategory.bms,
+        subject: 'Physik',
+        title: 'Labor',
+        grade: 5.25,
+        date: DateTime.utc(2026, 11, 15),
+      );
+      final manualBbc = ManualGradeEntry(
+        id: 'man-bbc-1',
+        school: SchoolGradeCategory.bbc,
+        subject: 'Modul 106',
+        title: 'LB',
+        grade: 5.75,
+        date: DateTime.utc(2026, 11, 16),
+      );
+
+      final store = _createTestStore(
+        cacheStore: cacheStore,
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          manualGrades: [manualBms, manualBbc],
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await store.bootstrap();
+
+      store.applyTAMSyncResult(
+        TAMSyncPayload(
+          schoolSlug: 'bmz',
+          grades: [
+            ExtranetGrade(
+              id: 'bms-math-1',
+              grade: 5.2,
+              weight: 1.0,
+              moduleName: 'Mathematik',
+              createdAt: DateTime.utc(2026, 11, 13),
+            ),
+          ],
+        ),
+        vocationalOverride: false,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      store.applyTAMSyncResult(
+        TAMSyncPayload(
+          schoolSlug: 'tbz',
+          grades: [
+            ExtranetGrade(
+              id: 'voc-183-1',
+              grade: 5.8,
+              weight: 1.0,
+              moduleName: 'Modul 183',
+              createdAt: DateTime.utc(2026, 11, 14),
+            ),
+          ],
+        ),
+        vocationalOverride: true,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Default: Extranet BMS + Extranet Berufsschule + Extranet BBC + manual
+      expect(store.preferences.useTamGradesForBms, isFalse);
+      expect(store.preferences.useTamGradesForBerufsschule, isFalse);
+      var ids = store.combinedGrades.map((g) => g.id).toSet();
+      expect(ids, containsAll([
+        'ext-bms-1',
+        'ext-voc-1',
+        'ext-bbc-1',
+        'manual-man-bms-1',
+        'manual-man-bbc-1',
+      ]));
+      expect(ids, isNot(contains('tam-bms-bmz-bms-math-1')));
+      expect(ids, isNot(contains('tam-vocational-tbz-voc-183-1')));
+
+      // Switch BMS independently to TAM
+      store.setUseTamGradesForBms(true);
+      ids = store.combinedGrades.map((g) => g.id).toSet();
+      expect(ids, containsAll([
+        'tam-bms-bmz-bms-math-1',
+        'ext-voc-1',
+        'ext-bbc-1',
+        'manual-man-bms-1',
+        'manual-man-bbc-1',
+      ]));
+      expect(ids, isNot(contains('ext-bms-1')));
+      expect(ids, isNot(contains('tam-vocational-tbz-voc-183-1')));
+
+      // Switch Berufsschule independently to TAM while BMS is back on Extranet
+      store.setUseTamGradesForBms(false);
+      store.setUseTamGradesForBerufsschule(true);
+      ids = store.combinedGrades.map((g) => g.id).toSet();
+      expect(ids, containsAll([
+        'ext-bms-1',
+        'tam-vocational-tbz-voc-183-1',
+        'ext-bbc-1',
+        'manual-man-bms-1',
+        'manual-man-bbc-1',
+      ]));
+      expect(ids, isNot(contains('tam-bms-bmz-bms-math-1')));
+      expect(ids, isNot(contains('ext-voc-1')));
+
+      // Both on TAM still preserves manual + BBC grades
+      store.setUseTamGradesForBms(true);
+      ids = store.combinedGrades.map((g) => g.id).toSet();
+      expect(ids, containsAll([
+        'tam-bms-bmz-bms-math-1',
+        'tam-vocational-tbz-voc-183-1',
+        'ext-bbc-1',
+        'manual-man-bms-1',
+        'manual-man-bbc-1',
+      ]));
+      expect(ids, isNot(contains('ext-bms-1')));
+      expect(ids, isNot(contains('ext-voc-1')));
+
+      // Let unawaited cache writes from applyTAMSyncResult settle before tempDir cleanup.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+  });
+
+  group('TAM Background Refresh & Notifications', () {
+    test('BackgroundRefreshPolicy evaluates fetchTAMGrades on 30m vs 60m interval', () {
+      final now = ZurichTime.wallClockToUtc(2026, 11, 26, 10, 0);
+      final prefs30 = DisplayPreferences(
+        tamBackgroundSyncIntervalMinutes: 30,
+        notifications: NotificationPreferences(
+          isEnabled: true,
+          notifyNewGrades: true,
+          notifyExtranetApprovals: false,
+          notifyCancelledSchoolLessons: false,
+          notifyCancelledTrains: false,
+        ),
+      );
+      final prefs60 = DisplayPreferences(
+        tamBackgroundSyncIntervalMinutes: 60,
+        notifications: NotificationPreferences(
+          isEnabled: true,
+          notifyNewGrades: true,
+          notifyExtranetApprovals: false,
+          notifyCancelledSchoolLessons: false,
+          notifyCancelledTrains: false,
+        ),
+      );
+
+      expect(
+        BackgroundRefreshPolicy.effectiveTamInterval(prefs30),
+        const Duration(minutes: 30),
+      );
+      expect(
+        BackgroundRefreshPolicy.effectiveTamInterval(prefs60),
+        const Duration(minutes: 60),
+      );
+
+      // At 35m elapsed: due for 30m, NOT due for 60m
+      final plan30At35m = BackgroundRefreshPolicy.evaluate(
+        BackgroundRefreshContext(
+          now: now,
+          isLowPowerModeEnabled: false,
+          isOffline: false,
+          notificationAuthGranted: true,
+          hasExtranetToken: false,
+          hasTAMSession: true,
+          preferences: prefs30,
+          lastTAMCheckAt: now.subtract(const Duration(minutes: 35)),
+        ),
+      );
+      expect(plan30At35m.shouldRun, isTrue);
+      expect(plan30At35m.fetchTAMGrades, isTrue);
+
+      final plan60At35m = BackgroundRefreshPolicy.evaluate(
+        BackgroundRefreshContext(
+          now: now,
+          isLowPowerModeEnabled: false,
+          isOffline: false,
+          notificationAuthGranted: true,
+          hasExtranetToken: false,
+          hasTAMSession: true,
+          preferences: prefs60,
+          lastTAMCheckAt: now.subtract(const Duration(minutes: 35)),
+        ),
+      );
+      expect(plan60At35m.shouldRun, isFalse);
+      expect(plan60At35m.fetchTAMGrades, isFalse);
+      expect(
+        plan60At35m.bailoutReason,
+        BackgroundRefreshBailoutReason.nothingScheduledOrDue,
+      );
+
+      // At 61m elapsed: due for 60m
+      final plan60At61m = BackgroundRefreshPolicy.evaluate(
+        BackgroundRefreshContext(
+          now: now,
+          isLowPowerModeEnabled: false,
+          isOffline: false,
+          notificationAuthGranted: true,
+          hasExtranetToken: false,
+          hasTAMSession: true,
+          preferences: prefs60,
+          lastTAMCheckAt: now.subtract(const Duration(minutes: 61)),
+        ),
+      );
+      expect(plan60At61m.shouldRun, isTrue);
+      expect(plan60At61m.fetchTAMGrades, isTrue);
+    });
+
+    test('SyncChangeDetector.detectNewTAMGrades produces NotificationCategory.newGrade for new IDs', () {
+      final oldGrade = ExtranetGrade(
+        id: 'tam-bms-bmz-1',
+        grade: 5.0,
+        moduleName: 'Mathematik',
+      );
+      final newGrade = ExtranetGrade(
+        id: 'tam-bms-bmz-2',
+        grade: 5.5,
+        moduleName: 'Physik',
+      );
+      final prefs = NotificationPreferences(
+        isEnabled: true,
+        notifyNewGrades: true,
+      );
+
+      final payloads = SyncChangeDetector.detectNewTAMGrades(
+        previous: [oldGrade],
+        current: [oldGrade, newGrade],
+        preferences: prefs,
+        language: AppLanguage.german,
+      );
+
+      expect(payloads.length, 1);
+      expect(payloads.single.category, NotificationCategory.newGrade);
+      expect(payloads.single.id, 'tam-grade-tam-bms-bmz-2');
+      expect(payloads.single.title, contains('Physik'));
+      expect(payloads.single.body, contains('5.5'));
+      expect(payloads.single.body, contains('TAM'));
+
+      // Empty baseline does not notify to avoid initial-import flood
+      expect(
+        SyncChangeDetector.detectNewTAMGrades(
+          previous: const [],
+          current: [oldGrade, newGrade],
+          preferences: prefs,
+          language: AppLanguage.german,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('Local-Only Encrypted Credential Store', () {
+    test('save, load, savedServices, delete, clearAll round-trip cleanly', () async {
+      final tokenStore = InMemorySecureTokenStore();
+      final credStore = LocalCredentialStore(tokenStore);
+
+      expect(await credStore.savedServices(), isEmpty);
+      expect(await credStore.load(LoginServiceKind.tamBms), isNull);
+
+      final bmsCred = SavedLoginCredential(
+        username: 'alex.muster@stud.bmz.ch',
+        password: 'super-secret-password',
+        updatedAt: DateTime.utc(2026, 11, 26, 8, 30),
+      );
+      final outlookCred = SavedLoginCredential(
+        username: 'alex.muster@bbcag.ch',
+        password: 'outlook-secret-password',
+        updatedAt: DateTime.utc(2026, 11, 26, 8, 31),
+      );
+
+      await credStore.save(LoginServiceKind.tamBms, bmsCred);
+      await credStore.save(LoginServiceKind.outlook, outlookCred);
+
+      final loadedBms = await credStore.load(LoginServiceKind.tamBms);
+      expect(loadedBms, bmsCred);
+      expect(
+        await credStore.savedServices(),
+        {LoginServiceKind.tamBms, LoginServiceKind.outlook},
+      );
+
+      await credStore.delete(LoginServiceKind.tamBms);
+      expect(await credStore.load(LoginServiceKind.tamBms), isNull);
+      expect(await credStore.savedServices(), {LoginServiceKind.outlook});
+
+      await credStore.clearAll();
+      expect(await credStore.savedServices(), isEmpty);
+      expect(await credStore.load(LoginServiceKind.outlook), isNull);
+    });
+  });
+
+  group('All-Day Holiday Relevance Filter', () {
+    test('hides far-future holiday/teacher-training notices, keeps current/next week, and keeps normal lessons/exams', () {
+      // Thursday 2026-11-26: current week Mon 23 Nov..Sun 29 Nov; next week Mon 30 Nov..Sun 6 Dec.
+      final now = ZurichTime.wallClockToUtc(2026, 11, 26, 9, 0);
+
+      final currentWeekHoliday = UnifiedCalendarEvent(
+        id: 'hol-curr',
+        title: 'Herbstferien',
+        startDate: ZurichTime.wallClockToUtc(2026, 11, 24),
+        endDate: ZurichTime.wallClockToUtc(2026, 11, 25),
+        isAllDay: true,
+        source: DataSourceKind.tamIntranet,
+        category: CalendarEventCategory.lesson,
+      );
+      final nextWeekTraining = UnifiedCalendarEvent(
+        id: 'train-next',
+        title: 'Weiterbildung Lehrpersonen (unterrichtsfrei)',
+        startDate: ZurichTime.wallClockToUtc(2026, 12, 3),
+        endDate: ZurichTime.wallClockToUtc(2026, 12, 4),
+        isAllDay: true,
+        source: DataSourceKind.tamIntranet,
+        category: CalendarEventCategory.lesson,
+      );
+      final farFutureFerien = UnifiedCalendarEvent(
+        id: 'hol-far',
+        title: 'Weihnachtsferien',
+        startDate: ZurichTime.wallClockToUtc(2026, 12, 21),
+        endDate: ZurichTime.wallClockToUtc(2027, 1, 3),
+        isAllDay: true,
+        source: DataSourceKind.tamIntranet,
+        category: CalendarEventCategory.lesson,
+      );
+      final farFutureTraining = UnifiedCalendarEvent(
+        id: 'train-far',
+        title: 'Weiterbildung Lehrpersonen',
+        startDate: ZurichTime.wallClockToUtc(2027, 1, 15),
+        endDate: ZurichTime.wallClockToUtc(2027, 1, 16),
+        isAllDay: true,
+        source: DataSourceKind.icsTimetable,
+        category: CalendarEventCategory.lesson,
+      );
+      final farFutureTimedLesson = UnifiedCalendarEvent(
+        id: 'lesson-far',
+        title: 'Mathematik',
+        startDate: ZurichTime.wallClockToUtc(2027, 1, 15, 8, 15),
+        endDate: ZurichTime.wallClockToUtc(2027, 1, 15, 9, 45),
+        isAllDay: false,
+        source: DataSourceKind.tamIntranet,
+        category: CalendarEventCategory.lesson,
+      );
+      final farFutureTimedExam = UnifiedCalendarEvent(
+        id: 'exam-far',
+        title: 'Prüfung vor Ferien',
+        startDate: ZurichTime.wallClockToUtc(2026, 12, 18, 10, 0),
+        endDate: ZurichTime.wallClockToUtc(2026, 12, 18, 11, 0),
+        isAllDay: false,
+        source: DataSourceKind.extranet,
+        category: CalendarEventCategory.exam,
+      );
+
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          currentWeekHoliday,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          nextWeekTraining,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          farFutureFerien,
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          farFutureTraining,
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          farFutureTimedLesson,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        CalendarNoticeFilter.shouldShowInAgendaOrOverview(
+          farFutureTimedExam,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('Outlook Pick-Before-Display', () {
+    test('parseCalendarsResponse defaults isSelected=false, refreshDeviceCalendars does not auto-enable, and unifiedCalendarEvents includes only selected Outlook calendars', () async {
+      final raw = jsonEncode({
+        'accountEmail': 'alex@bbcag.ch',
+        'calendars': [
+          {'id': 'cal-work', 'name': 'Kalender', 'colorHex': '#0078D4'},
+          {'id': 'cal-team', 'name': 'Team Ferien', 'colorHex': '#107C10'},
+        ],
+      });
+
+      final parsed = OutlookCalendarService.parseCalendarsResponse(raw);
+      expect(parsed.accountEmail, 'alex@bbcag.ch');
+      expect(parsed.calendars.length, 2);
+      expect(parsed.calendars.every((c) => !c.isSelected), isTrue);
+
+      final stubDeviceCal = _StubDeviceCalendarService(
+        status: DeviceCalendarAuthStatus.granted,
+        calendars: const [
+          DeviceCalendarSummary(
+            id: 'dev-1',
+            title: 'Privat',
+            sourceTitle: 'Outlook',
+            isOutlookSource: true,
+          ),
+        ],
+        events: [
+          DeviceCalendarEvent(
+            id: 'dev-ev-1',
+            calendarID: 'dev-1',
+            calendarTitle: 'Privat',
+            title: 'Unselected Device Event',
+            startDate: ZurichTime.wallClockToUtc(2026, 11, 27, 10, 0),
+            endDate: ZurichTime.wallClockToUtc(2026, 11, 27, 11, 0),
+            isAllDay: false,
+            isOutlookSource: true,
+          ),
+        ],
+      );
+
+      final store = _createTestStore(deviceCalendarService: stubDeviceCal);
+      addTearDown(store.dispose);
+
+      // refreshDeviceCalendars must NOT auto-select calendars without user pick
+      await store.refreshDeviceCalendars();
+      expect(store.availableDeviceCalendars.length, 1);
+      expect(store.preferences.selectedDeviceCalendarIDs, isEmpty);
+      expect(
+        store.unifiedCalendarEvents
+            .where((e) => e.title == 'Unselected Device Event'),
+        isEmpty,
+      );
+
+      // Apply Outlook calendars with only 'cal-work' selected
+      final choices = [
+        parsed.calendars[0].copyWith(isSelected: true),
+        parsed.calendars[1].copyWith(isSelected: false),
+      ];
+      final evWork = ICSEvent(
+        id: 'ev-work-1',
+        title: 'Daily Standup',
+        startDate: ZurichTime.wallClockToUtc(2026, 11, 26, 9, 0),
+        endDate: ZurichTime.wallClockToUtc(2026, 11, 26, 9, 30),
+        isAllDay: false,
+      );
+      final evTeam = ICSEvent(
+        id: 'ev-team-1',
+        title: 'Hidden Team Event',
+        startDate: ZurichTime.wallClockToUtc(2026, 11, 26, 14, 0),
+        endDate: ZurichTime.wallClockToUtc(2026, 11, 26, 15, 0),
+        isAllDay: false,
+      );
+
+      await store.applyOutlookSelection(
+        accountEmail: parsed.accountEmail!,
+        calendars: choices,
+        eventsByCalendarId: {
+          'cal-work': [evWork],
+          'cal-team': [evTeam],
+        },
+      );
+
+      final unifiedTitles =
+          store.unifiedCalendarEvents.map((e) => e.title).toSet();
+      expect(unifiedTitles, contains('Daily Standup'));
+      expect(unifiedTitles, isNot(contains('Hidden Team Event')));
+
+      // Unselecting removes events immediately
+      await store.toggleOutlookCalendarChoice('cal-work');
+      expect(
+        store.unifiedCalendarEvents.map((e) => e.title),
+        isNot(contains('Daily Standup')),
+      );
+    });
+
+    test('parseCalendarsResponse supports OWA CalendarGroups payloads and scripts stay CSP-safe without eval/Function', () {
+      final owaRaw = jsonEncode({
+        'Body': {
+          'ResponseMessages': {
+            'Items': [
+              {
+                'CalendarGroups': [
+                  {
+                    'Calendars': [
+                      {
+                        'FolderId': {'Id': 'AAMkCal1'},
+                        'CalendarName': 'Meine Termine',
+                        'CalendarColor': '#0078D4',
+                      },
+                      {
+                        'FolderId': {'Id': 'AAMkCal2'},
+                        'DisplayName': 'Ferienplan',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        'accountEmail': 'student@bbcag.ch',
+      });
+
+      final parsed = OutlookCalendarService.parseCalendarsResponse(owaRaw);
+      expect(parsed.accountEmail, 'student@bbcag.ch');
+      expect(parsed.calendars.length, 2);
+      expect(parsed.calendars[0].name, 'Meine Termine');
+      expect(parsed.calendars[1].name, 'Ferienplan');
+      expect(parsed.calendars.every((c) => !c.isSelected), isTrue);
+
+      final eventsRaw = jsonEncode({
+        'AAMkCal1': [
+          {
+            'ItemId': {'Id': 'item-1'},
+            'Subject': 'JavaFX Scene Navigator',
+            'Start': '2026-11-26T12:00:00Z',
+            'End': '2026-11-26T13:00:00Z',
+            'Location': {'DisplayName': 'Attrium'},
+            'IsAllDayEvent': false,
+          },
+        ],
+      });
+      final events = OutlookCalendarService.parseEventsResponse(
+        eventsRaw,
+        calendarNamesById: const {'AAMkCal1': 'Meine Termine'},
+      );
+      expect(events['AAMkCal1']?.length, 1);
+      expect(events['AAMkCal1']!.single.title, 'JavaFX Scene Navigator');
+      expect(events['AAMkCal1']!.single.location, 'Attrium');
+
+      for (final script in [
+        OutlookCalendarService.installPassiveObserverScript,
+        OutlookCalendarService.extractUserAndCalendarsScript,
+        OutlookCalendarService.buildFetchEventsScript(
+          const ['AAMkCal1', 'shared:team@bbcag.ch'],
+          DateTime.utc(2026, 11, 20),
+          DateTime.utc(2026, 12, 20),
+          ownerEmailsByCalendarId: const {'AAMkCal1': 'shared@bbcag.ch'},
+        ),
+      ]) {
+        expect(script.contains('eval('), isFalse);
+        expect(script.contains('new Function'), isFalse);
+        expect(script.contains('AsyncFn'), isFalse);
+      }
+
+      // Shared & group calendar discovery checks
+      expect(
+        OutlookCalendarService.extractUserAndCalendarsScript,
+        contains('calendarGroups'),
+      );
+      expect(
+        OutlookCalendarService.extractUserAndCalendarsScript,
+        contains('GetCalendarFolders'),
+      );
+      expect(
+        OutlookCalendarService.extractUserAndCalendarsScript,
+        contains('GetUserUnifiedGroups'),
+      );
+      expect(
+        OutlookCalendarService.extractUserAndCalendarsScript
+            .contains('if (calendars.length === 0) {\n  const restHeaders'),
+        isFalse,
+      );
+
+      final sharedRaw = jsonEncode({
+        'accountEmail': 'student@bbcag.ch',
+        'calendars': [
+          {
+            'id': 'cal-own',
+            'name': 'Calendar',
+            'ownerEmail': 'student@bbcag.ch',
+          },
+          {
+            'id': 'cal-shared',
+            'name': 'Team Schichtplan',
+            'ownerEmail': 'team@bbcag.ch',
+            'isShared': true,
+          },
+        ],
+      });
+      final sharedParsed =
+          OutlookCalendarService.parseCalendarsResponse(sharedRaw);
+      expect(sharedParsed.calendars.length, 2);
+      expect(sharedParsed.calendars[0].accountEmail, 'student@bbcag.ch');
+      expect(sharedParsed.calendars[1].accountEmail, 'team@bbcag.ch');
+      expect(sharedParsed.calendars.every((c) => !c.isSelected), isTrue);
+    });
+  });
+
+  group('UI / Layout Widget Tests (390x844)', () {
+    testWidgets('SectionHeader keeps trailing icon on right edge with zero overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(
+                    title: 'Zug heute',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.swap_horiz_rounded),
+                      onPressed: () {},
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionHeader(
+                    title: 'Wetter',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.refresh_rounded),
+                      onPressed: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final headerRect = tester.getRect(find.byType(SectionHeader).first);
+      final swapRect = tester.getRect(
+        find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded),
+      );
+      expect(swapRect.right, closeTo(headerRect.right, 1.5));
+      expect(swapRect.center.dx, greaterThan(300));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DashboardView Weather renders 1 location, 2 locations, loading (isSyncing), and error with retry CTA without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // 1 & 2 locations + loading + error
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          weather: WeatherPreferences(
+            homePlace: BBCCampus.zurich.weatherPlace,
+          ),
+        ),
+        rawHttpClient: MockClient((request) async {
+          if (request.url.host == 'app-prod-ws.meteoswiss-app.ch') {
+            return http.Response(_meteoSwissPlzPayload(7.0), 200);
+          }
+          if (request.url.host == 'api.open-meteo.com') {
+            return http.Response(
+              jsonEncode({
+                'current': {
+                  'temperature_2m': 7.0,
+                  'weather_code': 1,
+                },
+                'daily': {
+                  'weather_code': [1],
+                  'temperature_2m_max': [10.0],
+                  'temperature_2m_min': [3.0],
+                  'precipitation_probability_max': [10],
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      addTearDown(store.dispose);
+
+      // 1 location
+      await tester.runAsync(() => store.refreshWeather());
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: store)));
+      await tester.pumpAndSettle();
+      expect(find.text('ZÜRICH'), findsNothing);
+      expect(find.text('Bbc Zürich'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 2 locations
+      store.updatePreferences((p) {
+        p.weather.workplacePlace = BBCCampus.stGallen.weatherPlace;
+      });
+      await tester.runAsync(() => store.refreshWeather());
+      await tester.pumpAndSettle();
+      expect(find.text('Bbc Zürich'), findsOneWidget);
+      expect(find.text('Bbc St. Gallen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Error state with retry CTA (fresh store with no cached snapshots)
+      final errStore = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          weather: WeatherPreferences(
+            homePlace: BBCCampus.zurich.weatherPlace,
+          ),
+        ),
+        rawHttpClient: MockClient((request) async {
+          if (request.url.host == 'app-prod-ws.meteoswiss-app.ch' ||
+              request.url.host == 'api.open-meteo.com') {
+            return http.Response('error', 503);
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      addTearDown(errStore.dispose);
+      await tester.runAsync(() => errStore.refreshWeather());
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: errStore)));
+      await tester.pumpAndSettle();
+      expect(errStore.weatherSync.lastError, isNotNull);
+      expect(find.text('Erneut versuchen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Loading state (isSyncing == true)
+      final holdWeather = Completer<http.Response>();
+      final loadStore = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          weather: WeatherPreferences(
+            homePlace: BBCCampus.zurich.weatherPlace,
+          ),
+        ),
+        rawHttpClient: MockClient((request) async {
+          if (request.url.host == 'app-prod-ws.meteoswiss-app.ch') {
+            return holdWeather.future;
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      addTearDown(() {
+        if (!holdWeather.isCompleted) {
+          holdWeather.complete(http.Response(_meteoSwissPlzPayload(6.0), 200));
+        }
+        loadStore.dispose();
+      });
+
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: loadStore)));
+      Future<void>? pendingRefresh;
+      await tester.runAsync(() async {
+        pendingRefresh = loadStore.refreshWeather();
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pump();
+      expect(loadStore.weatherSync.isSyncing, isTrue);
+      expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+
+      await tester.runAsync(() async {
+        holdWeather.complete(http.Response(_meteoSwissPlzPayload(6.0), 200));
+        await pendingRefresh;
+      });
+      await tester.pumpAndSettle();
+      expect(loadStore.weatherSync.isSyncing, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('CalendarView renders strictly ONE Stundenplan card even with multiple quarters', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final starts = SchoolQuarterCalendar.defaultStarts;
+      expect(starts.length, greaterThanOrEqualTo(4));
+
+      // Pick the current quarter and the next upcoming quarter so both satisfy t.end.isAfter(now)
+      final nowUtc = DateTime.now().toUtc();
+      final currentOrFutureStarts = <DateTime>[];
+      for (var i = 0; i + 1 < starts.length; i++) {
+        if (starts[i + 1].isAfter(nowUtc)) {
+          currentOrFutureStarts.add(starts[i]);
+        }
+      }
+      expect(currentOrFutureStarts.length, greaterThanOrEqualTo(2));
+
+      final q1Start = currentOrFutureStarts[0];
+      final q2Start = currentOrFutureStarts[1];
+      DateTime firstMondayOnOrAfter(DateTime start) {
+        var d = start;
+        while (ZurichTime.gregorianWeekday(d) != 2) {
+          d = ZurichTime.addZurichDays(d, 1);
+        }
+        return ZurichTime.wallClockToUtc(
+          ZurichTime.toZurich(d).year,
+          ZurichTime.toZurich(d).month,
+          ZurichTime.toZurich(d).day,
+          8,
+          15,
+        );
+      }
+
+      final monQ1 = firstMondayOnOrAfter(q1Start);
+      final monQ2 = firstMondayOnOrAfter(q2Start);
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      await tester.runAsync(() async {
+        store.applyTAMSyncResult(
+          TAMSyncPayload(
+            schoolSlug: 'bmz',
+            events: [
+              ICSEvent(
+                id: 'q1-math',
+                title: 'Mathematik Q1',
+                location: '101',
+                startDate: monQ1,
+                endDate: monQ1.add(const Duration(minutes: 90)),
+                isAllDay: false,
+              ),
+              ICSEvent(
+                id: 'q2-phys',
+                title: 'Physik Q2',
+                location: '202',
+                startDate: monQ2,
+                endDate: monQ2.add(const Duration(minutes: 90)),
+                isAllDay: false,
+              ),
+            ],
+          ),
+          vocationalOverride: false,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+
+      await tester.pumpWidget(_wrapWithApp(CalendarView(store: store)));
+      await tester.pumpAndSettle();
+
+      // Strictly ONE quarterly Stundenplan card on screen
+      expect(find.text('Stundenplan · Montag & Dienstag'), findsOneWidget);
+      expect(find.text('Intelligenter Kalender'), findsNothing);
+      expect(find.textContaining('Mi - Fr'), findsNothing);
+      expect(find.text('Mo/Di Stundenplan · Mi-Fr Kalender'), findsOneWidget);
+
+      final splitBefore = store.preferences.smartWeekdayCalendarSplit;
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(store.preferences.smartWeekdayCalendarSplit, !splitBefore);
+
+      // Expand it and verify quarter switcher shows multiple quarters inside the single card
+      await tester.tap(find.text('Stundenplan · Montag & Dienstag'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(' / 2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GradesView renders uniform module cards & uniform single-line long exam rows without Tippe für alle Noten or overflow at 390x844', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const longExamTitle =
+          'Leistungsbeurteilung 2: Verteilte Systeme, Authentifizierung, Token-Persistenz und sichere Netzwerkarchitektur';
+      expect(longExamTitle.length, greaterThan(80));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          manualGrades: [
+            ManualGradeEntry(
+              id: 'm183-1',
+              school: SchoolGradeCategory.berufsschule,
+              subject: 'Modul 183',
+              title: longExamTitle,
+              grade: 5.5,
+              weightDisplay: '1',
+              date: DateTime.utc(2026, 11, 20),
+            ),
+            ManualGradeEntry(
+              id: 'm183-2',
+              school: SchoolGradeCategory.berufsschule,
+              subject: 'Modul 183',
+              title: 'Kurze LB',
+              grade: 5.0,
+              weightDisplay: '0.5',
+              date: DateTime.utc(2026, 11, 22),
+            ),
+            ManualGradeEntry(
+              id: 'm162-1',
+              school: SchoolGradeCategory.berufsschule,
+              subject: 'Modul 162',
+              title: 'Datenmodellierung',
+              grade: 5.25,
+              weightDisplay: '1',
+              date: DateTime.utc(2026, 11, 21),
+            ),
+          ],
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(GradesView(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tippe für alle Noten'), findsNothing);
+      expect(find.text('Tippen für alle Noten'), findsNothing);
+      expect(find.text('Modul 183'), findsOneWidget);
+      expect(find.text('Modul 162'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final m183Box = find.ancestor(
+        of: find.text('Modul 183'),
+        matching: find.byType(ConstrainedBox),
+      ).first;
+      final m162Box = find.ancestor(
+        of: find.text('Modul 162'),
+        matching: find.byType(ConstrainedBox),
+      ).first;
+      final m183Rect = tester.getRect(m183Box);
+      final m162Rect = tester.getRect(m162Box);
+      expect(m183Rect.height, greaterThanOrEqualTo(74));
+      expect(m183Rect.height, closeTo(m162Rect.height, 0.5));
+
+      // Expand Modul 183 to reveal long single-line exam row and short row
+      await tester.tap(find.text('Modul 183'));
+      await tester.pumpAndSettle();
+
+      final longTitleFinder = find.text(longExamTitle);
+      final shortTitleFinder = find.text('Kurze LB');
+      expect(longTitleFinder, findsOneWidget);
+      expect(shortTitleFinder, findsOneWidget);
+
+      final longTextWidget = tester.widget<Text>(longTitleFinder);
+      expect(longTextWidget.maxLines, 1);
+      expect(longTextWidget.overflow, TextOverflow.ellipsis);
+
+      final longRowBox = find.ancestor(
+        of: longTitleFinder,
+        matching: find.byType(ConstrainedBox),
+      ).first;
+      final shortRowBox = find.ancestor(
+        of: shortTitleFinder,
+        matching: find.byType(ConstrainedBox),
+      ).first;
+      final longRowRect = tester.getRect(longRowBox);
+      final shortRowRect = tester.getRect(shortRowBox);
+      expect(longRowRect.height, greaterThanOrEqualTo(52));
+      expect(longRowRect.height, closeTo(shortRowRect.height, 0.5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('WorkingHoursView does not render a "work" badge for normal work intervals', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final tempDir = Directory.systemTemp.createTempSync('bbc_hours_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final cacheStore = LocalCacheStore(
+        directory: tempDir,
+        enablePlatformChannels: false,
+      );
+      final now = DateTime.now().toUtc();
+      await tester.runAsync(() async {
+        await cacheStore.save<ExtranetDashboardSnapshot>(
+          AppCacheKey.extranetSnapshot,
+          ExtranetDashboardSnapshot(
+            todayRecords: [
+              TimesheetRecord(
+                id: 'work-1',
+                date: now,
+                interval: const TimesheetInterval(from: '08:00', to: '12:00'),
+                category: 'work',
+              ),
+              TimesheetRecord(
+                id: 'school-1',
+                date: now,
+                interval: const TimesheetInterval(type: 'days', amount: 1.0),
+              ),
+            ],
+            calculationBases: [
+              CalculationBase(
+                id: 'cb-1',
+                timebaseInMinutes: 492,
+                validFrom: DateTime.utc(2026, 1, 1),
+              ),
+            ],
+          ),
+          (s) => s.toJson(),
+          syncedAt: now,
+        );
+      });
+
+      final store = _createTestStore(cacheStore: cacheStore);
+      addTearDown(store.dispose);
+      await tester.runAsync(() => store.bootstrap());
+
+      await tester.pumpWidget(_wrapWithApp(WorkingHoursView(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('08:00 - 12:00'), findsOneWidget);
+      expect(find.text('work'), findsNothing);
+      expect(find.text('Work'), findsNothing);
+      expect(find.text('1 Schultag'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GradesView BMS tab does not show bmsRoundToggle', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          showBMSTab: true,
+          manualGrades: [
+            ManualGradeEntry(
+              id: 'bms-math-1',
+              school: SchoolGradeCategory.bms,
+              subject: 'Mathematik',
+              title: 'Probe 1',
+              grade: 5.5,
+              weightDisplay: '1',
+              date: DateTime.utc(2026, 11, 20),
+            ),
+          ],
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(GradesView(store: store)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('BMS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semester bestanden'), findsOneWidget);
+      expect(find.text('Fachnoten auf 0.5 runden (BMV)'), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+
+      final gradesScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Mathematik'),
+        200,
+        scrollable: gradesScrollable,
+      );
+      expect(find.text('Mathematik'), findsOneWidget);
+      expect(find.text('Fachnoten auf 0.5 runden (BMV)'), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('TAM in Einstellungen verwalten'),
+        200,
+        scrollable: gradesScrollable,
+      );
+      expect(find.text('Fachnoten auf 0.5 runden (BMV)'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SettingsView renders strictly ONE Standort selector across Overview & General, omits Farbschema, keeps bmsRoundToggle/Oberfläche/JSON export/About-onboarding/single bottom delete on Allgemein, and Outlook + Notenquelle + 30/60 Min + Gespeicherte Logins on Connections', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(SettingsView(store: store)));
+      await tester.pumpAndSettle();
+
+      // Overview tab: contains the single Standort campus selector
+      await tester.scrollUntilVisible(
+        find.text('Bbc Standort'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Bbc Standort'), findsOneWidget);
+      expect(find.text('Bbc-Standort wählen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // General tab: NO duplicate Standort selector, NO 100% Lokal, NO Farbschema,
+      // keeps Oberfläche, bmsRoundToggle, JSON export in Daten, Onboarding wiederholen in Über die App, single bottom delete
+      await tester.tap(find.text('Allgemein'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bbc Standort'), findsNothing);
+      expect(find.text('Bbc-Standort wählen'), findsNothing);
+      expect(find.textContaining('100% Lokal'), findsNothing);
+      expect(find.text('Farbschema'), findsNothing);
+      expect(find.text('Color Theme'), findsNothing);
+
+      final generalScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Oberfläche'),
+        200,
+        scrollable: generalScrollable,
+      );
+      expect(find.text('Oberfläche'), findsOneWidget);
+      expect(find.text('Material Design'), findsOneWidget);
+      expect(find.text('Liquid Glass'), findsOneWidget);
+      await tester.tap(find.text('Liquid Glass'));
+      await tester.pumpAndSettle();
+      expect(store.preferences.surfaceStyle, AppSurfaceStyle.liquidGlass);
+
+      await tester.scrollUntilVisible(
+        find.text('Fachnoten auf 0.5 runden (BMV)'),
+        200,
+        scrollable: generalScrollable,
+      );
+      expect(find.text('Fachnoten auf 0.5 runden (BMV)'), findsOneWidget);
+      final roundBefore = store.preferences.bmsRoundToHalfGrade;
+      await tester.tap(find.text('Fachnoten auf 0.5 runden (BMV)'));
+      await tester.pumpAndSettle();
+      expect(store.preferences.bmsRoundToHalfGrade, !roundBefore);
+
+      await tester.scrollUntilVisible(
+        find.text('Daten als JSON herunterladen'),
+        200,
+        scrollable: generalScrollable,
+      );
+      expect(find.text('Daten'), findsOneWidget);
+      expect(find.text('Daten als JSON herunterladen'), findsOneWidget);
+      expect(find.textContaining('100% Lokal'), findsNothing);
+      final dataCard = find.ancestor(
+        of: find.text('Daten als JSON herunterladen'),
+        matching: find.byType(BbcCard),
+      ).first;
+      expect(
+        find.descendant(
+          of: dataCard,
+          matching: find.text('Onboarding wiederholen'),
+        ),
+        findsNothing,
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Alle lokalen Daten löschen'),
+        200,
+        scrollable: generalScrollable,
+      );
+      expect(find.text('Über die App'), findsOneWidget);
+      expect(find.text('Onboarding wiederholen'), findsOneWidget);
+      expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
+
+      final aboutCard = find.ancestor(
+        of: find.text('Version'),
+        matching: find.byType(BbcCard),
+      ).first;
+      expect(
+        find.descendant(
+          of: aboutCard,
+          matching: find.text('Onboarding wiederholen'),
+        ),
+        findsOneWidget,
+      );
+
+      final aboutRect = tester.getRect(find.text('Über die App'));
+      final onboardingRect = tester.getRect(find.text('Onboarding wiederholen'));
+      final deleteRect =
+          tester.getRect(find.text('Alle lokalen Daten löschen'));
+      expect(onboardingRect.top, greaterThan(aboutRect.bottom));
+      expect(deleteRect.top, greaterThan(onboardingRect.bottom));
+      expect(find.text('Farbschema'), findsNothing);
+      expect(find.text('Bbc Standort'), findsNothing);
+      expect(find.text('Bbc-Standort wählen'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Connections tab: verify Notenquelle (Experimentell), 30/60 Min, Outlook, Gespeicherte Logins
+      await tester.tap(find.text('Verbindungen'));
+      await tester.pumpAndSettle();
+
+      final connScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Notenquelle (Experimentell)'),
+        200,
+        scrollable: connScrollable,
+      );
+      expect(find.text('Notenquelle (Experimentell)'), findsOneWidget);
+      expect(find.text('BMS-Noten aus TAM'), findsOneWidget);
+      expect(find.text('Berufsschule-Noten aus TAM'), findsOneWidget);
+      expect(find.text('30 Min.'), findsOneWidget);
+      expect(find.text('60 Min.'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Mit Microsoft-Konto anmelden'),
+        200,
+        scrollable: connScrollable,
+      );
+      expect(find.text('Microsoft Outlook'), findsAtLeastNWidgets(1));
+
+      await tester.scrollUntilVisible(
+        find.text('Gespeicherte Logins'),
+        200,
+        scrollable: connScrollable,
+      );
+      expect(find.text('Gespeicherte Logins'), findsOneWidget);
+      expect(find.text('Gespeicherte Logins (nur lokal)'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Surface Styles, Theme Contrast & JSON Data Export', () {
+    testWidgets('BbcTheme.light / BbcTheme.dark with Material & Liquid Glass preserve WCAG contrast and AppBar brandPrimary icon colors', (tester) async {
+      double contrastRatio(Color a, Color b) {
+        final l1 = a.computeLuminance();
+        final l2 = b.computeLuminance();
+        final bright = l1 > l2 ? l1 : l2;
+        final dark = l1 > l2 ? l2 : l1;
+        return (bright + 0.05) / (dark + 0.05);
+      }
+
+      final contrastFailures = <String>[];
+      for (final style in AppSurfaceStyle.values) {
+        expect(AppSurfaceStyle.fromJson(style.toJson()), style);
+
+        final prefs = DisplayPreferences(surfaceStyle: style);
+        final roundTripped = DisplayPreferences.fromJson(prefs.toJson());
+        expect(roundTripped.surfaceStyle, style);
+
+        for (final brightness in Brightness.values) {
+          final resolved = BbcColors.resolve(
+            brightness,
+            surfaceStyle: style,
+          );
+          expect(
+            resolved.isLiquidGlass,
+            style == AppSurfaceStyle.liquidGlass,
+          );
+          final brandVsCanvas =
+              contrastRatio(resolved.brandPrimary, resolved.canvas);
+          if (brandVsCanvas < 4.5) {
+            contrastFailures.add(
+              '$brightness $style brandPrimary vs canvas: ${brandVsCanvas.toStringAsFixed(2)}',
+            );
+          }
+
+          final themeData = brightness == Brightness.light
+              ? BbcTheme.light(surfaceStyle: style)
+              : BbcTheme.dark(surfaceStyle: style);
+
+          final onPrimaryContrast = contrastRatio(
+            themeData.colorScheme.onPrimary,
+            resolved.brandPrimary,
+          );
+          if (onPrimaryContrast < 4.5) {
+            contrastFailures.add(
+              '$brightness $style onPrimary vs brandPrimary: ${onPrimaryContrast.toStringAsFixed(2)}',
+            );
+          }
+          expect(
+            themeData.scaffoldBackgroundColor,
+            style == AppSurfaceStyle.liquidGlass
+                ? Colors.transparent
+                : resolved.canvas,
+          );
+
+          late ThemeData capturedTheme;
+          late BbcColors capturedColors;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: themeData,
+              themeAnimationDuration: Duration.zero,
+              home: Builder(
+                builder: (ctx) {
+                  capturedTheme = Theme.of(ctx);
+                  capturedColors = ctx.bbcColors;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+          expect(capturedColors.brandPrimary, resolved.brandPrimary);
+          expect(
+            capturedTheme.appBarTheme.iconTheme?.color,
+            capturedColors.brandPrimary,
+          );
+          expect(
+            capturedTheme.appBarTheme.actionsIconTheme?.color,
+            capturedColors.brandPrimary,
+          );
+        }
+      }
+      expect(contrastFailures, isEmpty);
+
+      expect(AppSurfaceStyle.fromJson('unknown-style'), AppSurfaceStyle.material);
+    });
+
+    test('AppStore.buildLocalDataExportJson emits valid JSON with preferences, manualGrades, reminders, and snapshots while excluding raw tokens/passwords', () async {
+      final tempDir = Directory.systemTemp.createTempSync('bbc_export_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final cacheStore = LocalCacheStore(
+        directory: tempDir,
+        enablePlatformChannels: false,
+      );
+      await cacheStore.save<ExtranetDashboardSnapshot>(
+        AppCacheKey.extranetSnapshot,
+        ExtranetDashboardSnapshot(
+          grades: [
+            ExtranetGrade(
+              id: 'ext-grade-1',
+              grade: 5.5,
+              moduleName: 'Modul 187',
+            ),
+          ],
+        ),
+        (s) => s.toJson(),
+        syncedAt: DateTime.utc(2026, 11, 25),
+      );
+      await cacheStore.save<MoodleSnapshot>(
+        AppCacheKey.moodleSnapshot,
+        MoodleSnapshot(
+          courses: [
+            MoodleCourse(
+              id: 42,
+              shortName: 'M187',
+              fullName: 'Modul 187 Grundlagen',
+            ),
+          ],
+        ),
+        (s) => s.toJson(),
+        syncedAt: DateTime.utc(2026, 11, 25),
+      );
+
+      final store = _createTestStore(cacheStore: cacheStore);
+      addTearDown(store.dispose);
+
+      // Seed sensitive OAuth tokens & saved credentials that must NEVER leak into JSON export
+      const secretToken = 'secret-oauth-access-token-xyz';
+      const secretRefresh = 'secret-oauth-refresh-token-xyz';
+      const secretPassword = 'super-secret-tam-password-999';
+      await store.container.tokenStore.saveJson(
+        'extranet.oauth.token',
+        ExtranetToken(
+          accessToken: secretToken,
+          refreshToken: secretRefresh,
+          tokenType: 'Bearer',
+          scope: 'openid',
+          expiresAt: DateTime.utc(2026, 12, 1),
+        ),
+        (t) => t.toJson(),
+      );
+      await LocalCredentialStore(store.container.tokenStore).save(
+        LoginServiceKind.tamBms,
+        SavedLoginCredential(
+          username: 'alex@stud.bmz.ch',
+          password: secretPassword,
+          updatedAt: DateTime.utc(2026, 11, 26),
+        ),
+      );
+
+      await store.bootstrap();
+
+      store.updatePreferences((p) {
+        p.surfaceStyle = AppSurfaceStyle.liquidGlass;
+        p.manualGrades = [
+          ManualGradeEntry(
+            id: 'man-1',
+            school: SchoolGradeCategory.bms,
+            subject: 'Mathematik',
+            title: 'Probe',
+            grade: 5.25,
+            date: DateTime.utc(2026, 11, 24),
+          ),
+        ];
+        p.reminders = [
+          PersonalReminder(
+            id: 'rem-1',
+            title: 'Notenauszug einreichen',
+            dueDate: DateTime.utc(2026, 11, 30),
+          ),
+        ];
+      });
+
+      final jsonString = store.buildLocalDataExportJson();
+      final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
+
+      expect(decoded['appVersion'], '1.0.0');
+      expect(decoded['exportedAt'], isA<String>());
+
+      final prefsJson = decoded['preferences'] as Map<String, dynamic>;
+      expect(prefsJson['surfaceStyle'], 'liquidGlass');
+      expect((prefsJson['manualGrades'] as List<dynamic>).length, 1);
+      expect((prefsJson['reminders'] as List<dynamic>).length, 1);
+
+      final extranetJson = decoded['extranetSnapshot'] as Map<String, dynamic>;
+      expect((extranetJson['grades'] as List<dynamic>).length, 1);
+      final moodleJson = decoded['moodleSnapshot'] as Map<String, dynamic>;
+      expect((moodleJson['courses'] as List<dynamic>).length, 1);
+
+      expect(jsonString, isNot(contains(secretToken)));
+      expect(jsonString, isNot(contains(secretRefresh)));
+      expect(jsonString, isNot(contains(secretPassword)));
+      expect(jsonString, isNot(contains('accessToken')));
+      expect(jsonString, isNot(contains('refreshToken')));
+    });
+  });
+
+  group('Outlook Selected Calendars End-to-End Display', () {
+    test('buildFetchEventsScript emits whole-second UTC ISO timestamps and parseEventsResponse handles wrapped + legacy formats', () {
+      final start = DateTime.utc(2026, 11, 20, 8, 5, 9, 123, 456);
+      final end = DateTime.utc(2026, 12, 20, 18, 30, 0, 789, 10);
+      final script = OutlookCalendarService.buildFetchEventsScript(
+        ['cal-personal', 'cal-shared'],
+        start,
+        end,
+        ownerEmailsByCalendarId: {
+          'cal-shared': 'inf_ba_bav_api_zh@bbcag.ch',
+        },
+      );
+
+      expect(script, contains('2026-11-20T08:05:09Z'));
+      expect(script, contains('2026-12-20T18:30:00Z'));
+      expect(script, isNot(contains('.123456Z')));
+      expect(script, contains('eventsByCalendar'));
+      expect(script, contains('diagnostics'));
+
+      // Wrapped format ({ eventsByCalendar, diagnostics })
+      final wrappedRaw = jsonEncode({
+        'eventsByCalendar': {
+          'cal-shared': [
+            {
+              'Id': 'ev-1',
+              'Subject': 'JavaFX Scene Navigator (Attrium)',
+              'Start': {'DateTime': '2026-11-26T12:00:00', 'TimeZone': 'UTC'},
+              'End': {'DateTime': '2026-11-26T13:30:00', 'TimeZone': 'UTC'},
+              'Location': {'DisplayName': 'BBC Attrium'},
+            },
+          ],
+        },
+        'diagnostics': ['cal-shared=>1 [gcv_folder_noanchor:200]'],
+      });
+
+      final parsedWrapped = OutlookCalendarService.parseEventsResponse(
+        wrappedRaw,
+        calendarNamesById: const {
+          'cal-shared': 'Informatik Basislehrjahr Applikationsentwicklung (ZH)',
+        },
+      );
+      expect(parsedWrapped['cal-shared'], hasLength(1));
+      expect(
+        parsedWrapped['cal-shared']!.first.title,
+        'JavaFX Scene Navigator (Attrium)',
+      );
+      expect(parsedWrapped['cal-shared']!.first.location, 'BBC Attrium');
+      expect(
+        OutlookCalendarService.extractEventDiagnostics(wrappedRaw),
+        ['cal-shared=>1 [gcv_folder_noanchor:200]'],
+      );
+
+      // Legacy format ({ calId: [...] }) with OWA StartWithTimeZone fallback
+      final legacyRaw = jsonEncode({
+        'cal-personal': [
+          {
+            'ItemId': {'Id': 'owa-99'},
+            'Subject': 'Team Daily Standup',
+            'StartWithTimeZone': '2026-11-27T08:00:00Z',
+            'EndWithTimeZone': '2026-11-27T08:30:00Z',
+          },
+        ],
+      });
+      final parsedLegacy = OutlookCalendarService.parseEventsResponse(
+        legacyRaw,
+        calendarNamesById: const {'cal-personal': 'Calendar'},
+      );
+      expect(parsedLegacy['cal-personal'], hasLength(1));
+      expect(parsedLegacy['cal-personal']!.first.title, 'Team Daily Standup');
+    });
+
+    testWidgets('OutlookLoginSheet keeps IsolatedWebView mounted in IndexedStack across steps', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+        return tester.binding.setSurfaceSize(null);
+      });
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(OutlookLoginSheet(store: store)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final indexedStackFinder = find.byType(IndexedStack);
+      expect(indexedStackFinder, findsOneWidget);
+      final webViewFinder = find.byKey(const ValueKey('outlook_isolated_webview'));
+      expect(
+        find.descendant(of: indexedStackFinder, matching: webViewFinder),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('applyOutlookSelection feeds personal + shared Outlook events into CalendarViewModel and CalendarView', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      final todayZurich = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
+      final eventStart = todayZurich.add(const Duration(hours: 9));
+      final eventEnd = todayZurich.add(const Duration(hours: 11));
+      // Also test next Monday to ensure smart-split fallback shows Outlook on Mon/Tue when no timetable is present
+      var mondayZurich = todayZurich;
+      while (ZurichTime.toZurich(mondayZurich).weekday != DateTime.monday) {
+        mondayZurich = ZurichTime.addZurichDays(mondayZurich, 1);
+      }
+
+      const personalId = 'personal-cal-id';
+      const sharedId = 'shared-bbc-cal-id';
+      const personalTitle = 'Mein Outlook Termin';
+      const sharedTitle = 'Aufgaben besprechen in 2-3er Teams';
+
+      await tester.runAsync(() async {
+        await store.applyOutlookSelection(
+          accountEmail: 'zpetzb@bbcag.ch',
+          calendars: [
+            OutlookCalendarChoice(
+              id: personalId,
+              name: 'Calendar',
+              isSelected: true,
+              accountEmail: 'bruno.petzold@bbcag.ch',
+            ),
+            OutlookCalendarChoice(
+              id: sharedId,
+              name: 'Informatik Basislehrjahr Applikationsentwicklung (ZH)',
+              isSelected: true,
+              accountEmail: 'inf_ba_bav_api_zh@bbcag.ch',
+            ),
+          ],
+          eventsByCalendarId: {
+            personalId: [
+              ICSEvent(
+                id: 'outlook-p-1',
+                title: personalTitle,
+                startDate: mondayZurich.add(const Duration(hours: 10)),
+                endDate: mondayZurich.add(const Duration(hours: 11)),
+                isAllDay: false,
+              ),
+            ],
+            sharedId: [
+              ICSEvent(
+                id: 'outlook-s-1',
+                title: sharedTitle,
+                location: 'Attrium',
+                startDate: eventStart,
+                endDate: eventEnd,
+                isAllDay: false,
+              ),
+            ],
+          },
+        );
+      });
+
+      final unified = store.unifiedCalendarEvents;
+      expect(unified.where((e) => e.source == DataSourceKind.outlook), hasLength(2));
+
+      final vm = CalendarViewModel(store);
+      expect(
+        vm.eventsOn(todayZurich).map((e) => e.title),
+        contains(sharedTitle),
+      );
+      expect(
+        vm.eventsOn(mondayZurich).map((e) => e.title),
+        contains(personalTitle),
+      );
+      expect(
+        vm.agendaSections
+            .expand((s) => s.events)
+            .map((e) => e.title),
+        containsAll([sharedTitle, personalTitle]),
+      );
+
+      await tester.pumpWidget(_wrapWithApp(CalendarView(store: store)));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text(sharedTitle),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(sharedTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('DayTimelineLayout stacks sequential back-to-back events full width, splits overlaps side by side, and separates all-day events', () {
+      UnifiedCalendarEvent makeEvent(
+        String id,
+        String title,
+        int startH,
+        int startM,
+        int endH,
+        int endM, {
+        bool isAllDay = false,
+      }) {
+        return UnifiedCalendarEvent(
+          id: id,
+          title: title,
+          startDate: ZurichTime.wallClockToUtc(2026, 11, 26, startH, startM),
+          endDate: ZurichTime.wallClockToUtc(2026, 11, 26, endH, endM),
+          isAllDay: isAllDay,
+          source: DataSourceKind.outlook,
+          category: CalendarEventCategory.event,
+        );
+      }
+
+      final events = [
+        makeEvent('all', 'Birthday', 0, 0, 23, 59, isAllDay: true),
+        makeEvent('s1', 'Lesson 1', 9, 0, 9, 45),
+        makeEvent('s2', 'Break', 9, 45, 10, 0),
+        makeEvent('o1', 'Workshop A', 10, 0, 11, 0),
+        makeEvent('o2', 'Workshop B', 10, 30, 11, 30),
+      ];
+
+      final layout = DayTimelineLayout.compute(events, compactRange: true);
+      expect(layout.allDayEvents.map((e) => e.id), ['all']);
+      expect(layout.startHour, 9);
+      expect(layout.endHour, 12);
+      expect(layout.blocks, hasLength(4));
+
+      final s1 = layout.blocks.firstWhere((b) => b.event.id == 's1');
+      final s2 = layout.blocks.firstWhere((b) => b.event.id == 's2');
+      final o1 = layout.blocks.firstWhere((b) => b.event.id == 'o1');
+      final o2 = layout.blocks.firstWhere((b) => b.event.id == 'o2');
+
+      expect(s1.columnCount, 1);
+      expect(s2.columnCount, 1);
+      expect(o1.columnCount, 2);
+      expect(o2.columnCount, 2);
+      expect(o1.column, isNot(o2.column));
+    });
+
+    testWidgets('CalendarView removes scrollable filter bar, renders hourly timeline for dense Agenda/Woche/Monat days in Liquid Glass without GridView or exceptions', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
+      // Build 400+ events spanning 80 days across 2 Outlook calendars with noisy email signature notes
+      final cal1Events = <ICSEvent>[
+        for (var d = 0; d < 80; d++)
+          for (var slot = 0; slot < 3; slot++)
+            ICSEvent(
+              id: 'c1-$d-$slot',
+              title: d == 0 && slot == 0
+                  ? 'Einstieg JavaFX Workshop'
+                  : 'Basis Termin $d-$slot',
+              location: d == 0 && slot == 0 ? 'Attrium' : null,
+              notes: 'Leandra Spuhler\nBerufsbildnerin\nTel +41 58 101 12 23',
+              startDate: ZurichTime.addZurichDays(today, d)
+                  .add(Duration(hours: 9 + slot * 2)),
+              endDate: ZurichTime.addZurichDays(today, d)
+                  .add(Duration(hours: 10 + slot * 2)),
+              isAllDay: false,
+            ),
+      ];
+      final cal2Events = <ICSEvent>[
+        for (var d = 0; d < 80; d++)
+          for (var slot = 0; slot < 2; slot++)
+            ICSEvent(
+              id: 'c2-$d-$slot',
+              title: d == 0 && slot == 0 ? 'Pause ZH' : 'MD Event $d-$slot',
+              notes: 'Multi-line\nsignature\nspam',
+              startDate: ZurichTime.addZurichDays(today, d)
+                  .add(Duration(hours: 13 + slot)),
+              endDate: ZurichTime.addZurichDays(today, d)
+                  .add(Duration(hours: 14 + slot)),
+              isAllDay: false,
+            ),
+      ];
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+        ),
+      );
+      addTearDown(store.dispose);
+      store.updatePreferences((p) {
+        p.surfaceStyle = AppSurfaceStyle.liquidGlass;
+        p.smartWeekdayCalendarSplit = false;
+      });
+
+      await tester.runAsync(() async {
+        await store.applyOutlookSelection(
+          accountEmail: 'alex@bbcag.ch',
+          calendars: [
+            OutlookCalendarChoice(
+              id: 'cal-1',
+              name: 'Informatik Basislehrjahr Applikationsentwicklung (ZH)',
+              isSelected: true,
+            ),
+            OutlookCalendarChoice(
+              id: 'cal-2',
+              name: 'Applikationsentwicklung Basisausbildung Zürich (MD)',
+              isSelected: true,
+            ),
+          ],
+          eventsByCalendarId: {
+            'cal-1': cal1Events,
+            'cal-2': cal2Events,
+          },
+        );
+      });
+
+      // Verify CalendarAggregator does not leak raw multi-line notes into subtitle
+      final unifiedFirst = store.unifiedCalendarEvents
+          .firstWhere((e) => e.title == 'Einstieg JavaFX Workshop');
+      expect(
+        unifiedFirst.subtitle,
+        'Informatik Basislehrjahr Applikationsentwicklung (ZH)',
+      );
+      expect(unifiedFirst.subtitle, isNot(contains('Tel +41')));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: BbcTheme.light(surfaceStyle: AppSurfaceStyle.liquidGlass),
+          locale: const Locale('de', 'CH'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('de', 'CH'), Locale('de')],
+          home: CalendarView(store: store),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Agenda shows ONLY today (no future days / no Weitere Tage anzeigen); BOTH calendars show together on hourly timeline
+      expect(find.text('App-Entw. (ZH)'), findsAtLeastNWidgets(1));
+      expect(
+        find.text('App-Entw. Basisausbildung Zürich (MD)'),
+        findsAtLeastNWidgets(1),
+      );
+      expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
+      expect(find.text('Pause ZH'), findsOneWidget);
+      expect(find.text('Basis Termin 1-0'), findsNothing);
+      expect(find.textContaining('Weitere Tage'), findsNothing);
+      expect(find.text('09:00'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+
+      // Tap a timeline event to open the full detail bottom sheet
+      await tester.tap(find.text('Einstieg JavaFX Workshop'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attrium'), findsAtLeastNWidgets(1));
+      await tester.tap(find.text('Fertig'));
+      await tester.pumpAndSettle();
+
+      // Switch to Woche and verify hourly timeline renders cleanly
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Woche'));
+      await tester.pumpAndSettle();
+      expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
+      expect(find.text('08:00'), findsAtLeastNWidgets(1));
+      expect(find.text('18:00'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+
+      // Switch to Monat and verify NO GridView + hourly timeline + zero exceptions
+      await tester.tap(find.text('Monat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GridView), findsNothing);
+      expect(find.text('Einstieg JavaFX Workshop'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Navigate Next month & Previous month rapidly
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

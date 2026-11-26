@@ -2,11 +2,18 @@ import SwiftUI
 
 struct CalendarView: View {
     @Bindable var store: AppStore
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var mode: CalendarViewMode
-    @State private var selectedDate: Date = Calendar.current.startOfDay(for: Date())
-    @State private var displayedMonth: Date = Calendar.current.startOfDay(for: Date())
+    @State private var selectedDate: Date = Self.swissCalendar.startOfDay(for: Date())
+    @State private var displayedMonth: Date = Self.swissCalendar.startOfDay(for: Date())
     @State private var isShowingSourcesSheet = false
+
+    private static var swissCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        return cal
+    }
 
     init(store: AppStore) {
         self.store = store
@@ -31,17 +38,22 @@ struct CalendarView: View {
                 }
                 .pickerStyle(.segmented)
 
-                if store.preferences.icsTimetableURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                smartScheduleControlCard
+
+                if store.preferences.icsTimetableURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && store.preferences.tam.stundenplanICSURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && store.tamStundenplanEvents.isEmpty {
                     StatusBanner(
                         severity: .info,
                         message: l10n.calendarICSHint,
                         actionTitle: l10n.navSettings,
-                        action: { store.isShowingSettingsSheet = true }
+                        action: { store.openSettings(tab: .connections) }
                     )
                 }
 
                 switch mode {
                 case .agenda:
+                    quarterlyTimetableCards
                     agendaContent
                 case .week:
                     weekContent
@@ -52,11 +64,12 @@ struct CalendarView: View {
             .padding(BBCTheme.Spacing.md)
         }
         .background(BBCTheme.Colors.canvas)
+        .id(mode)
         .navigationTitle(l10n.navCalendar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(l10n.today) {
-                    let today = Calendar.current.startOfDay(for: Date())
+                    let today = Self.swissCalendar.startOfDay(for: Date())
                     selectedDate = today
                     displayedMonth = today
                 }
@@ -71,6 +84,9 @@ struct CalendarView: View {
                 }
             }
         }
+        .onChange(of: store.preferences.defaultCalendarMode) { _, newMode in
+            mode = newMode
+        }
         .sheet(isPresented: $isShowingSourcesSheet) {
             CalendarSourcesSheet(store: store)
         }
@@ -79,11 +95,67 @@ struct CalendarView: View {
         }
     }
 
+    private var quarterlyTimetableCards: some View {
+        ForEach(vm.quarterlyTimetables) { timetable in
+            SectionContainer {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: BBCTheme.Spacing.md) {
+                        ForEach(timetable.days) { day in
+                            Text(store.preferences.language == .german
+                                 ? (day.weekday == 2 ? "Montag" : "Dienstag")
+                                 : (day.weekday == 2 ? "Monday" : "Tuesday"))
+                                .font(BBCTypography.sectionTitle)
+                            ForEach(day.lessons) { lesson in
+                                HStack(alignment: .top, spacing: BBCTheme.Spacing.sm) {
+                                    VStack(alignment: .leading) {
+                                        Text(lesson.startDate, style: .time)
+                                        Text(lesson.endDate, style: .time)
+                                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                                    }
+                                    .font(BBCTypography.caption)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(lesson.title).font(BBCTypography.bodyMedium)
+                                        if let detail = lesson.subtitle, !detail.isEmpty {
+                                            Text(detail).font(BBCTypography.caption)
+                                                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                                        }
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, BBCTheme.Spacing.sm)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(store.preferences.language == .german ? "Stundenplan · Montag & Dienstag" : "Timetable · Monday & Tuesday")
+                            .font(BBCTypography.cardTitle)
+                        Text(quarterLabel(timetable))
+                            .font(BBCTypography.caption)
+                            .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func quarterLabel(_ timetable: QuarterlyTimetable) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = store.preferences.language.locale
+        formatter.timeZone = QuarterlyTimetable.calendar.timeZone
+        formatter.dateFormat = "dd.MM.yyyy"
+        let lastDay = QuarterlyTimetable.calendar.date(byAdding: .day, value: -1, to: timetable.end) ?? timetable.end
+        let period = "\(formatter.string(from: timetable.start)) – \(formatter.string(from: lastDay))"
+        return store.preferences.language == .german
+            ? "Quartal · \(period)"
+            : "Quarter · \(period)"
+    }
+
     // MARK: - Agenda View
 
     @ViewBuilder
     private var agendaContent: some View {
-        if vm.agendaSections.isEmpty {
+        if vm.agendaSections.isEmpty && vm.quarterlyTimetables.isEmpty {
             EmptyStateView(
                 iconName: "calendar",
                 title: l10n.noCalendarEventsTitle,
@@ -92,15 +164,33 @@ struct CalendarView: View {
         } else {
             VStack(alignment: .leading, spacing: BBCTheme.Spacing.md) {
                 ForEach(vm.agendaSections) { section in
+                    let cancelledEvents = section.events.filter(\.isCancelled)
                     VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
                         HStack(spacing: BBCTheme.Spacing.xs) {
                             Text(dayHeaderFormatter.string(from: section.dayStart))
                                 .font(BBCTypography.sectionTitle)
                                 .foregroundStyle(BBCTheme.Colors.inkPrimary)
 
-                            if Calendar.current.isDateInToday(section.dayStart) {
+                            if Self.swissCalendar.isDateInToday(section.dayStart) {
                                 SourceBadge(label: l10n.today, color: BBCTheme.Colors.brandBlue)
                             }
+
+                            Spacer(minLength: 4)
+
+                            if !cancelledEvents.isEmpty {
+                                Text(l10n.cancellationsCountBadge(cancelledEvents.count))
+                                    .font(BBCTypography.captionBold)
+                                    .foregroundStyle(BBCTheme.Colors.sbbRed)
+                                    .bbcNumeric()
+                            }
+
+                            if vm.isSmartSplitEnabled {
+                                weekdayFocusPill(for: section.dayStart)
+                            }
+                        }
+
+                        if !cancelledEvents.isEmpty {
+                            cancelledSummaryBanner(cancelledEvents)
                         }
 
                         eventsListContainer(section.events)
@@ -117,7 +207,7 @@ struct CalendarView: View {
         return VStack(alignment: .leading, spacing: BBCTheme.Spacing.md) {
             HStack {
                 Button {
-                    selectedDate = Calendar.current.date(byAdding: .weekOfYear, value: -1, to: selectedDate) ?? selectedDate
+                    selectedDate = Self.swissCalendar.date(byAdding: .weekOfYear, value: -1, to: selectedDate) ?? selectedDate
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .semibold))
@@ -133,7 +223,7 @@ struct CalendarView: View {
                 Spacer()
 
                 Button {
-                    selectedDate = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: selectedDate) ?? selectedDate
+                    selectedDate = Self.swissCalendar.date(byAdding: .weekOfYear, value: 1, to: selectedDate) ?? selectedDate
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
@@ -144,9 +234,8 @@ struct CalendarView: View {
             SectionContainer(padding: BBCTheme.Spacing.xs) {
                 HStack(spacing: 4) {
                     ForEach(days, id: \.self) { day in
-                        let isSelected = Calendar.current.isDate(day, inSameDayAs: selectedDate)
-                        let isToday = Calendar.current.isDateInToday(day)
-                        let hasItems = vm.hasEvents(on: day)
+                        let isSelected = Self.swissCalendar.isDate(day, inSameDayAs: selectedDate)
+                        let isToday = Self.swissCalendar.isDateInToday(day)
 
                         Button {
                             selectedDate = day
@@ -161,9 +250,7 @@ struct CalendarView: View {
                                     .bbcNumeric()
                                     .foregroundStyle(isSelected ? Color.white : (isToday ? BBCTheme.Colors.brandBlue : BBCTheme.Colors.inkPrimary))
 
-                                Circle()
-                                    .fill(hasItems ? (isSelected ? Color.white : BBCTheme.Colors.brandBlue) : Color.clear)
-                                    .frame(width: 4, height: 4)
+                                calendarDayIndicatorDot(for: day, isSelected: isSelected)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -192,7 +279,7 @@ struct CalendarView: View {
         return VStack(alignment: .leading, spacing: BBCTheme.Spacing.md) {
             HStack {
                 Button {
-                    displayedMonth = Calendar.current.date(byAdding: .month, value: -1, to: displayedMonth) ?? displayedMonth
+                    displayedMonth = Self.swissCalendar.date(byAdding: .month, value: -1, to: displayedMonth) ?? displayedMonth
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .semibold))
@@ -208,7 +295,7 @@ struct CalendarView: View {
                 Spacer()
 
                 Button {
-                    displayedMonth = Calendar.current.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
+                    displayedMonth = Self.swissCalendar.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
@@ -228,9 +315,8 @@ struct CalendarView: View {
 
                         ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
                             if let date {
-                                let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
-                                let isToday = Calendar.current.isDateInToday(date)
-                                let hasItems = vm.hasEvents(on: date)
+                                let isSelected = Self.swissCalendar.isDate(date, inSameDayAs: selectedDate)
+                                let isToday = Self.swissCalendar.isDateInToday(date)
 
                                 Button {
                                     selectedDate = date
@@ -241,9 +327,7 @@ struct CalendarView: View {
                                             .bbcNumeric()
                                             .foregroundStyle(isSelected ? Color.white : (isToday ? BBCTheme.Colors.brandBlue : BBCTheme.Colors.inkPrimary))
 
-                                        Circle()
-                                            .fill(hasItems ? (isSelected ? Color.white : BBCTheme.Colors.brandBlue) : Color.clear)
-                                            .frame(width: 4, height: 4)
+                                        calendarDayIndicatorDot(for: date, isSelected: isSelected)
                                     }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 6)
@@ -266,12 +350,86 @@ struct CalendarView: View {
         }
     }
 
+    @ViewBuilder
+    private func calendarDayIndicatorDot(for date: Date, isSelected: Bool) -> some View {
+        let dayEvents = vm.events(on: date)
+        let hasItems = !dayEvents.isEmpty
+        let hasCancelled = dayEvents.contains(where: \.isCancelled)
+        let fillColor: Color = {
+            if hasCancelled {
+                return isSelected ? Color(red: 1.0, green: 0.35, blue: 0.35) : BBCTheme.Colors.sbbRed
+            }
+            if hasItems {
+                return isSelected ? Color.white : BBCTheme.Colors.brandBlue
+            }
+            return Color.clear
+        }()
+
+        Circle()
+            .fill(fillColor)
+            .frame(width: 5, height: 5)
+    }
+
     // MARK: - Shared Event Rendering
+
+    private var smartScheduleControlCard: some View {
+        let activeDate = mode == .agenda ? Date() : selectedDate
+        return SectionContainer(padding: BBCTheme.Spacing.sm) {
+            VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
+                weekdayFocusPill(for: activeDate)
+
+                HairlineDivider()
+
+                Toggle(
+                    l10n.smartScheduleSplitToggle,
+                    isOn: Binding(
+                        get: { store.preferences.smartWeekdayCalendarSplit },
+                        set: { newValue in
+                            store.updatePreferences { $0.smartWeekdayCalendarSplit = newValue }
+                        }
+                    )
+                )
+                .font(BBCTypography.bodyMedium)
+                .tint(BBCTheme.Colors.brandPrimary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func weekdayFocusPill(for date: Date) -> some View {
+        let focus = vm.weekdayFocus(for: date)
+        let title = vm.focusTitle(for: date, l10n: l10n)
+        SourceBadge(label: title, color: tintColor(for: focus))
+    }
+
+    private func tintColor(for focus: CalendarWeekdayFocus) -> Color {
+        switch focus {
+        case .stundenplan: return BBCTheme.Colors.brandPrimary
+        case .workCalendar: return BBCTheme.Colors.mysticBlue
+        case .all: return BBCTheme.Colors.inkSecondary
+        }
+    }
 
     private func dayEventsSection(for day: Date) -> some View {
         let dayEvents = vm.events(on: day)
+        let cancelledEvents = dayEvents.filter(\.isCancelled)
         return VStack(alignment: .leading, spacing: BBCTheme.Spacing.xs) {
-            SectionHeader(dayHeaderFormatter.string(from: day))
+            SectionHeader(dayHeaderFormatter.string(from: day)) {
+                HStack(spacing: BBCTheme.Spacing.xs) {
+                    if !cancelledEvents.isEmpty {
+                        Text(l10n.cancellationsCountBadge(cancelledEvents.count))
+                            .font(BBCTypography.captionBold)
+                            .foregroundStyle(BBCTheme.Colors.sbbRed)
+                            .bbcNumeric()
+                    }
+                    if vm.isSmartSplitEnabled {
+                        weekdayFocusPill(for: day)
+                    }
+                }
+            }
+            if !cancelledEvents.isEmpty {
+                cancelledSummaryBanner(cancelledEvents)
+            }
             if dayEvents.isEmpty {
                 SectionContainer {
                     Text(l10n.noEventsDay)
@@ -284,11 +442,46 @@ struct CalendarView: View {
         }
     }
 
+    private func cancelledSummaryBanner(_ cancelledEvents: [UnifiedCalendarEvent]) -> some View {
+        let subjectNames = cancelledEvents.map(\.title).joined(separator: ", ")
+        return HStack(alignment: .center, spacing: BBCTheme.Spacing.xs) {
+            Text(l10n.lessonCancelledBadge)
+                .font(BBCTypography.badge)
+                .foregroundStyle(BBCTheme.Colors.sbbRed)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule()
+                        .fill(BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.20 : 0.10))
+                )
+
+            Text(subjectNames)
+                .font(BBCTypography.caption)
+                .foregroundStyle(BBCTheme.Colors.inkSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, BBCTheme.Spacing.sm)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.11 : 0.045)
+        )
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(BBCTheme.Colors.sbbRed)
+                .frame(width: 2)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: BBCTheme.Radius.control, style: .continuous))
+    }
+
     private func eventsListContainer(_ events: [UnifiedCalendarEvent]) -> some View {
         SectionContainer(padding: 0) {
             VStack(spacing: 0) {
                 ForEach(Array(events.enumerated()), id: \.element.id) { idx, event in
-                    let row = HStack(alignment: .top, spacing: BBCTheme.Spacing.sm) {
+                    let baseRow = HStack(alignment: .top, spacing: BBCTheme.Spacing.sm) {
                         SourceAccentBar(event.source)
                             .padding(.vertical, 2)
 
@@ -296,15 +489,18 @@ struct CalendarView: View {
                             if event.isAllDay {
                                 Text(l10n.allDay)
                                     .font(BBCTypography.bodyMedium)
+                                    .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkSecondary)
                                     .foregroundStyle(BBCTheme.Colors.inkPrimary)
                             } else {
                                 Text(timeFormatter.string(from: event.startDate))
                                     .font(BBCTypography.bodyMedium)
+                                    .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkSecondary)
                                     .foregroundStyle(BBCTheme.Colors.inkPrimary)
                                     .bbcNumeric()
                                 if event.endDate > event.startDate {
                                     Text(timeFormatter.string(from: event.endDate))
                                         .font(BBCTypography.caption)
+                                        .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkTertiary)
                                         .foregroundStyle(BBCTheme.Colors.inkTertiary)
                                         .bbcNumeric()
                                 }
@@ -312,9 +508,22 @@ struct CalendarView: View {
                         }
                         .frame(width: 56, alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if event.isCancelled {
+                                Text(l10n.lessonCancelledBadge)
+                                    .font(BBCTypography.badge)
+                                    .foregroundStyle(BBCTheme.Colors.sbbRed)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Capsule()
+                                            .fill(BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.20 : 0.10))
+                                    )
+                            }
+
                             Text(event.title)
                                 .font(BBCTypography.cardTitle)
+                                .strikethrough(event.isCancelled, color: BBCTheme.Colors.inkSecondary)
                                 .foregroundStyle(BBCTheme.Colors.inkPrimary)
                                 .multilineTextAlignment(.leading)
 
@@ -343,15 +552,32 @@ struct CalendarView: View {
                     .padding(.horizontal, BBCTheme.Spacing.md)
                     .padding(.vertical, BBCTheme.Spacing.sm)
 
+                    let styledRow = Group {
+                        if event.isCancelled {
+                            baseRow
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(
+                                    BBCTheme.Colors.sbbRed.opacity(colorScheme == .dark ? 0.11 : 0.045)
+                                )
+                                .overlay(alignment: .leading) {
+                                    Rectangle()
+                                        .fill(BBCTheme.Colors.sbbRed)
+                                        .frame(width: 2)
+                                }
+                        } else {
+                            baseRow
+                        }
+                    }
+
                     if let url = event.url, event.source == .moodle {
                         Button {
                             store.openMoodleWeb(urlString: url, title: event.title)
                         } label: {
-                            row
+                            styledRow
                         }
                         .buttonStyle(.plain)
                     } else {
-                        row
+                        styledRow
                     }
 
                     if idx < events.count - 1 {

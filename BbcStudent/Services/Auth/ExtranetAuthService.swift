@@ -110,7 +110,12 @@ actor ExtranetAuthService {
     func refreshRuntimeConfigIfPossible() async {
         guard let url = URL(string: "https://extranet.bbcag.ch/assets/config/config.json") else { return }
         guard let data = try? await httpClient.getData(from: url),
-              let loaded = try? JSONDecoder().decode(ExtranetConfig.self, from: data) else {
+              let loaded = try? JSONDecoder().decode(ExtranetConfig.self, from: data),
+              loaded.authorizeEndpoint?.scheme?.lowercased() == "https",
+              loaded.tokenEndpoint?.scheme?.lowercased() == "https",
+              URL(string: loaded.apiBaseUrl)?.scheme?.lowercased() == "https",
+              !loaded.clientId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !loaded.host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
         self.config = loaded
@@ -170,6 +175,7 @@ actor ExtranetAuthService {
         ]
 
         let token = try await requestToken(from: tokenURL, parameters: params, previousRefreshToken: nil)
+        try Task.checkCancellation()
         persistToken(token)
         return token
     }
@@ -183,6 +189,15 @@ actor ExtranetAuthService {
         }
         let refreshed = try await refreshAccessToken()
         return refreshed.accessToken
+    }
+
+    func refreshAccessTokenIfNeeded(failingToken: String) async throws -> ExtranetToken {
+        if let existing = currentToken(),
+           existing.accessToken != failingToken,
+           !existing.isExpiringSoon() {
+            return existing
+        }
+        return try await refreshAccessToken()
     }
 
     func refreshAccessToken() async throws -> ExtranetToken {
@@ -206,19 +221,18 @@ actor ExtranetAuthService {
                 ("refresh_token", refreshToken)
             ]
 
-            do {
-                let updated = try await self.requestToken(
-                    from: tokenURL,
-                    parameters: params,
-                    previousRefreshToken: refreshToken
-                )
-                self.persistToken(updated)
-                return updated
-            } catch HTTPError.unauthorized {
+            let updated = try await self.requestToken(
+                from: tokenURL,
+                parameters: params,
+                previousRefreshToken: refreshToken
+            )
+            // Do not persist if logout() cancelled the refresh while the network call was in flight.
+            try Task.checkCancellation()
+            guard self.currentToken() != nil else {
                 throw HTTPError.unauthorized
-            } catch {
-                throw error
             }
+            self.persistToken(updated)
+            return updated
         }
 
         self.activeRefreshTask = task
@@ -277,6 +291,10 @@ actor ExtranetAuthService {
     @MainActor
     private func clearExtranetWebCookies() async {
         let store = WKWebsiteDataStore.default()
+        let cookies = await store.httpCookieStore.allCookies()
+        for cookie in cookies where cookie.domain.lowercased().contains("bbcag.ch") {
+            await store.httpCookieStore.deleteCookie(cookie)
+        }
         let records = await store.dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
         let bbcRecords = records.filter { $0.displayName.lowercased().contains("bbcag.ch") }
         if !bbcRecords.isEmpty {
@@ -307,6 +325,13 @@ struct ExtranetOAuthWebView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
+    static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        uiView.stopLoading()
+        uiView.navigationDelegate = nil
+        uiView.uiDelegate = nil
+        uiView.configuration.userContentController.removeAllScriptMessageHandlers()
+    }
+
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         private let expectedHost: String
         private let onCallback: @MainActor (Result<(code: String, state: String?), Error>) -> Void
@@ -322,8 +347,11 @@ struct ExtranetOAuthWebView: UIViewRepresentable {
             decidePolicyFor navigationAction: WKNavigationAction,
             decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
         ) {
-            guard !didComplete,
-                  let url = navigationAction.request.url,
+            guard !didComplete else {
+                decisionHandler(.cancel)
+                return
+            }
+            guard let url = navigationAction.request.url,
                   url.host?.lowercased() == expectedHost.lowercased(),
                   let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
                   let items = components.queryItems else {

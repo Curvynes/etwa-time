@@ -21,6 +21,9 @@ struct PKCEPair: Sendable, Equatable {
     }
 
     static func randomState(byteCount: Int = 24) -> String {
+        guard byteCount > 0 else {
+            return UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        }
         if let bytes = try? randomBytes(count: byteCount) {
             return base64URLEncode(bytes)
         }
@@ -45,6 +48,7 @@ struct PKCEPair: Sendable, Equatable {
     }
 
     private static func randomBytes(count: Int) throws -> Data {
+        guard count > 0 else { return Data() }
         var bytes = [UInt8](repeating: 0, count: count)
         let status = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
         guard status == errSecSuccess else {

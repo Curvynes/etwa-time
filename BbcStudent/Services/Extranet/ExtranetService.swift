@@ -22,7 +22,7 @@ final class ExtranetService: Sendable {
 
         async let profileTask = captureResult { try await self.fetchPersonProfile(personID: personID) }
         async let gradeBooksTask = captureResult { try await self.fetchGradeBooks(personID: personID) }
-        async let gradesTask = captureResult { try await self.fetchGradesWithModules(personID: personID) }
+        async let gradesTask = captureResult { try await self.fetchGradesWithModules(personID: personID, knownGradeBooks: []) }
         async let todayRecordsTask = captureResult { try await self.fetchTodaysRecords() }
         async let periodRecordsTask = captureResult { try await self.fetchCurrentMonthAndWeekRecords(personID: personID) }
         async let completionsTask = captureResult { try await self.fetchMonthlyCompletions(personID: personID) }
@@ -49,15 +49,25 @@ final class ExtranetService: Sendable {
             notificationsTask
         )
 
-        // If every core endpoint failed with unauthorized, propagate session expiration immediately.
-        let resultsToCheck: [Error?] = [
+        let allErrors: [Error?] = [
             profileResult.error,
+            gradeBooksResult.error,
             gradesResult.error,
             todayRecordsResult.error,
-            completionsResult.error
+            periodRecordsResult.error,
+            completionsResult.error,
+            calcBasesResult.error,
+            notificationsResult.error
         ]
-        if resultsToCheck.compactMap({ $0 }).contains(where: { isUnauthorized($0) }) {
-            throw HTTPError.unauthorized
+        if Task.isCancelled {
+            throw HTTPError.cancelled
+        }
+        if let cancelError = firstCancellationError(in: allErrors) {
+            throw cancelError
+        }
+        // If any endpoint failed with expired/missing auth, propagate session expiration immediately.
+        if let authError = firstAuthError(in: allErrors) {
+            throw authError
         }
 
         let profile = profileResult.value
@@ -68,7 +78,7 @@ final class ExtranetService: Sendable {
             warnings.append("GradeBooks: \(err.localizedDescription)")
         }
 
-        let grades = gradesResult.value ?? []
+        let grades = Self.enrichGrades(gradesResult.value ?? [], with: gradeBooks)
         if let err = gradesResult.error, !isForbidden(err) {
             warnings.append("Grades: \(err.localizedDescription)")
         }
@@ -111,6 +121,143 @@ final class ExtranetService: Sendable {
         )
     }
 
+    /// Fetches only grade and/or approval alert endpoints for background refresh, merging into any cached snapshot.
+    func fetchBackgroundAlertSnapshot(
+        includeGrades: Bool,
+        includeApprovals: Bool,
+        mergingWith existing: ExtranetDashboardSnapshot?
+    ) async throws -> ExtranetDashboardSnapshot {
+        guard includeGrades || includeApprovals else {
+            return existing ?? ExtranetDashboardSnapshot(
+                profile: nil,
+                grades: [],
+                gradeBooks: [],
+                todayRecords: [],
+                periodRecords: [],
+                monthlyCompletions: [],
+                calculationBases: [],
+                notifications: [],
+                partialWarnings: []
+            )
+        }
+
+        _ = try await authService.validAccessToken()
+        guard let personID = await authService.currentToken()?.personID, !personID.isEmpty else {
+            throw HTTPError.decodingFailed("Missing 'extra_person' claim in Extranet access token.")
+        }
+
+        async let gradeBooksTask = captureOptionalResult(enabled: includeGrades) {
+            try await self.fetchGradeBooks(personID: personID)
+        }
+        async let gradesTask = captureOptionalResult(enabled: includeGrades) {
+            try await self.fetchGradesWithModules(personID: personID, knownGradeBooks: [])
+        }
+        async let completionsTask = captureOptionalResult(enabled: includeApprovals) {
+            try await self.fetchMonthlyCompletions(personID: personID)
+        }
+        async let notificationsTask = captureOptionalResult(enabled: includeApprovals) {
+            try await self.fetchNotifications()
+        }
+
+        let (
+            gradeBooksResult,
+            gradesResult,
+            completionsResult,
+            notificationsResult
+        ) = await (
+            gradeBooksTask,
+            gradesTask,
+            completionsTask,
+            notificationsTask
+        )
+
+        let attemptedErrors: [Error?] = [
+            gradeBooksResult?.error,
+            gradesResult?.error,
+            completionsResult?.error,
+            notificationsResult?.error
+        ]
+        if Task.isCancelled {
+            throw HTTPError.cancelled
+        }
+        if let cancelError = firstCancellationError(in: attemptedErrors) {
+            throw cancelError
+        }
+        if let authError = firstAuthError(in: attemptedErrors) {
+            throw authError
+        }
+
+        let noAttemptSucceeded = gradeBooksResult?.value == nil
+            && gradesResult?.value == nil
+            && completionsResult?.value == nil
+            && notificationsResult?.value == nil
+        if noAttemptSucceeded,
+           let firstFailure = [
+               gradesResult?.error,
+               completionsResult?.error,
+               notificationsResult?.error,
+               gradeBooksResult?.error
+           ].compactMap({ $0 }).first(where: { !isForbidden($0) }) {
+            throw firstFailure
+        }
+
+        var warnings: [String] = []
+
+        let gradeBooks: [ExtranetGradeBook]
+        let grades: [ExtranetGrade]
+        if includeGrades {
+            gradeBooks = resolveSection(
+                result: gradeBooksResult,
+                fallback: existing?.gradeBooks ?? [],
+                label: "GradeBooks",
+                warnings: &warnings
+            )
+            let fetchedGrades: [ExtranetGrade]? = resolveSection(
+                result: gradesResult,
+                fallback: nil,
+                label: "Grades",
+                warnings: &warnings
+            )
+            grades = fetchedGrades.map { Self.enrichGrades($0, with: gradeBooks) }
+                ?? (existing?.grades ?? [])
+        } else {
+            gradeBooks = existing?.gradeBooks ?? []
+            grades = existing?.grades ?? []
+        }
+
+        let completions: [MonthlyCompletion]
+        let notifications: [ExtranetNotification]
+        if includeApprovals {
+            completions = resolveSection(
+                result: completionsResult,
+                fallback: existing?.monthlyCompletions ?? [],
+                label: "Monthly completions",
+                warnings: &warnings
+            )
+            notifications = resolveSection(
+                result: notificationsResult,
+                fallback: existing?.notifications ?? [],
+                label: "Notifications",
+                warnings: &warnings
+            )
+        } else {
+            completions = existing?.monthlyCompletions ?? []
+            notifications = existing?.notifications ?? []
+        }
+
+        return ExtranetDashboardSnapshot(
+            profile: existing?.profile,
+            grades: grades,
+            gradeBooks: gradeBooks,
+            todayRecords: existing?.todayRecords ?? [],
+            periodRecords: existing?.periodRecords ?? [],
+            monthlyCompletions: completions,
+            calculationBases: existing?.calculationBases ?? [],
+            notifications: notifications,
+            partialWarnings: warnings
+        )
+    }
+
     // MARK: - Verified Endpoints
 
     func fetchPersonProfile(personID: String) async throws -> ExtranetPersonProfile {
@@ -133,10 +280,20 @@ final class ExtranetService: Sendable {
     }
 
     func fetchGradesWithModules(personID: String) async throws -> [ExtranetGrade] {
+        try await fetchGradesWithModules(personID: personID, knownGradeBooks: nil)
+    }
+
+    private func fetchGradesWithModules(
+        personID: String,
+        knownGradeBooks: [ExtranetGradeBook]?
+    ) async throws -> [ExtranetGrade] {
         let grades = try await apiClient.get(
             [ExtranetGrade].self,
             path: "/api/gradebook/v1/grade",
-            queryItems: [URLQueryItem(name: "personId", value: personID)]
+            queryItems: [
+                URLQueryItem(name: "personId", value: personID),
+                URLQueryItem(name: "per_page", value: "200")
+            ]
         )
 
         let moduleIDs = Array(Set(grades.map(\.moduleID).filter { !$0.isEmpty }))
@@ -145,6 +302,7 @@ final class ExtranetService: Sendable {
         // Fetch module names in chunks of 50 to respect URL length limits.
         let chunkSize = 50
         for start in stride(from: 0, to: moduleIDs.count, by: chunkSize) {
+            try Task.checkCancellation()
             let chunk = Array(moduleIDs[start..<min(start + chunkSize, moduleIDs.count)])
             if let modules = try? await apiClient.get(
                 [ExtranetModule].self,
@@ -152,20 +310,59 @@ final class ExtranetService: Sendable {
                 queryItems: [URLQueryItem(name: "pids", value: chunk.joined(separator: ","))]
             ) {
                 for module in modules {
-                    moduleNamesByID[module.id] = module.name
+                    let code = module.code?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    moduleNamesByID[module.id] = code.isEmpty || module.name.contains(code) ? module.name : "Modul \(code): \(module.name)"
                 }
             }
         }
 
-        return grades
-            .map { grade in
-                var enriched = grade
-                if enriched.moduleName == nil || enriched.moduleName?.isEmpty == true {
-                    enriched.moduleName = moduleNamesByID[grade.moduleID] ?? "Module \(grade.moduleID)"
-                }
-                return enriched
+        var resolvedGradeBooks = knownGradeBooks
+        let needsInstitutionLookup = grades.contains { grade in
+            let existingInst = grade.institutionName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return existingInst.isEmpty && !(grade.gradeBookID ?? "").isEmpty
+        }
+        if resolvedGradeBooks == nil && needsInstitutionLookup {
+            resolvedGradeBooks = try? await fetchGradeBooks(personID: personID)
+        }
+
+        let moduleEnriched = grades.map { grade in
+            var enriched = grade
+            if enriched.moduleName == nil || enriched.moduleName?.isEmpty == true {
+                enriched.moduleName = moduleNamesByID[grade.moduleID] ?? "Module \(grade.moduleID)"
             }
+            return enriched
+        }
+
+        return Self.enrichGrades(moduleEnriched, with: resolvedGradeBooks ?? [])
             .sorted { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
+    }
+
+    static func enrichGrades(_ grades: [ExtranetGrade], with gradeBooks: [ExtranetGradeBook]) -> [ExtranetGrade] {
+        let bookNamesByID = Dictionary(
+            gradeBooks.compactMap { book -> (String, String)? in
+                guard let name = book.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !name.isEmpty else {
+                    return nil
+                }
+                return (book.id, name)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        return grades.map { grade in
+            var enriched = grade
+            if let book = gradeBooks.first(where: { $0.id == grade.gradeBookID }), let number = book.semester {
+                enriched.semester = ExtranetGrade.semesterLabel(String(number)) ?? enriched.semester
+            }
+            enriched.semester = ExtranetGrade.semesterLabel(enriched.semester)
+            let existingInst = enriched.institutionName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if existingInst.isEmpty,
+               let gradeBookID = enriched.gradeBookID,
+               let bookName = bookNamesByID[gradeBookID] {
+                enriched.institutionName = bookName
+            }
+            return enriched
+        }
     }
 
     func fetchTodaysRecords() async throws -> [TimesheetRecord] {
@@ -184,15 +381,29 @@ final class ExtranetService: Sendable {
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.formatOptions = [.withInternetDateTime]
 
-        return try await apiClient.get(
-            [TimesheetRecord].self,
-            path: "/api/timesheet/v1/records",
-            queryItems: [
-                URLQueryItem(name: "personId", value: personID),
-                URLQueryItem(name: "startTime", value: isoFormatter.string(from: windowStart)),
-                URLQueryItem(name: "endTime", value: isoFormatter.string(from: windowEnd))
-            ]
-        )
+        var records: [TimesheetRecord] = []
+        var seen = Set<String>()
+        var page = 1
+        while true {
+            try Task.checkCancellation()
+            let batch = try await apiClient.get(
+                [TimesheetRecord].self,
+                path: "/api/timesheet/v1/records",
+                queryItems: [
+                    URLQueryItem(name: "personId", value: personID),
+                    URLQueryItem(name: "startTime", value: isoFormatter.string(from: windowStart)),
+                    URLQueryItem(name: "endTime", value: isoFormatter.string(from: windowEnd)),
+                    URLQueryItem(name: "per_page", value: "200"),
+                    URLQueryItem(name: "page", value: String(page))
+                ]
+            )
+            let unique = batch.filter { seen.insert($0.id).inserted }
+            // Also stop if a server ignores the page parameter and repeats a page.
+            guard !unique.isEmpty else { break }
+            records += unique
+            page += 1
+        }
+        return records
     }
 
     func fetchMonthlyCompletions(personID: String) async throws -> [MonthlyCompletion] {
@@ -244,11 +455,23 @@ final class ExtranetService: Sendable {
     static func summarizeWorkingHours(from snapshot: ExtranetDashboardSnapshot, now: Date = Date()) -> WorkingHoursSummary {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
+        calendar.timeZone = TimeZone(identifier: "Europe/Zurich")!
 
-        let todayMinutes = snapshot.todayRecords
-            .compactMap { $0.durationMinutes(referenceNow: now) }
+        func recordedMinutes(_ record: TimesheetRecord) -> Int? {
+            let base = snapshot.calculationBases.first { $0.isActive(on: record.date ?? now) }
+            return record.durationMinutes(referenceNow: now,
+                dailyTargetMinutes: base?.dailyTargetMinutes ?? WorkingHoursSummary.defaultDailyTargetMinutes)
+        }
+        // The /today endpoint contains punches, while day-based school credits can appear only in /records.
+        var todayIDs = Set(snapshot.todayRecords.map(\.id))
+        let todayRecords = snapshot.todayRecords + snapshot.periodRecords.filter { record in
+            guard let date = record.date, calendar.isDate(date, inSameDayAs: now) else { return false }
+            return todayIDs.insert(record.id).inserted
+        }
+        let todayMinutes = todayRecords
+            .compactMap(recordedMinutes)
             .reduce(0, +)
-        let hasOpenToday = snapshot.todayRecords.contains(where: \.isOpenInterval)
+        let hasOpenToday = todayRecords.contains(where: \.isOpenInterval)
 
         let weekInterval = calendar.dateInterval(of: .weekOfYear, for: now)
         let monthInterval = calendar.dateInterval(of: .month, for: now)
@@ -256,7 +479,7 @@ final class ExtranetService: Sendable {
         // Avoid double-counting today if periodRecords also includes today.
         let nonTodayPeriodRecords = snapshot.periodRecords.filter { record in
             guard let date = record.date else { return true }
-            return !calendar.isDate(date, inSameDayAs: now)
+            return date <= now && !calendar.isDate(date, inSameDayAs: now)
         }
 
         let weekMinutesFromPeriod = nonTodayPeriodRecords
@@ -264,7 +487,7 @@ final class ExtranetService: Sendable {
                 guard let date = record.date, let weekInterval else { return false }
                 return weekInterval.contains(date)
             }
-            .compactMap { $0.durationMinutes(referenceNow: now) }
+            .compactMap(recordedMinutes)
             .reduce(0, +)
 
         let monthMinutesFromPeriod = nonTodayPeriodRecords
@@ -272,15 +495,37 @@ final class ExtranetService: Sendable {
                 guard let date = record.date, let monthInterval else { return false }
                 return monthInterval.contains(date)
             }
-            .compactMap { $0.durationMinutes(referenceNow: now) }
+            .compactMap(recordedMinutes)
             .reduce(0, +)
 
         let activeBase = snapshot.calculationBases.first(where: { $0.isActive(on: now) })
             ?? snapshot.calculationBases.first
 
-        let latestCompletion = snapshot.monthlyCompletions
+        let latestCompletion = visibleMonthlyCompletions(snapshot.monthlyCompletions, now: now)
             .sorted { ($0.affectingDate ?? .distantPast) > ($1.affectingDate ?? .distantPast) }
             .first
+
+        var throughTodayBalance: Double?
+        if let monthInterval, let latestCompletion,
+           latestCompletion.state == .open,
+           let completionDate = latestCompletion.affectingDate,
+           monthInterval.contains(completionDate) {
+            let previous = visibleMonthlyCompletions(snapshot.monthlyCompletions, now: now)
+                .first { ($0.affectingDate ?? .distantFuture) < monthInterval.start }
+            let openingBalance = previous?.workTimeAccount?.computedSeconds ?? 0
+            var targetMinutes = 0
+            var day = monthInterval.start
+            let today = calendar.startOfDay(for: now)
+            while day <= today {
+                if (2...6).contains(calendar.component(.weekday, from: day)) {
+                    let base = snapshot.calculationBases.first { $0.isActive(on: day) }
+                    targetMinutes += base?.dailyTargetMinutes ?? WorkingHoursSummary.defaultDailyTargetMinutes
+                }
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+            throughTodayBalance = openingBalance + Double(monthMinutesFromPeriod + todayMinutes - targetMinutes) * 60
+        }
 
         return WorkingHoursSummary(
             todayMinutes: todayMinutes,
@@ -288,11 +533,39 @@ final class ExtranetService: Sendable {
             weekMinutes: weekMinutesFromPeriod + todayMinutes,
             monthMinutes: monthMinutesFromPeriod + todayMinutes,
             activeCalculationBase: activeBase,
-            latestCompletion: latestCompletion
+            latestCompletion: latestCompletion,
+            currentMonthFlextimeSeconds: throughTodayBalance
         )
     }
 
+    static func visibleMonthlyCompletions(_ completions: [MonthlyCompletion], now: Date = Date()) -> [MonthlyCompletion] {
+        let calendar = Calendar(identifier: .gregorian)
+        guard let end = calendar.dateInterval(of: .month, for: now)?.end else { return [] }
+        return completions.filter { $0.affectingDate.map { $0 < end } ?? false }
+            .sorted { ($0.affectingDate ?? .distantPast) > ($1.affectingDate ?? .distantPast) }
+    }
+
     // MARK: - Partial Error Capture
+
+    private func resolveSection<T>(
+        result: (value: T?, error: Error?)?,
+        fallback: T,
+        label: String,
+        warnings: inout [String]
+    ) -> T {
+        if let err = result?.error, !isForbidden(err) {
+            warnings.append("\(label): \(err.localizedDescription)")
+        }
+        return result?.value ?? fallback
+    }
+
+    private func captureOptionalResult<T: Sendable>(
+        enabled: Bool,
+        _ work: () async throws -> T
+    ) async -> (value: T?, error: Error?)? {
+        guard enabled else { return nil }
+        return await captureResult(work)
+    }
 
     private func captureResult<T: Sendable>(_ work: () async throws -> T) async -> (value: T?, error: Error?) {
         do {
@@ -302,9 +575,21 @@ final class ExtranetService: Sendable {
         }
     }
 
-    private func isUnauthorized(_ error: Error) -> Bool {
-        if case HTTPError.unauthorized = error { return true }
-        return false
+    private func firstAuthError(in errors: [Error?]) -> Error? {
+        for error in errors.compactMap({ $0 }) {
+            if case HTTPError.unauthorized = error { return error }
+            if case ExtranetAuthError.missingRefreshToken = error { return error }
+        }
+        return nil
+    }
+
+    private func firstCancellationError(in errors: [Error?]) -> Error? {
+        for error in errors.compactMap({ $0 }) {
+            if error is CancellationError { return error }
+            if case HTTPError.cancelled = error { return error }
+            if let urlError = error as? URLError, urlError.code == .cancelled { return urlError }
+        }
+        return nil
     }
 
     private func isForbidden(_ error: Error) -> Bool {

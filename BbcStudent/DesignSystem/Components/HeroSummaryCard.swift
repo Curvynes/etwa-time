@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Calm Swiss summary header card anchored by a crisp 3pt BBC Brand Portal top accent bar,
-/// high-legibility surface typography, and subtle tabular metric grid.
+/// Calm Bbc Editorial summary header card rendered as a clean borderless 20pt surface block
+/// with high-legibility typography and a subtle tabular metric strip.
 struct HeroSummaryCard: View {
     let gradient: BBCBrandGradient
     let eyebrow: String
@@ -99,30 +99,19 @@ struct HeroSummaryCard: View {
                     }
                 }
                 .background(
-                    RoundedRectangle(cornerRadius: BBCTheme.Radius.control, style: .continuous)
-                        .fill(BBCTheme.Colors.surfaceSubtle)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(BBCTheme.Colors.canvas)
                 )
             }
         }
-        .padding(.top, BBCTheme.Spacing.md + 2)
-        .padding(.horizontal, BBCTheme.Spacing.md)
-        .padding(.bottom, BBCTheme.Spacing.md)
+        .padding(BBCTheme.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(BBCTheme.Colors.surface)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(gradient.linearGradient)
-                .frame(height: 3)
-        }
         .clipShape(RoundedRectangle(cornerRadius: BBCTheme.Radius.container, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: BBCTheme.Radius.container, style: .continuous)
-                .stroke(BBCTheme.Colors.border, lineWidth: BBCTheme.Border.hairline)
-        )
     }
 }
 
-/// Subtle vertical color bar used on schedule, deadline, and grade rows for quiet source recognition.
+/// Kept for source-compatibility across existing list rows while preserving the clean, bar-free editorial aesthetic.
 struct SourceAccentBar: View {
     let color: Color
 
@@ -134,6 +123,7 @@ struct SourceAccentBar: View {
         case .outlook: self.color = BBCTheme.Colors.mysticBlue
         case .deviceCalendar: self.color = BBCTheme.Colors.interiorGreen
         case .webView: self.color = BBCTheme.Colors.inkSecondary
+        case .tamIntranet: self.color = BBCTheme.Colors.brandPrimary
         }
     }
 
@@ -142,8 +132,6 @@ struct SourceAccentBar: View {
     }
 
     var body: some View {
-        Capsule()
-            .fill(color)
-            .frame(width: 3)
+        EmptyView()
     }
 }

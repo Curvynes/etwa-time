@@ -119,7 +119,7 @@ struct CoursesListView: View {
                             .font(BBCTypography.caption)
                             .foregroundStyle(BBCTheme.Colors.inkSecondary)
                     }
-                    if let progress = course.progress {
+                    if let progress = course.progress, progress.isFinite {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule()
@@ -136,8 +136,8 @@ struct CoursesListView: View {
 
             Spacer(minLength: BBCTheme.Spacing.xs)
 
-            if let progress = course.progress {
-                Text("\(Int(progress.rounded()))%")
+            if let progress = course.progress, progress.isFinite {
+                Text("\(Int(min(100, max(0, progress)).rounded()))%")
                     .font(BBCTypography.captionBold)
                     .foregroundStyle(BBCTheme.Colors.inkSecondary)
                     .bbcNumeric()

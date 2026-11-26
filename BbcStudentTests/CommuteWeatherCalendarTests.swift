@@ -179,7 +179,7 @@ final class CommuteWeatherCalendarTests: XCTestCase {
         XCTAssertEqual(conn.sections?[1].walk?.minutes, 3)
 
         XCTAssertEqual(conn.sections?[2].isWalk, false)
-        XCTAssertEqual(conn.sections?[2].journey?.displayLine, "S 12")
+        XCTAssertEqual(conn.sections?[2].journey?.displayLine, "S12")
         XCTAssertEqual(conn.sections?[2].departure.effectivePlatform, "41")
         XCTAssertEqual(conn.sections?[2].arrival.effectivePlatform, "2")
 
@@ -619,7 +619,9 @@ final class CommuteWeatherCalendarTests: XCTestCase {
         XCTAssertEqual(bern.id, "bern")
         XCTAssertEqual(bern.displayName, "Bbc Bern")
         XCTAssertEqual(bern.city, "Bern")
-        XCTAssertEqual(bern.district, "Bern-Bümpliz")
+        XCTAssertEqual(bern.postalCode, "3018")
+        XCTAssertEqual(bern.workplaceLabel, "3018 Bern")
+        XCTAssertEqual(bern.district, "3018 Bern")
         XCTAssertEqual(bern.streetAddress, "Bahnhöheweg 70, 3018 Bern")
         XCTAssertEqual(bern.latitude, 46.937485, accuracy: 0.000001)
         XCTAssertEqual(bern.longitude, 7.395237, accuracy: 0.000001)
@@ -629,11 +631,12 @@ final class CommuteWeatherCalendarTests: XCTestCase {
             bern.weatherPlace,
             SavedWeatherPlace(
                 id: "bbc-bern",
-                name: "Bbc Bern",
-                region: "Bern-Bümpliz",
+                name: "3018 Bern",
+                region: "3018 Bern",
                 countryCode: "CH",
                 latitude: 46.937485,
-                longitude: 7.395237
+                longitude: 7.395237,
+                postalCode: "3018"
             )
         )
 
@@ -641,7 +644,9 @@ final class CommuteWeatherCalendarTests: XCTestCase {
         XCTAssertEqual(zurich.id, "zurich")
         XCTAssertEqual(zurich.displayName, "Bbc Zürich")
         XCTAssertEqual(zurich.city, "Zürich")
-        XCTAssertEqual(zurich.district, "Zürich-Altstetten")
+        XCTAssertEqual(zurich.postalCode, "8048")
+        XCTAssertEqual(zurich.workplaceLabel, "8048 Zürich")
+        XCTAssertEqual(zurich.district, "8048 Zürich")
         XCTAssertEqual(zurich.streetAddress, "Max-Högger-Strasse 2, 8048 Zürich")
         XCTAssertEqual(zurich.latitude, 47.391484, accuracy: 0.000001)
         XCTAssertEqual(zurich.longitude, 8.488963, accuracy: 0.000001)
@@ -651,11 +656,12 @@ final class CommuteWeatherCalendarTests: XCTestCase {
             zurich.weatherPlace,
             SavedWeatherPlace(
                 id: "bbc-zurich",
-                name: "Bbc Zürich",
-                region: "Zürich-Altstetten",
+                name: "8048 Zürich",
+                region: "8048 Zürich",
                 countryCode: "CH",
                 latitude: 47.391484,
-                longitude: 8.488963
+                longitude: 8.488963,
+                postalCode: "8048"
             )
         )
 
@@ -663,7 +669,9 @@ final class CommuteWeatherCalendarTests: XCTestCase {
         XCTAssertEqual(stGallen.id, "stGallen")
         XCTAssertEqual(stGallen.displayName, "Bbc St. Gallen")
         XCTAssertEqual(stGallen.city, "St. Gallen")
-        XCTAssertEqual(stGallen.district, "St. Gallen")
+        XCTAssertEqual(stGallen.postalCode, "9000")
+        XCTAssertEqual(stGallen.workplaceLabel, "9000 St. Gallen")
+        XCTAssertEqual(stGallen.district, "9000 St. Gallen")
         XCTAssertEqual(stGallen.streetAddress, "Bogenstrasse 9, 9000 St. Gallen")
         XCTAssertEqual(stGallen.latitude, 47.423177, accuracy: 0.000001)
         XCTAssertEqual(stGallen.longitude, 9.369896, accuracy: 0.000001)
@@ -673,11 +681,12 @@ final class CommuteWeatherCalendarTests: XCTestCase {
             stGallen.weatherPlace,
             SavedWeatherPlace(
                 id: "bbc-stGallen",
-                name: "Bbc St. Gallen",
-                region: "St. Gallen",
+                name: "9000 St. Gallen",
+                region: "9000 St. Gallen",
                 countryCode: "CH",
                 latitude: 47.423177,
-                longitude: 9.369896
+                longitude: 9.369896,
+                postalCode: "9000"
             )
         )
     }
@@ -823,6 +832,119 @@ final class CommuteWeatherCalendarTests: XCTestCase {
             transfers: 0,
             products: [product]
         )
+    }
+
+    func testSBBJourneyDisplayLineIgnoresNumericRunIDsAndFormatsSwissCategories() throws {
+        let json = """
+        {
+          "connections": [
+            {
+              "from": {
+                "station": { "id": "8507000", "name": "Bern" },
+                "departure": "2026-11-23T06:02:00+0100",
+                "departureTimestamp": 1795410120,
+                "platform": "1!",
+                "prognosis": { "platform": "2!", "departure": null, "arrival": null }
+              },
+              "to": {
+                "station": { "id": "8503001", "name": "Zürich Altstetten" },
+                "arrival": "2026-11-23T07:14:00+0100",
+                "arrivalTimestamp": 1795414440,
+                "platform": "3"
+              },
+              "duration": "00d01:12:00",
+              "transfers": 1,
+              "products": ["IC 8", "S5"],
+              "sections": [
+                {
+                  "journey": { "name": "000805", "category": "IC", "number": "8", "to": "Romanshorn" },
+                  "departure": {
+                    "station": { "id": "8507000", "name": "Bern" },
+                    "platform": "1",
+                    "prognosis": { "platform": "1", "departure": null, "arrival": null }
+                  },
+                  "arrival": {
+                    "station": { "id": "8503000", "name": "Zürich HB" },
+                    "platform": "34"
+                  }
+                },
+                {
+                  "journey": { "name": "018524", "category": "S", "number": "5", "to": "Zug" },
+                  "departure": {
+                    "station": { "id": "8503000", "name": "Zürich HB" },
+                    "platform": "41/42"
+                  },
+                  "arrival": {
+                    "station": { "id": "8503001", "name": "Zürich Altstetten" },
+                    "platform": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "from": {
+                "station": { "id": "8591299", "name": "Zürich, Paradeplatz" },
+                "departure": "2026-11-23T07:14:00+0100",
+                "departureTimestamp": 1795414440,
+                "platform": null
+              },
+              "to": {
+                "station": { "id": "8503001", "name": "Zürich Altstetten" },
+                "arrival": "2026-11-23T07:35:00+0100",
+                "arrivalTimestamp": 1795415700,
+                "platform": "3"
+              },
+              "duration": "00d00:21:00",
+              "transfers": 0,
+              "products": ["S11"],
+              "sections": [
+                {
+                  "walk": { "duration": 900 },
+                  "departure": { "station": { "id": "8591299", "name": "Zürich, Paradeplatz" } },
+                  "arrival": { "station": { "id": "8503000", "name": "Zürich HB" } }
+                },
+                {
+                  "journey": { "name": "019126", "category": "S", "number": "11", "to": "Aarau" },
+                  "departure": {
+                    "station": { "id": "8503000", "name": "Zürich HB" },
+                    "platform": "41/42"
+                  },
+                  "arrival": {
+                    "station": { "id": "8503001", "name": "Zürich Altstetten" },
+                    "platform": "3"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+        """
+
+        let decoded = try JSONDecoder().decode(SBBConnectionsResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.connections.count, 2)
+
+        let first = decoded.connections[0]
+        XCTAssertEqual(first.primaryProduct, "IC 8")
+        XCTAssertEqual(first.sections?[0].journey?.displayLine, "IC 8")
+        XCTAssertEqual(first.sections?[1].journey?.displayLine, "S5")
+        XCTAssertEqual(first.from.effectivePlatform, "2")
+        XCTAssertTrue(first.from.isPlatformChanged)
+        XCTAssertFalse(first.sections?[0].departure.isPlatformChanged ?? true)
+        XCTAssertEqual(SBBJourney(name: "002357", category: "IR", number: "35", to: "Zürich HB").displayLine, "IR 35")
+        XCTAssertEqual(SBBJourney(name: "019224", category: "S", number: "12", to: "Brugg AG").displayLine, "S12")
+        XCTAssertEqual(SBBJourney(name: "004749", category: "T", number: "2", to: "Schlieren").displayLine, "Tram 2")
+        XCTAssertEqual(SBBJourney(name: "069076", category: "B", number: "869", to: "Wetzikon").displayLine, "Bus 869")
+        XCTAssertEqual(SBBJourney(name: "000805", category: nil, number: nil, to: nil).displayLine, "SBB")
+        XCTAssertEqual(SBBJourney(name: "004511", category: "RE", number: "004511", to: "Zürich HB").displayLine, "RE")
+        XCTAssertEqual(SBBJourney(name: "002155", category: "IR", number: "002155", to: "Zürich Flughafen").displayLine, "IR")
+        XCTAssertEqual(SBBJourney(name: "004759", category: "RE", number: "004759", to: "Zürich HB").displayLine(fallbackProduct: "RE12"), "RE 12")
+        XCTAssertEqual(SBBJourney(name: "9206", category: "TGV", number: "9206", to: "Paris").displayLine, "TGV 9206")
+        XCTAssertEqual(SBBJourney(name: "000956", category: "IC", number: "61", to: "Basel SBB").displayLine, "IC 61")
+
+        let walkFirst = decoded.connections[1]
+        XCTAssertEqual(walkFirst.primaryProduct, "S11")
+        XCTAssertEqual(walkFirst.effectiveDeparturePlatform, "41/42")
+        XCTAssertFalse(walkFirst.isDeparturePlatformChanged)
     }
 }
 

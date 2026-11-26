@@ -22,30 +22,41 @@ enum BBCTheme {
         static let warning = adaptive(light: 0xB25E09, dark: 0xF2A93B)
         static let critical = interiorRed
 
-        // Soft, glare-free Light & Dark surfaces
-        static let canvas = adaptive(light: 0xF4F5F8, dark: 0x0D0F14)
-        static let surface = adaptive(light: 0xFFFFFF, dark: 0x161922)
-        static let surfaceSubtle = adaptive(light: 0xF2F4F8, dark: 0x20242E)
-        static let border = adaptive(light: 0xE6E9EF, dark: 0x2A303E)
+        // Editorial Light & Dark surfaces (Design 1: Bbc Editorial)
+        static let canvas = adaptive(light: 0xFFFFFF, dark: 0x0A0B0F)
+        static let surface = adaptive(light: 0xF8F8F8, dark: 0x15171F)
+        static let surfaceSubtle = adaptive(light: 0xEFEFF4, dark: 0x1E212D)
+        static let border = adaptive(light: 0x14181F, dark: 0xFFFFFF, lightAlpha: 0.08, darkAlpha: 0.08)
+
+        // Authentic SBB timetable tag colors
+        static let sbbRed = Color(red: 235.0 / 255.0, green: 0.0, blue: 0.0)
+        static let sbbSBahnDark = adaptive(light: 0x11131A, dark: 0x222733)
 
         // Ink hierarchy
         static let inkPrimary = adaptive(light: 0x14181F, dark: 0xF0F2F6)
         static let inkSecondary = adaptive(light: 0x525B66, dark: 0x9EA8B5)
         static let inkTertiary = adaptive(light: 0x7C8591, dark: 0x6F7A88)
 
-        private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        private static func adaptive(
+            light: UInt32,
+            dark: UInt32,
+            lightAlpha: CGFloat = 1.0,
+            darkAlpha: CGFloat = 1.0
+        ) -> Color {
             Color(
                 uiColor: UIColor { traits in
-                    traits.userInterfaceStyle == .dark ? uiColor(hex: dark) : uiColor(hex: light)
+                    traits.userInterfaceStyle == .dark
+                        ? uiColor(hex: dark, alpha: darkAlpha)
+                        : uiColor(hex: light, alpha: lightAlpha)
                 }
             )
         }
 
-        private static func uiColor(hex: UInt32) -> UIColor {
+        private static func uiColor(hex: UInt32, alpha: CGFloat = 1.0) -> UIColor {
             let red = CGFloat((hex >> 16) & 0xFF) / 255.0
             let green = CGFloat((hex >> 8) & 0xFF) / 255.0
             let blue = CGFloat(hex & 0xFF) / 255.0
-            return UIColor(red: red, green: green, blue: blue, alpha: 1.0)
+            return UIColor(red: red, green: green, blue: blue, alpha: alpha)
         }
     }
 
@@ -62,7 +73,7 @@ enum BBCTheme {
         static let pill: CGFloat = 999
         static let badge: CGFloat = 999
         static let control: CGFloat = 12
-        static let container: CGFloat = 16
+        static let container: CGFloat = 20
     }
 
     enum Border {
@@ -113,26 +124,50 @@ enum BBCBrandGradient: CaseIterable {
     }
 }
 
-/// Primary solid BBC indigo button style with clean rounded geometry.
+/// Primary pill button style featuring the official berufsbildungscenter.ch brand gradient (#302683 -> #AF1280).
 struct BBCPrimaryButtonStyle: ButtonStyle {
     var isDestructive: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(BBCTypography.controlLabel)
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .padding(.horizontal, BBCTheme.Spacing.md)
-            .background(
-                RoundedRectangle(cornerRadius: BBCTheme.Radius.control, style: .continuous)
-                    .fill(isDestructive ? BBCTheme.Colors.critical : BBCTheme.Colors.brandPrimary)
-                    .opacity(configuration.isPressed ? 0.85 : 1.0)
-            )
+        PrimaryButtonBody(configuration: configuration, isDestructive: isDestructive)
+    }
+
+    private struct PrimaryButtonBody: View {
+        let configuration: Configuration
+        let isDestructive: Bool
+        @Environment(\.isEnabled) private var isEnabled
+
+        private static let editorialGradient = LinearGradient(
+            colors: [
+                Color(red: 48.0 / 255.0, green: 38.0 / 255.0, blue: 131.0 / 255.0),
+                Color(red: 175.0 / 255.0, green: 18.0 / 255.0, blue: 128.0 / 255.0)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+
+        var body: some View {
+            configuration.label
+                .font(BBCTypography.controlLabel)
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .padding(.horizontal, BBCTheme.Spacing.lg)
+                .background {
+                    if isDestructive {
+                        Capsule()
+                            .fill(BBCTheme.Colors.critical)
+                    } else {
+                        Capsule()
+                            .fill(Self.editorialGradient)
+                    }
+                }
+                .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1.0) : 0.45)
+        }
     }
 }
 
-/// Secondary hairline-bordered action button style.
+/// Secondary hairline-bordered pill action button style.
 struct BBCSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -140,13 +175,13 @@ struct BBCSecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(BBCTheme.Colors.inkPrimary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .padding(.horizontal, BBCTheme.Spacing.md)
+            .padding(.horizontal, BBCTheme.Spacing.lg)
             .background(
-                RoundedRectangle(cornerRadius: BBCTheme.Radius.control, style: .continuous)
+                Capsule()
                     .fill(configuration.isPressed ? BBCTheme.Colors.surfaceSubtle : BBCTheme.Colors.surface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: BBCTheme.Radius.control, style: .continuous)
+                Capsule()
                     .stroke(BBCTheme.Colors.border, lineWidth: BBCTheme.Border.hairline)
             )
     }
