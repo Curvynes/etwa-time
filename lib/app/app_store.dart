@@ -192,7 +192,6 @@ class AppStore extends ChangeNotifier {
 
   bool _isShowingMoodleSSOSheet = false;
   bool get isShowingMoodleSSOSheet => _isShowingMoodleSSOSheet;
-  bool _isLaunchingMoodleExternalBrowser = false;
 
   bool _isShowingOnboarding = true;
   bool get isShowingOnboarding => _isShowingOnboarding;
@@ -1050,54 +1049,20 @@ class AppStore extends ChangeNotifier {
   }
 
   void beginMoodleSSOSignIn() {
-    if (_isShowingMoodleSSOSheet || _isLaunchingMoodleExternalBrowser) return;
+    if (_isShowingMoodleSSOSheet) return;
     if (_moodleConnection.kind == PlatformConnectionKind.connecting &&
         _activeMoodleLaunchRequest == null) {
       return;
     }
     try {
-      final previousConnection = _moodleConnection;
       final req = container.moodleAuthService.buildLaunchUrl();
       _activeMoodleLaunchRequest = req;
       _moodleConnection = const PlatformConnectionState.connecting();
-      if (!container.enablePlatformChannels) {
-        _isShowingMoodleSSOSheet = true;
-        _notify();
-        return;
-      }
-      _isLaunchingMoodleExternalBrowser = true;
+      _isShowingMoodleSSOSheet = true;
       _notify();
-      unawaited(
-        _launchMoodleSSOOrFallback(req, previousConnection: previousConnection),
-      );
     } catch (e) {
       _moodleConnection = PlatformConnectionState.error(_describeError(e));
       _notify();
-    }
-  }
-
-  Future<void> _launchMoodleSSOOrFallback(
-    MoodleLaunchRequest req, {
-    required PlatformConnectionState previousConnection,
-  }) async {
-    try {
-      final launched = await openMoodleSSOInExternalBrowser(request: req);
-      if (_disposed || _activeMoodleLaunchRequest?.passport != req.passport) {
-        return;
-      }
-      if (launched) {
-        // Restore prior connection state so the user can retry if they return
-        // from the external browser without completing SSO.
-        if (_moodleConnection.kind == PlatformConnectionKind.connecting) {
-          _moodleConnection = previousConnection;
-          _notify();
-        }
-      } else {
-        _isShowingMoodleSSOSheet = true;
-        _notify();
-      }
-    } finally {
-      _isLaunchingMoodleExternalBrowser = false;
     }
   }
 

@@ -1,8 +1,11 @@
 package ch.bbcag.bbc_student
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -131,7 +134,7 @@ class IsolatedWebViewFactory(
 }
 
 private class IsolatedWebView(
-    context: Context,
+    private val context: Context,
     messenger: BinaryMessenger,
     viewId: Int,
     creationParams: Map<String, Any?>,
@@ -253,10 +256,12 @@ private class IsolatedWebView(
                 val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
                 val host = uri.host?.lowercase(Locale.ROOT) ?: ""
                 val path = uri.path ?: ""
+                val method = request.method?.uppercase(Locale.ROOT) ?: "GET"
                 val isMainFrame = request.isForMainFrame
 
                 val matchesScheme = scheme in interceptSchemes
-                val matchesHost = interceptHost != null &&
+                val matchesHost = method == "GET" &&
+                    interceptHost != null &&
                     host == interceptHost &&
                     (interceptPathPrefix == null || path.startsWith(interceptPathPrefix))
 
@@ -269,6 +274,38 @@ private class IsolatedWebView(
                             "isMainFrame" to isMainFrame,
                         ),
                     )
+                    return true
+                }
+
+                // Forward external app schemes (e.g. Microsoft Authenticator / Passkey / intent://)
+                // to Android instead of failing with ERR_UNKNOWN_URL_SCHEME inside WebView.
+                if (scheme !in setOf("http", "https", "about", "javascript", "data", "blob")) {
+                    if (scheme == "intent") {
+                        try {
+                            val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try {
+                                context.startActivity(intent)
+                                return true
+                            } catch (_: ActivityNotFoundException) {
+                                val fallbackUrl = intent.getStringExtra("browser_fallback_url")
+                                if (!fallbackUrl.isNullOrBlank()) {
+                                    view?.loadUrl(fallbackUrl)
+                                }
+                                return true
+                            }
+                        } catch (_: Throwable) {
+                            return true
+                        }
+                    }
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Throwable) {
+                    }
                     return true
                 }
 
