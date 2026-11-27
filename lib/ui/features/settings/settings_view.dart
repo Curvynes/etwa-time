@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_store.dart';
 import '../../../core/core.dart';
@@ -1127,6 +1128,19 @@ class _SettingsViewState extends State<SettingsView> {
               const HairlineDivider(),
               ListTile(
                 title: Text(
+                  l10n.privacyPolicyLabel,
+                  style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
+                ),
+                trailing: Icon(
+                  Icons.open_in_new_rounded,
+                  size: 18,
+                  color: c.inkTertiary,
+                ),
+                onTap: _openPrivacyPolicy,
+              ),
+              const HairlineDivider(),
+              ListTile(
+                title: Text(
                   l10n.replayOnboardingLabel,
                   style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
                 ),
@@ -1245,6 +1259,14 @@ class _SettingsViewState extends State<SettingsView> {
       case SettingsTab.general:
         return Icons.settings_outlined;
     }
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    if (!widget.store.container.enablePlatformChannels) return;
+    await launchUrl(
+      Uri.parse(AppVersion.privacyPolicyUrl),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   static String _weekdayNames(List<int> weekdays, bool isDe) {

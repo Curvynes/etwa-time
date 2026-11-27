@@ -9,12 +9,18 @@
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-page="home">
   <div class="grain" aria-hidden="true"></div>
 
   <div class="zine">
     <header class="zine-top">
-      <span class="stamp-tag">etwa</span>
+      <div class="zine-top-left">
+        <a href="./" class="stamp-tag">etwa</a>
+        <nav class="zine-tabs" aria-label="Navigation">
+          <a href="./" class="zine-tab is-active" aria-current="page" data-i18n="navDownload">Download</a>
+          <a href="./privacy.html" class="zine-tab" data-i18n="navPrivacy">Datenschutz</a>
+        </nav>
+      </div>
       <nav class="lang-toggle" aria-label="Sprache">
         <button type="button" class="lang-btn is-active" data-lang="de">de</button>
         <span class="lang-slash">/</span>
@@ -36,7 +42,7 @@
             <p class="byline">
               <span data-i18n="bylinePrefix">von etwa</span>
               <span>·</span>
-              <span id="hero-version">v1.0.0-beta.9</span>
+              <span id="hero-version">v1.0.0-beta.10</span>
             </p>
             <h1>Etwa Time</h1>
           </div>
@@ -56,7 +62,7 @@
             id="download-btn"
             href="./downloads/etwa-time-latest.apk"
             class="ink-stamp"
-            download="etwa-time-1.0.0-beta.9.apk"
+            download="etwa-time-1.0.0-beta.10.apk"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 4v11" />
@@ -76,7 +82,7 @@
         </div>
 
         <p class="file-meta">
-          <span id="meta-filename">etwa-time-1.0.0-beta.9.apk</span>
+          <span id="meta-filename">etwa-time-1.0.0-beta.10.apk</span>
           <span>·</span>
           <span id="meta-size">61.8 MB</span>
           <span>·</span>
@@ -148,7 +154,7 @@
         <div class="tech-body">
           <div class="tech-row">
             <span class="tech-key" data-i18n="keyVersion">Version</span>
-            <span class="tech-val" id="meta-version">1.0.0-beta.9</span>
+            <span class="tech-val" id="meta-version">1.0.0-beta.10</span>
           </div>
           <div class="tech-row">
             <span class="tech-key" data-i18n="keyFile">Grösse</span>

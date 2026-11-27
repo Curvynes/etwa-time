@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0-beta.9",
-  "buildNumber": 9,
+  "version": "1.0.0-beta.10",
+  "buildNumber": 10,
   "apkUrl": "./downloads/etwa-time-latest.apk",
   "sizeBytes": 64792178,
-  "sha256": "9429dc8ee371abf170e513663bdd4005bcbabcc20fc03e10f96ca97f076cc1a5"
+  "sha256": "887a5448979e4a6846eef3c7a84ce06b03672bf7f27f8ac129e71a52654bf068"
 }

@@ -1384,7 +1384,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.9 (9), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.10 (10), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1480,8 +1480,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.9 (9)');
-      expect(find.text('1.0.0-beta.9 (9)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.10 (10)');
+      expect(find.text('1.0.0-beta.10 (10)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1493,6 +1493,13 @@ void main() {
         find.descendant(
           of: aboutCard,
           matching: find.text('Nach Updates suchen'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: aboutCard,
+          matching: find.text('Datenschutz'),
         ),
         findsOneWidget,
       );
@@ -1784,8 +1791,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.9');
-      expect(decoded['appVersion'], '1.0.0-beta.9');
+      expect(AppVersion.versionName, '1.0.0-beta.10');
+      expect(decoded['appVersion'], '1.0.0-beta.10');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;

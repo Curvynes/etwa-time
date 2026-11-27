@@ -3,6 +3,10 @@
 
   var strings = {
     de: {
+      homePageTitle: 'Etwa Time: Android APK',
+      privacyPageTitle: 'Datenschutz: Etwa Time',
+      navDownload: 'Download',
+      navPrivacy: 'Datenschutz',
       bylinePrefix: 'von etwa',
       makerLead:
         'Ich hatte keine Lust mehr auf fünf verschiedene Seiten für Extranet, Moodle, TAM, Arbeitszeit und SBB. Also hab ich alles in eine kleine App gepackt.',
@@ -31,9 +35,48 @@
       copyBtn: 'Kopieren',
       copiedBtn: 'Kopiert',
       madeBy: 'gemacht von etwa',
-      privacyFooter: 'keine tracker, keine server'
+      privacyFooter: 'keine tracker, keine server',
+      privacyTitle: 'Datenschutz',
+      privacyLead:
+        'Kurz gesagt: Etwa Time hat keinen eigenen Server, keine Nutzerkonten bei mir und kein Tracking. Deine Daten bleiben lokal auf deinem Handy.',
+      privacyLocalHeading: 'Was lokal auf deinem Gerät liegt',
+      privacyLocal1:
+        'Zugangsdaten und Sitzungs-Cookies für Extranet, Moodle, TAM und Outlook werden lokal und verschlüsselt gespeichert (Android Keystore / EncryptedSharedPreferences).',
+      privacyLocal2:
+        'Noten, Stundenplan, Arbeitszeiten, SBB-Verbindungen und Einstellungen liegen ausschliesslich im lokalen App-Speicher.',
+      privacyLocal3:
+        'Du kannst jederzeit alles auf einmal löschen unter Einstellungen -> Allgemein -> Alle lokalen Daten löschen (oder durch Deinstallieren der App).',
+      privacyThirdHeading: 'Direkte Verbindungen zu Drittanbietern',
+      privacyThirdIntro:
+        'Wenn du ein Konto verbindest oder Daten aktualisierst, verbindet sich dein Gerät direkt mit diesen Diensten (dabei sehen die jeweiligen Anbieter technisch bedingt deine IP-Adresse):',
+      privacyThird1: 'BBCAG Extranet & Moodle (Noten, Arbeitszeit, Kurse und Login)',
+      privacyThird2: 'TAM Intranet (Stundenplan und BMS-Noten, falls verbunden)',
+      privacyThird3: 'Microsoft 365 / Outlook (Kalender und Login, falls verbunden)',
+      privacyThird4:
+        'OpenData Transport / SBB (transport.opendata.ch für Fahrpläne) und MeteoSwiss / Open-Meteo (Wetter)',
+      privacyThird5:
+        'GitHub Pages & GitHub Releases (curvynes.github.io und api.github.com für diese Website und den In-App-Update-Check)',
+      privacyPermsHeading: 'Berechtigungen unter Android',
+      privacyPerm1:
+        'Internet: zum Abrufen deiner verbundenen Konten, SBB-Daten, Wetter und App-Updates.',
+      privacyPerm2:
+        'Kalender (optional): nur wenn du lokale Gerätekalender im App-Kalender einblenden möchtest.',
+      privacyPerm3:
+        'Mitteilungen (optional): für Erinnerungen an Termine, Lektionen oder Pendelverbindungen.',
+      privacyPerm4:
+        'Pakete installieren (optional): nur wenn du ein Update direkt in der App installierst.',
+      privacyNoteHeading: 'Hinweis & Kontakt',
+      privacyDisclaimer:
+        'Etwa Time ist ein unabhängiges, inoffizielles Lernenden-Projekt von etwa und steht in keiner offiziellen Verbindung zu BBCAG, TAM, SBB oder Microsoft.',
+      privacyContactPrefix: 'Fragen, Fehler oder Hinweise kannst du jederzeit über',
+      privacyContactMid: 'melden. Der Quellcode liegt öffentlich auf',
+      privacyContactEnd: '.'
     },
     en: {
+      homePageTitle: 'Etwa Time: Android APK',
+      privacyPageTitle: 'Privacy: Etwa Time',
+      navDownload: 'Download',
+      navPrivacy: 'Privacy',
       bylinePrefix: 'by etwa',
       makerLead:
         'I got tired of juggling five different tabs for Extranet, Moodle, TAM, work hours and SBB trains. So I stuffed it all into one small app.',
@@ -62,7 +105,42 @@
       copyBtn: 'Copy',
       copiedBtn: 'Copied',
       madeBy: 'made by etwa',
-      privacyFooter: 'no trackers, no servers'
+      privacyFooter: 'no trackers, no servers',
+      privacyTitle: 'Privacy',
+      privacyLead:
+        'Short version: Etwa Time has no backend server, no accounts with me, and no tracking. Your data stays locally on your phone.',
+      privacyLocalHeading: 'What stays locally on your device',
+      privacyLocal1:
+        'Credentials and session cookies for Extranet, Moodle, TAM and Outlook are stored locally and encrypted (Android Keystore / EncryptedSharedPreferences).',
+      privacyLocal2:
+        'Grades, timetable, work hours, SBB connections and preferences live exclusively in your local app storage.',
+      privacyLocal3:
+        'You can wipe everything at once anytime under Settings -> General -> Delete all local data (or by uninstalling the app).',
+      privacyThirdHeading: 'Direct connections to third-party services',
+      privacyThirdIntro:
+        'When you connect an account or refresh data, your device connects directly to these services (they naturally see your IP address as part of standard requests):',
+      privacyThird1: 'BBCAG Extranet & Moodle (grades, work hours, courses and sign-in)',
+      privacyThird2: 'TAM Intranet (timetable and BMS grades, if connected)',
+      privacyThird3: 'Microsoft 365 / Outlook (calendar and sign-in, if connected)',
+      privacyThird4:
+        'OpenData Transport / SBB (transport.opendata.ch for schedules) and MeteoSwiss / Open-Meteo (weather)',
+      privacyThird5:
+        'GitHub Pages & GitHub Releases (curvynes.github.io and api.github.com for this site and in-app update checks)',
+      privacyPermsHeading: 'Android permissions',
+      privacyPerm1:
+        'Internet: to fetch data from your connected accounts, SBB timetables, weather and app updates.',
+      privacyPerm2:
+        'Calendar (optional): only if you choose to show local device calendars inside the app.',
+      privacyPerm3:
+        'Notifications (optional): for reminders about classes, events or commute connections.',
+      privacyPerm4:
+        'Install packages (optional): only when you install an app update from inside the app.',
+      privacyNoteHeading: 'Disclaimer & contact',
+      privacyDisclaimer:
+        'Etwa Time is an independent, unofficial student project by etwa and is not officially affiliated with BBCAG, TAM, SBB or Microsoft.',
+      privacyContactPrefix: 'Questions, bugs or feedback can be submitted anytime via',
+      privacyContactMid: '. The source code is public on',
+      privacyContactEnd: '.'
     }
   };
 
@@ -83,6 +161,10 @@
     document.documentElement.lang = lang;
 
     var dict = strings[lang] || strings.de;
+    var page = document.body ? document.body.getAttribute('data-page') : 'home';
+    document.title =
+      page === 'privacy' ? dict.privacyPageTitle : dict.homePageTitle;
+
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var key = nodes[i].getAttribute('data-i18n');
@@ -227,7 +309,6 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     applyLang(currentLang);
-    bindStaticMeta();
 
     var langBtns = document.querySelectorAll('.lang-btn');
     for (var i = 0; i < langBtns.length; i++) {
@@ -236,25 +317,29 @@
       });
     }
 
-    var copyBtn = document.getElementById('copy-sha-btn');
-    var shaEl = document.getElementById('sha256-value');
-    if (copyBtn && shaEl) {
-      copyBtn.addEventListener('click', function () {
-        var text = (shaEl.textContent || '').trim();
-        if (!text || text === '...' || !navigator.clipboard) return;
-        navigator.clipboard.writeText(text).then(function () {
-          var dict = strings[currentLang] || strings.de;
-          copyBtn.textContent = dict.copiedBtn;
-          setTimeout(function () {
-            copyBtn.textContent = dict.copyBtn;
-          }, 1800);
-        });
-      });
-    }
+    if (document.getElementById('download-btn')) {
+      bindStaticMeta();
 
-    var repo = detectGitHubRepo();
-    if (repo) {
-      resolveFromGitHub(repo);
+      var copyBtn = document.getElementById('copy-sha-btn');
+      var shaEl = document.getElementById('sha256-value');
+      if (copyBtn && shaEl) {
+        copyBtn.addEventListener('click', function () {
+          var text = (shaEl.textContent || '').trim();
+          if (!text || text === '...' || !navigator.clipboard) return;
+          navigator.clipboard.writeText(text).then(function () {
+            var dict = strings[currentLang] || strings.de;
+            copyBtn.textContent = dict.copiedBtn;
+            setTimeout(function () {
+              copyBtn.textContent = dict.copyBtn;
+            }, 1800);
+          });
+        });
+      }
+
+      var repo = detectGitHubRepo();
+      if (repo) {
+        resolveFromGitHub(repo);
+      }
     }
   });
 })();

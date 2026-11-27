@@ -1,9 +1,11 @@
 /// Single source of truth for application version metadata displayed in Settings and JSON exports.
 abstract final class AppVersion {
   static const String appName = 'Etwa Time';
-  static const String versionName = '1.0.0-beta.9';
-  static const int buildNumber = 9;
+  static const String versionName = '1.0.0-beta.10';
+  static const int buildNumber = 10;
   static const String displayVersion = '$versionName ($buildNumber)';
+  static const String privacyPolicyUrl =
+      'https://curvynes.github.io/etwa-time/privacy.html';
 
   /// Optional `--dart-define=ETWA_GITHUB_REPO=owner/repo` baked into CI/release builds
   /// so the in-app updater automatically checks GitHub Releases for new APKs.

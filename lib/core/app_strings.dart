@@ -521,6 +521,7 @@ class L10n {
   String get onboardingSkip => _t('Überspringen', 'Skip');
   String get replayOnboardingLabel =>
       _t('Onboarding wiederholen', 'Replay Onboarding');
+  String get privacyPolicyLabel => _t('Datenschutz', 'Privacy');
 
   // MARK: - TAM Intranet (BMS)
   String get tamIntranetTitle => _t('TAM Intranet', 'TAM Intranet');
