@@ -3,6 +3,7 @@ package ch.bbcag.bbc_student
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -194,6 +195,10 @@ private class IsolatedWebView(
             if (!customUserAgent.isNullOrBlank()) {
                 userAgentString = customUserAgent
             }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         }
 
         activeCookieManager = cookieManager

@@ -129,7 +129,9 @@ class _BbcStudentAppState extends State<BbcStudentApp> {
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
-        final surface = _store.preferences.surfaceStyle;
+        final surface = (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+            ? AppSurfaceStyle.liquidGlass
+            : AppSurfaceStyle.material;
         return MaterialApp(
           title: 'BbcStudent',
           debugShowCheckedModeBanner: false,

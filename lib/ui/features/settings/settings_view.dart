@@ -60,34 +60,6 @@ class _SettingsViewState extends State<SettingsView> {
     }
   }
 
-  Future<void> _confirmSignOutAll(L10n l10n, bool isDe) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.signOutAll),
-        content: Text(
-          isDe
-              ? 'Von allen Konten abmelden und Cache leeren?'
-              : 'Sign out of all accounts and clear cached data?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: BbcButtonStyles.compactNeutral(ctx),
-            child: Text(l10n.signOutAll),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await widget.store.logoutAll();
-    }
-  }
-
   Future<void> _confirmResetAllLocalData(L10n l10n) async {
     final c = context.bbcColors;
     final confirmed = await showDialog<bool>(
@@ -262,20 +234,6 @@ class _SettingsViewState extends State<SettingsView> {
                 onConnect: widget.store.requestConnectionSheetFromSettings,
                 onLogout: () => widget.store.logoutMoodle(),
               ),
-              if (widget.store.hasAnyConnection) ...[
-                const HairlineDivider(),
-                Padding(
-                  padding: const EdgeInsets.all(BbcSpacing.md),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton(
-                      onPressed: () => _confirmSignOutAll(l10n, isDe),
-                      style: BbcButtonStyles.compactNeutral(context),
-                      child: Text(l10n.signOutAll),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -1028,31 +986,6 @@ class _SettingsViewState extends State<SettingsView> {
               ),
               const SizedBox(height: BbcSpacing.md),
               Text(
-                l10n.surfaceStyleLabel,
-                style: BbcTypography.captionBold.copyWith(color: c.inkSecondary),
-              ),
-              const SizedBox(height: 6),
-              SegmentedButton<AppSurfaceStyle>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final style in AppSurfaceStyle.values)
-                    ButtonSegment<AppSurfaceStyle>(
-                      value: style,
-                      label: Text(
-                        style.displayLabel(prefs.language),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                selected: {prefs.surfaceStyle},
-                onSelectionChanged: (sel) {
-                  if (sel.isEmpty) return;
-                  widget.store.setSurfaceStyle(sel.first);
-                },
-              ),
-              const SizedBox(height: BbcSpacing.md),
-              Text(
                 l10n.defaultCalendarLabel,
                 style: BbcTypography.captionBold.copyWith(color: c.inkSecondary),
               ),
@@ -1145,6 +1078,15 @@ class _SettingsViewState extends State<SettingsView> {
                     : const Icon(Icons.download_rounded, size: 18),
                 label: Text(l10n.exportDataJsonButton),
               ),
+              const SizedBox(height: BbcSpacing.xs),
+              OutlinedButton.icon(
+                onPressed: () => _confirmResetAllLocalData(l10n),
+                style: BbcButtonStyles.secondary(context).copyWith(
+                  foregroundColor: WidgetStatePropertyAll(c.critical),
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(l10n.deleteAllLocalDataButton),
+              ),
             ],
           ),
         ),
@@ -1194,14 +1136,6 @@ class _SettingsViewState extends State<SettingsView> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: BbcSpacing.lg),
-        OutlinedButton(
-          onPressed: () => _confirmResetAllLocalData(l10n),
-          style: BbcButtonStyles.secondary(context).copyWith(
-            foregroundColor: WidgetStatePropertyAll(c.critical),
-          ),
-          child: Text(l10n.deleteAllLocalDataButton),
         ),
         const SizedBox(height: BbcSpacing.xl),
       ],

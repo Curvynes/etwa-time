@@ -6,14 +6,47 @@ class NativeSystemBridge {
     this.enablePlatformChannels = true,
     MethodChannel? systemChannel,
     MethodChannel? webViewAdminChannel,
+    MethodChannel? deepLinkChannel,
   })  : _systemChannel =
             systemChannel ?? const MethodChannel('ch.bbcag.student/system'),
         _webViewAdminChannel = webViewAdminChannel ??
-            const MethodChannel('ch.bbcag.student/isolated_webview_admin');
+            const MethodChannel('ch.bbcag.student/isolated_webview_admin'),
+        _deepLinkChannel =
+            deepLinkChannel ?? const MethodChannel('ch.bbcag.student/deep_links');
 
   final bool enablePlatformChannels;
   final MethodChannel _systemChannel;
   final MethodChannel _webViewAdminChannel;
+  final MethodChannel _deepLinkChannel;
+
+  Future<String?> getInitialDeepLink() async {
+    if (!enablePlatformChannels) return null;
+    try {
+      return await _deepLinkChannel.invokeMethod<String>('getInitialLink');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  void listenDeepLinks(void Function(String url) onLink) {
+    if (!enablePlatformChannels) return;
+    try {
+      _deepLinkChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onLink') {
+          final raw = call.arguments;
+          if (raw is String && raw.isNotEmpty) {
+            onLink(raw);
+          }
+        }
+      });
+    } on MissingPluginException {
+      // Headless test environment.
+    } on PlatformException {
+      // Ignore platform channel errors.
+    }
+  }
 
   Future<bool> isLowPowerMode() async {
     if (!enablePlatformChannels) return false;

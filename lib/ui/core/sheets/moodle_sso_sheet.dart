@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_store.dart';
 import '../../../core/core.dart';
@@ -133,6 +134,19 @@ class _MoodleSSOSheetState extends State<MoodleSSOSheet> {
     unawaited(widget.store.cancelMoodleSSOSignIn());
   }
 
+  Future<void> _openInExternalBrowser() async {
+    final req = _effectiveRequest;
+    if (req == null) return;
+    final launched = await widget.store.openMoodleSSOInExternalBrowser(
+      request: req,
+    );
+    if (!launched && widget.store.container.enablePlatformChannels) {
+      try {
+        await launchUrl(req.url, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
@@ -140,6 +154,7 @@ class _MoodleSSOSheetState extends State<MoodleSSOSheet> {
     final isDe = widget.store.preferences.language == AppLanguage.german;
     final req = _effectiveRequest;
     final continueLabel = isDe ? 'Weiter' : 'Continue';
+    final openInBrowserLabel = isDe ? 'Im Browser öffnen' : 'Open in Browser';
     final bannerText = isDe
         ? 'Anmeldung über Microsoft 365 / Moodle SSO'
         : 'Sign in via Microsoft 365 / Moodle SSO';
@@ -234,6 +249,19 @@ class _MoodleSSOSheetState extends State<MoodleSSOSheet> {
                           style: BbcTypography.micro.copyWith(
                             color: c.inkSecondary,
                             fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        const SizedBox(height: BbcSpacing.xs),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _openInExternalBrowser,
+                            style: BbcButtonStyles.compactNeutral(context),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 15,
+                            ),
+                            label: Text(openInBrowserLabel),
                           ),
                         ),
                       ],

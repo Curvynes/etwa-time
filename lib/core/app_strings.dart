@@ -150,8 +150,8 @@ class L10n {
   String get modeChronological => _t('Chronologisch', 'Chronological');
   String get modeByModule => _t('Nach Fach', 'By Subject');
   String get filterGradesPrompt => _t(
-        'Fächer, Semester oder Notizen filtern',
-        'Filter subjects, semesters, or notes',
+        'Fächer suchen',
+        'Search subjects',
       );
   String get recordedLabel => _t('Erfasst', 'Recorded');
   String get latestLabel => _t('Neueste', 'Latest');
@@ -263,10 +263,6 @@ class L10n {
       _t('Arbeitszeit erfassen / bearbeiten', 'Record or Edit Hours');
 
   // MARK: - Calendar
-  String get calendarICSHint => _t(
-        'Das Extranet bietet keine Stundenplan-API. Füge in den Einstellungen eine .ics-Feed-URL hinzu, um Lektionen anzuzeigen.',
-        'Extranet does not expose a lesson timetable API. Add an .ics timetable feed in Settings to show class lessons here.',
-      );
   String get noCalendarEventsTitle =>
       _t('Keine anstehenden Termine', 'No Upcoming Events');
   String get noCalendarEventsBody => _t(

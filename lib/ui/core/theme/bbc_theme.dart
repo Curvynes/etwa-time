@@ -791,6 +791,42 @@ abstract final class BbcTheme {
           shape: const StadiumBorder(),
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return c.brandPrimary;
+            }
+            return isDark ? const Color(0xFF1C1C1C) : c.surface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return onPrimary;
+            }
+            return c.inkPrimary;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return BorderSide(
+                color: c.brandPrimary,
+                width: BbcBorder.hairline,
+              );
+            }
+            return BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : c.hairline,
+              width: BbcBorder.hairline,
+            );
+          }),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BbcRadius.control),
+            ),
+          ),
+          textStyle: const WidgetStatePropertyAll(BbcTypography.captionBold),
+        ),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surfaceSubtle,
         selectedColor: c.brandPrimary,

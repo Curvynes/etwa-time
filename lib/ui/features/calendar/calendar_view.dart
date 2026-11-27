@@ -39,15 +39,6 @@ class _CalendarViewState extends State<CalendarView> {
     _displayedMonth = today;
   }
 
-  void _jumpToToday() {
-    final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
-    setState(() {
-      _agendaDayOffset = 0;
-      _selectedDate = today;
-      _displayedMonth = today;
-    });
-  }
-
   void _selectQuickDay(int dayOffset) {
     final target = ZurichTime.addZurichDays(
       ZurichTime.startOfDayUtc(DateTime.now().toUtc()),
@@ -107,33 +98,16 @@ class _CalendarViewState extends State<CalendarView> {
         final l10n = L10n(widget.store.preferences.language);
         final vm = CalendarViewModel(widget.store);
 
-        final hasNoTimetableConfigured = widget
-                .store.preferences.icsTimetableURL
-                .trim()
-                .isEmpty &&
-            widget.store.preferences.tam.stundenplanICSURL.trim().isEmpty &&
-            widget.store.preferences.tam.vocationalICSURL.trim().isEmpty &&
-            widget.store.tamStundenplanEvents.isEmpty;
-
         return Scaffold(
           appBar: AppBar(
             centerTitle: true,
-            leadingWidth: 84,
-            leading: TextButton(
-              onPressed: _jumpToToday,
-              child: Text(
-                l10n.today,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+            leading: IconButton(
+              onPressed: _openSourcesSheet,
+              tooltip: l10n.calendarsButtonLabel,
+              icon: Icon(Icons.event_note_outlined, color: c.brandPrimary),
             ),
             title: Text(l10n.navCalendar),
             actions: [
-              IconButton(
-                onPressed: _openSourcesSheet,
-                tooltip: l10n.calendarsButtonLabel,
-                icon: Icon(Icons.event_note_outlined, color: c.brandPrimary),
-              ),
               IconButton(
                 onPressed: () => widget.store.openSettings(),
                 tooltip: l10n.navSettings,
@@ -175,16 +149,6 @@ class _CalendarViewState extends State<CalendarView> {
                     });
                   },
                 ),
-                if (hasNoTimetableConfigured) ...[
-                  const SizedBox(height: BbcSpacing.md),
-                  StatusBanner(
-                    severity: StatusSeverity.info,
-                    message: l10n.calendarICSHint,
-                    actionTitle: l10n.navSettings,
-                    onAction: () =>
-                        widget.store.openSettings(tab: SettingsTab.connections),
-                  ),
-                ],
                 const SizedBox(height: BbcSpacing.md),
                 if (_mode == CalendarViewMode.agenda) ...[
                   _buildQuickDayBar(l10n),

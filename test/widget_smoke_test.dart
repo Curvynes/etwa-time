@@ -151,6 +151,13 @@ void main() {
       // 1. Dashboard tab
       expect(find.text('Hallo, Alex'), findsOneWidget);
       expect(find.byType(NavigationDestination), findsNWidgets(5));
+      final dashboardScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Übersicht anpassen'),
+        200,
+        scrollable: dashboardScrollable,
+      );
+      expect(find.text('Übersicht anpassen'), findsOneWidget);
 
       // 2. Grades tab
       await tester.tap(find.text('Noten').last);
@@ -198,10 +205,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Extranet Nicht verbunden'), findsOneWidget);
 
-      // 4. Calendar tab (must NOT embed TAM login/setup widget)
+      // 4. Calendar tab (must NOT embed TAM login/setup widget or Extranet schedule hint)
       await tester.tap(find.text('Kalender').last);
       await tester.pumpAndSettle();
       expect(find.text('Kalender'), findsWidgets);
+      expect(
+        find.textContaining('Das Extranet bietet keine Stundenplan-API'),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.event_note_outlined), findsOneWidget);
       expect(find.text('In TAM anmelden & synchronisieren'), findsNothing);
       expect(find.text('TAM-Schule wählen'), findsNothing);
 
@@ -322,11 +334,7 @@ void main() {
         matching: find.byType(OutlinedButton),
       );
       expect(signOutButton, findsOneWidget);
-      final signOutAllButton = find.ancestor(
-        of: find.text('Alle Konten abmelden'),
-        matching: find.byType(OutlinedButton),
-      );
-      expect(signOutAllButton, findsOneWidget);
+      expect(find.text('Alle Konten abmelden'), findsNothing);
 
       // Switch to Notifications & General tabs
       await tester.tap(find.text('Mitteilungen').first);
@@ -337,13 +345,32 @@ void main() {
       await tester.tap(find.text('Allgemein'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Settings General tab');
+      expect(find.text('Oberfläche'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Daten als JSON herunterladen'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Daten als JSON herunterladen'), findsOneWidget);
+      expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
+      final dataCard = find.ancestor(
+        of: find.text('Daten als JSON herunterladen'),
+        matching: find.byType(BbcCard),
+      ).first;
+      expect(
+        find.descendant(
+          of: dataCard,
+          matching: find.text('Alle lokalen Daten löschen'),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('100% Lokal'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('1.0.0-beta.2 (2)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('1.0.0-beta.2 (2)'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });

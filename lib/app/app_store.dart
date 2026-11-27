@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/core.dart';
 import '../data/data.dart';
@@ -167,6 +168,7 @@ class AppStore extends ChangeNotifier {
 
   bool _isShowingMoodleSSOSheet = false;
   bool get isShowingMoodleSSOSheet => _isShowingMoodleSSOSheet;
+  bool _isLaunchingMoodleExternalBrowser = false;
 
   bool _isShowingOnboarding = true;
   bool get isShowingOnboarding => _isShowingOnboarding;
@@ -581,6 +583,7 @@ class AppStore extends ChangeNotifier {
 
     await _loadCachedSnapshots();
     await _restoreSessionStates();
+    await _startDeepLinkListener();
     await refreshDeviceCalendars();
     _notificationAuthGranted =
         await container.notificationManager.checkAuthorizationStatus();
@@ -1020,17 +1023,99 @@ class AppStore extends ChangeNotifier {
   }
 
   void beginMoodleSSOSignIn() {
-    if (_moodleConnection.kind == PlatformConnectionKind.connecting) return;
+    if (_isShowingMoodleSSOSheet || _isLaunchingMoodleExternalBrowser) return;
+    if (_moodleConnection.kind == PlatformConnectionKind.connecting &&
+        _activeMoodleLaunchRequest == null) {
+      return;
+    }
     try {
+      final previousConnection = _moodleConnection;
       final req = container.moodleAuthService.buildLaunchUrl();
       _activeMoodleLaunchRequest = req;
       _moodleConnection = const PlatformConnectionState.connecting();
-      _isShowingMoodleSSOSheet = true;
+      if (!container.enablePlatformChannels) {
+        _isShowingMoodleSSOSheet = true;
+        _notify();
+        return;
+      }
+      _isLaunchingMoodleExternalBrowser = true;
       _notify();
+      unawaited(
+        _launchMoodleSSOOrFallback(req, previousConnection: previousConnection),
+      );
     } catch (e) {
       _moodleConnection = PlatformConnectionState.error(_describeError(e));
       _notify();
     }
+  }
+
+  Future<void> _launchMoodleSSOOrFallback(
+    MoodleLaunchRequest req, {
+    required PlatformConnectionState previousConnection,
+  }) async {
+    try {
+      final launched = await openMoodleSSOInExternalBrowser(request: req);
+      if (_disposed || _activeMoodleLaunchRequest?.passport != req.passport) {
+        return;
+      }
+      if (launched) {
+        // Restore prior connection state so the user can retry if they return
+        // from the external browser without completing SSO.
+        if (_moodleConnection.kind == PlatformConnectionKind.connecting) {
+          _moodleConnection = previousConnection;
+          _notify();
+        }
+      } else {
+        _isShowingMoodleSSOSheet = true;
+        _notify();
+      }
+    } finally {
+      _isLaunchingMoodleExternalBrowser = false;
+    }
+  }
+
+  /// Launches the active (or a fresh) Moodle SSO request in the device's
+  /// default external browser so system password managers can autofill.
+  Future<bool> openMoodleSSOInExternalBrowser({
+    MoodleLaunchRequest? request,
+  }) async {
+    try {
+      final req = request ??
+          _activeMoodleLaunchRequest ??
+          container.moodleAuthService.buildLaunchUrl();
+      _activeMoodleLaunchRequest = req;
+      if (!container.enablePlatformChannels) return false;
+      return await launchUrl(
+        req.url,
+        mode: LaunchMode.externalApplication,
+      );
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _startDeepLinkListener() async {
+    if (!container.enablePlatformChannels) return;
+    container.systemBridge.listenDeepLinks(_handleIncomingDeepLink);
+    final initialLink = await container.systemBridge.getInitialDeepLink();
+    if (_disposed || initialLink == null || initialLink.isEmpty) return;
+    _handleIncomingDeepLink(initialLink);
+  }
+
+  void _handleIncomingDeepLink(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return;
+    final parsed = Uri.tryParse(trimmed);
+    final scheme = parsed?.scheme.toLowerCase();
+    if (scheme != MoodleAuthService.urlScheme) return;
+
+    _isShowingMoodleSSOSheet = false;
+    _notify();
+    unawaited(completeMoodleSSOCallbackUrl(trimmed));
   }
 
   Future<void> completeMoodleSSOCallback(Object callbackUrl) async {

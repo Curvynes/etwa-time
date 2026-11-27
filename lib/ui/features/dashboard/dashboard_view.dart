@@ -68,6 +68,10 @@ class _DashboardViewState extends State<DashboardView> {
         final c = context.bbcColors;
         final vm = DashboardViewModel(_store);
         final l10n = vm.l10n;
+        final isLoggedOutEverywhere = !_store.hasAnyConnection &&
+            !_store.preferences.isOutlookConnected &&
+            !_store.preferences.tam.isConnected &&
+            !_store.preferences.tam.vocationalIsConnected;
 
         return Scaffold(
           appBar: AppBar(
@@ -114,26 +118,13 @@ class _DashboardViewState extends State<DashboardView> {
                     onAction: () => _store.isShowingConnectionSheet = true,
                   ),
                   const SizedBox(height: BbcSpacing.sm),
-                  OutlinedButton(
-                    style: BbcButtonStyles.secondary(context),
-                    onPressed: _openCustomizeSheet,
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune_rounded, size: 18, color: c.brandPrimary),
-                        const SizedBox(width: BbcSpacing.xs),
-                        Expanded(child: Text(l10n.customizeOverview)),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: c.inkTertiary,
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildCustomizeOverviewButton(context, c, l10n),
                 ] else ...[
                   for (final kind in vm.enabledWidgets) ...[
                     _buildWidgetSection(context, c, vm, l10n, kind),
                   ],
+                  if (isLoggedOutEverywhere)
+                    _buildCustomizeOverviewButton(context, c, l10n),
                 ],
                 const SizedBox(height: BbcSpacing.lg),
               ],
@@ -141,6 +132,29 @@ class _DashboardViewState extends State<DashboardView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildCustomizeOverviewButton(
+    BuildContext context,
+    BbcColors c,
+    L10n l10n,
+  ) {
+    return OutlinedButton(
+      style: BbcButtonStyles.secondary(context),
+      onPressed: _openCustomizeSheet,
+      child: Row(
+        children: [
+          Icon(Icons.tune_rounded, size: 18, color: c.brandPrimary),
+          const SizedBox(width: BbcSpacing.xs),
+          Expanded(child: Text(l10n.customizeOverview)),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: c.inkTertiary,
+          ),
+        ],
+      ),
     );
   }
 

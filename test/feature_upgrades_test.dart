@@ -16,6 +16,7 @@ import 'package:bbc_student/ui/features/grades/grades_view.dart';
 import 'package:bbc_student/ui/features/settings/settings_view.dart';
 import 'package:bbc_student/ui/features/working_hours/working_hours_view.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -1061,6 +1062,31 @@ void main() {
       await tester.pumpWidget(_wrapWithApp(CalendarView(store: store)));
       await tester.pumpAndSettle();
 
+      // AppBar shows calendar sources icon top-left without "Heute" in leading,
+      // and hides the Extranet timetable notice
+      final calendarAppBar = find.descendant(
+        of: find.byType(CalendarView),
+        matching: find.byType(AppBar),
+      );
+      expect(
+        find.descendant(
+          of: calendarAppBar,
+          matching: find.byIcon(Icons.event_note_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: calendarAppBar,
+          matching: find.text('Heute'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('Das Extranet bietet keine Stundenplan-API'),
+        findsNothing,
+      );
+
       // Stundenplan dropdown & Mo/Di toggle are hidden; Heute/Morgen quick buttons sit below Agenda/Woche/Monat
       expect(find.text('Stundenplan · Montag & Dienstag'), findsNothing);
       expect(find.text('Mo/Di Stundenplan · Mi-Fr Kalender'), findsNothing);
@@ -1078,6 +1104,24 @@ void main() {
           tester.getRect(find.byType(SegmentedButton<CalendarViewMode>));
       expect(todayBtnRect.top, greaterThanOrEqualTo(modeRect.bottom));
       expect(tester.takeException(), isNull);
+
+      // Verify SegmentedButton dark mode theme has distinct border & background
+      final darkTheme = BbcTheme.dark();
+      const darkColors = BbcColors.dark;
+      final segStyle = darkTheme.segmentedButtonTheme.style!;
+      final unselectedBg = segStyle.backgroundColor!.resolve({});
+      final selectedBg =
+          segStyle.backgroundColor!.resolve({WidgetState.selected});
+      final unselectedSide = segStyle.side!.resolve({});
+      final selectedSide = segStyle.side!.resolve({WidgetState.selected});
+      expect(unselectedBg, const Color(0xFF1C1C1C));
+      expect(unselectedBg, isNot(darkColors.canvas));
+      expect(selectedBg, darkColors.brandPrimary);
+      expect(selectedBg, isNot(unselectedBg));
+      expect(unselectedSide, isNotNull);
+      expect(unselectedSide!.color, isNot(Colors.transparent));
+      expect(unselectedSide.color.a, greaterThan(0));
+      expect(selectedSide?.color, darkColors.brandPrimary);
     });
 
     testWidgets('GradesView puts calculator in top-left AppBar.leading, navigates to SubjectGradesDetailPage with untruncated long exam titles, and hides Tippe für alle Noten', (tester) async {
@@ -1139,6 +1183,8 @@ void main() {
 
       expect(find.text('Tippe für alle Noten'), findsNothing);
       expect(find.text('Tippen für alle Noten'), findsNothing);
+      final filterField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(filterField.decoration?.hintText, 'Fächer suchen');
       expect(find.text('Modul 183'), findsOneWidget);
       expect(find.text('Modul 162'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1329,7 +1375,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders strictly ONE Standort selector across Overview & General, omits Farbschema, keeps bmsRoundToggle/Oberfläche/JSON export/About-onboarding/single bottom delete on Allgemein, and Outlook + Notenquelle + 30/60 Min + Gespeicherte Logins on Connections', (tester) async {
+    testWidgets('SettingsView renders strictly ONE Standort selector across Overview & General, omits Farbschema & Oberfläche, keeps bmsRoundToggle/JSON export + delete in Daten/About-onboarding on Allgemein, and Outlook + Notenquelle + 30/60 Min + Gespeicherte Logins on Connections', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1349,8 +1395,8 @@ void main() {
       expect(find.text('Bbc-Standort wählen'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // General tab: NO duplicate Standort selector, NO 100% Lokal, NO Farbschema,
-      // keeps Oberfläche, bmsRoundToggle, JSON export in Daten, Onboarding wiederholen in Über die App, single bottom delete
+      // General tab: NO duplicate Standort selector, NO 100% Lokal, NO Farbschema, NO Oberfläche,
+      // keeps bmsRoundToggle, JSON export + delete inside Daten card, Onboarding wiederholen + Beta 2 version in Über die App
       await tester.tap(find.text('Allgemein'));
       await tester.pumpAndSettle();
       expect(find.text('Bbc Standort'), findsNothing);
@@ -1358,20 +1404,11 @@ void main() {
       expect(find.textContaining('100% Lokal'), findsNothing);
       expect(find.text('Farbschema'), findsNothing);
       expect(find.text('Color Theme'), findsNothing);
+      expect(find.text('Oberfläche'), findsNothing);
+      expect(find.text('Material Design'), findsNothing);
+      expect(find.text('Liquid Glass'), findsNothing);
 
       final generalScrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(
-        find.text('Oberfläche'),
-        200,
-        scrollable: generalScrollable,
-      );
-      expect(find.text('Oberfläche'), findsOneWidget);
-      expect(find.text('Material Design'), findsOneWidget);
-      expect(find.text('Liquid Glass'), findsOneWidget);
-      await tester.tap(find.text('Liquid Glass'));
-      await tester.pumpAndSettle();
-      expect(store.preferences.surfaceStyle, AppSurfaceStyle.liquidGlass);
-
       await tester.scrollUntilVisible(
         find.text('Fachnoten auf 0.5 runden (BMV)'),
         200,
@@ -1390,6 +1427,7 @@ void main() {
       );
       expect(find.text('Daten'), findsOneWidget);
       expect(find.text('Daten als JSON herunterladen'), findsOneWidget);
+      expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
       expect(find.textContaining('100% Lokal'), findsNothing);
       final dataCard = find.ancestor(
         of: find.text('Daten als JSON herunterladen'),
@@ -1398,18 +1436,32 @@ void main() {
       expect(
         find.descendant(
           of: dataCard,
+          matching: find.text('Alle lokalen Daten löschen'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: dataCard,
           matching: find.text('Onboarding wiederholen'),
         ),
         findsNothing,
       );
 
+      final exportRect =
+          tester.getRect(find.text('Daten als JSON herunterladen'));
+      final deleteRect =
+          tester.getRect(find.text('Alle lokalen Daten löschen'));
+      expect(deleteRect.top, greaterThan(exportRect.bottom));
+
       await tester.scrollUntilVisible(
-        find.text('Alle lokalen Daten löschen'),
+        find.text('Onboarding wiederholen'),
         200,
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
-      expect(find.text(AppVersion.displayVersion), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.2 (2)');
+      expect(find.text('1.0.0-beta.2 (2)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1424,14 +1476,20 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(
+          of: aboutCard,
+          matching: find.text('Alle lokalen Daten löschen'),
+        ),
+        findsNothing,
+      );
 
       final aboutRect = tester.getRect(find.text('Über die App'));
       final onboardingRect = tester.getRect(find.text('Onboarding wiederholen'));
-      final deleteRect =
-          tester.getRect(find.text('Alle lokalen Daten löschen'));
       expect(onboardingRect.top, greaterThan(aboutRect.bottom));
-      expect(deleteRect.top, greaterThan(onboardingRect.bottom));
+      expect(deleteRect.top, lessThan(aboutRect.top));
       expect(find.text('Farbschema'), findsNothing);
+      expect(find.text('Oberfläche'), findsNothing);
       expect(find.text('Bbc Standort'), findsNothing);
       expect(find.text('Bbc-Standort wählen'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -1681,7 +1739,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(decoded['appVersion'], AppVersion.versionName);
+      expect(AppVersion.versionName, '1.0.0-beta.2');
+      expect(decoded['appVersion'], '1.0.0-beta.2');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -2428,6 +2487,192 @@ void main() {
       expect(utf8.decode(results[0]), 'Bearer token-a');
       expect(utf8.decode(results[1]), 'Bearer token-b');
       expect(authHeaders.length, 2);
+    });
+  });
+
+  group('Beta 2 Screens & Moodle Deep Link Handling', () {
+    testWidgets('GradesView logged-out empty state shows Extranet connect CTA in EmptyStateView and Note erfassen OutlinedButton below it', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(GradesView(store: store)));
+      await tester.pumpAndSettle();
+
+      final filterField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(filterField.decoration?.hintText, 'Fächer suchen');
+
+      final emptyState = find.byType(EmptyStateView);
+      expect(emptyState, findsOneWidget);
+      expect(
+        find.descendant(
+          of: emptyState,
+          matching: find.text('Verbinden Extranet'),
+        ),
+        findsOneWidget,
+      );
+
+      final manualGradeBtn = find.ancestor(
+        of: find.text('Note erfassen'),
+        matching: find.byType(OutlinedButton),
+      );
+      expect(manualGradeBtn, findsOneWidget);
+      expect(
+        tester.getRect(manualGradeBtn).top,
+        greaterThanOrEqualTo(tester.getRect(emptyState).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DashboardView shows Übersicht anpassen button when logged out (both empty and content states)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: store)));
+      await tester.pumpAndSettle();
+
+      final customizeBtn = find.ancestor(
+        of: find.text('Übersicht anpassen'),
+        matching: find.byType(OutlinedButton),
+      );
+      expect(customizeBtn, findsOneWidget);
+
+      // Even with weather enabled (hasAnyOverviewContent == true), logged-out state still shows Übersicht anpassen
+      store.updatePreferences((p) {
+        p.weather = WeatherPreferences(homePlace: BBCCampus.zurich.weatherPlace);
+      });
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Übersicht anpassen'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Übersicht anpassen'),
+          matching: find.byType(OutlinedButton),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    test('AppStore deep link handling routes bbcstudent://token=... callback URL cleanly', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+
+      final tempDir = Directory.systemTemp.createTempSync('bbc_deeplink_test_');
+
+      const deepLinkChannel = MethodChannel('ch.bbcag.student/deep_links');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(deepLinkChannel, (call) async {
+        if (call.method == 'getInitialLink') {
+          return null;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(deepLinkChannel, null));
+
+      final store = AppStore(
+        container: AppContainer(
+          enablePlatformChannels: true,
+          cacheStore: LocalCacheStore(
+            directory: tempDir,
+            enablePlatformChannels: false,
+          ),
+          preferencesStore: InMemoryPreferencesStore(
+            DisplayPreferences(hasCompletedOnboarding: true),
+          ),
+          tokenStore: InMemorySecureTokenStore(),
+          httpClient: HttpClient(
+            client: MockClient((request) async {
+              final body = request.body;
+              if (body.contains('core_webservice_get_site_info')) {
+                return http.Response(
+                  jsonEncode({
+                    'userid': 77,
+                    'username': 'alex.moodle',
+                    'fullname': 'Alex Test',
+                    'sitename': 'Bbc Moodle',
+                  }),
+                  200,
+                );
+              }
+              return http.Response('[]', 200);
+            }),
+          ),
+          deviceCalendarService: DeviceCalendarService(
+            enablePlatformChannels: false,
+          ),
+          notificationManager: NotificationManager(
+            enablePlatformChannels: false,
+          ),
+        ),
+        enablePlatformChannels: true,
+      );
+      addTearDown(() async {
+        store.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (tempDir.existsSync()) {
+          try {
+            tempDir.deleteSync(recursive: true);
+          } catch (_) {}
+        }
+      });
+
+      await store.bootstrap();
+
+      store.beginMoodleSSOSignIn();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final launch = store.activeMoodleLaunchRequest;
+      expect(launch, isNotNull);
+
+      final sig = PKCEPair.md5Hex('${MoodleAuthService.baseURL}${launch!.passport}');
+      final payload = base64Url.encode(
+        utf8.encode('$sig:::wstoken-beta2:::privtoken-beta2'),
+      );
+      final callbackUrl = 'bbcstudent://token=$payload';
+
+      // Non-bbcstudent:// URL is ignored cleanly
+      await messenger.handlePlatformMessage(
+        deepLinkChannel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('onLink', 'https://example.com/?token=ignored'),
+        ),
+        (_) {},
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(store.moodleConnection.isConnected, isFalse);
+      expect(store.activeMoodleLaunchRequest, isNotNull);
+
+      // Valid bbcstudent://token=... URL completes Moodle SSO and clears active launch state
+      await messenger.handlePlatformMessage(
+        deepLinkChannel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('onLink', callbackUrl),
+        ),
+        (_) {},
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(store.isShowingMoodleSSOSheet, isFalse);
+      expect(store.activeMoodleLaunchRequest, isNull);
+      expect(store.moodleConnection.isConnected, isTrue);
+
+      final savedSession = await store.container.moodleAuthService.currentSession();
+      expect(savedSession, isNotNull);
+      expect(savedSession!.token, 'wstoken-beta2');
+      expect(savedSession.privateToken, 'privtoken-beta2');
     });
   });
 }
