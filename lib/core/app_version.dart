@@ -1,8 +1,8 @@
 /// Single source of truth for application version metadata displayed in Settings and JSON exports.
 abstract final class AppVersion {
   static const String appName = 'Etwa Time';
-  static const String versionName = '1.0.0-beta.12';
-  static const int buildNumber = 12;
+  static const String versionName = '1.0.0-beta.13';
+  static const int buildNumber = 13;
   static const String displayVersion = '$versionName ($buildNumber)';
   static const String privacyPolicyUrl =
       'https://curvynes.github.io/etwa-time/privacy.html';

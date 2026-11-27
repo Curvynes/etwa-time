@@ -40,16 +40,32 @@ class TamSyncCandidate {
   bool get isReady => uncertainties.isEmpty && target != null && resolvedWeight != null;
 }
 
+class TamSyncExistingMatch {
+  const TamSyncExistingMatch({
+    required this.tamGrade,
+    required this.extranetGrade,
+    required this.subjectName,
+  });
+
+  final ExtranetGrade tamGrade;
+  final ExtranetGrade extranetGrade;
+  final String subjectName;
+}
+
 class TamToExtranetPlan {
   const TamToExtranetPlan({
     required this.ready,
     required this.needsManual,
-    required this.alreadySyncedCount,
-  });
+    this.alreadySynced = const [],
+    int? alreadySyncedCount,
+  }) : _alreadySyncedCount = alreadySyncedCount;
 
   final List<TamSyncCandidate> ready;
   final List<TamSyncCandidate> needsManual;
-  final int alreadySyncedCount;
+  final List<TamSyncExistingMatch> alreadySynced;
+  final int? _alreadySyncedCount;
+
+  int get alreadySyncedCount => _alreadySyncedCount ?? alreadySynced.length;
 
   bool get isEmpty => ready.isEmpty && needsManual.isEmpty;
 }
@@ -58,16 +74,19 @@ class TamGradeSubmitResult {
   const TamGradeSubmitResult({
     required this.candidate,
     required this.success,
+    this.alreadyExists = false,
     this.errorMessage,
   });
 
   final TamSyncCandidate candidate;
   final bool success;
+  final bool alreadyExists;
   final String? errorMessage;
 }
 
 /// Compares imported TAM grades against existing Extranet grades/modules and strictly separates
-/// unambiguous entries (`ready`) from uncertain ones (`needsManual`) that require manual entry.
+/// already-synced entries (`alreadySynced`), unambiguous entries (`ready`), and uncertain ones
+/// (`needsManual`) that require manual entry.
 abstract final class TamToExtranetMatcher {
   static TamToExtranetPlan analyze({
     required List<ExtranetGrade> tamGrades,
@@ -75,25 +94,35 @@ abstract final class TamToExtranetMatcher {
     required List<ExtranetGradeBook> gradeBooks,
     Map<String, String> customWeights = const {},
   }) {
+    final booksById = _gradeBooksById(gradeBooks);
     final targets = _collectTargets(
       extranetGrades: extranetGrades,
-      gradeBooks: gradeBooks,
+      booksById: booksById,
     );
 
-    // Build consumable multiset of existing Extranet grade signatures to avoid duplicates.
+    // Build consumable multiset of existing Extranet grades so duplicates are matched 1-to-1.
     final remainingExtranet = List<ExtranetGrade>.from(extranetGrades);
-    var alreadySynced = 0;
+    final alreadySynced = <TamSyncExistingMatch>[];
     final ready = <TamSyncCandidate>[];
     final needsManual = <TamSyncCandidate>[];
 
     for (final tam in tamGrades) {
       final subjectName = GradeAggregationHelper.subjectName(tam);
-      final existingIdx = remainingExtranet.indexWhere(
-        (ex) => _isSameGradeEntry(tam: tam, ex: ex),
+      final existingIdx = _findBestExistingMatchIndex(
+        tam: tam,
+        pool: remainingExtranet,
+        booksById: booksById,
+        customWeights: customWeights,
       );
       if (existingIdx >= 0) {
-        remainingExtranet.removeAt(existingIdx);
-        alreadySynced++;
+        final matched = remainingExtranet.removeAt(existingIdx);
+        alreadySynced.add(
+          TamSyncExistingMatch(
+            tamGrade: tam,
+            extranetGrade: matched,
+            subjectName: subjectName,
+          ),
+        );
         continue;
       }
 
@@ -112,17 +141,9 @@ abstract final class TamToExtranetMatcher {
       }
 
       // 3. Validate explicit positive weight (custom override or parsed weight).
-      double? resolvedWeight;
-      final customRaw = customWeights[tam.id];
-      if (customRaw != null) {
-        resolvedWeight = GradeWeight.parse(customRaw);
-      }
-      if (resolvedWeight == null && tam.weight != null && tam.weight! > 0) {
-        resolvedWeight = tam.weight;
-      }
-      if (resolvedWeight == null || !resolvedWeight.isFinite || resolvedWeight <= 0) {
+      final resolvedWeight = _resolveWeight(tam, customWeights: customWeights);
+      if (resolvedWeight == null) {
         uncertainties.add(TamSyncUncertainty.missingWeight);
-        resolvedWeight = null;
       }
 
       final candidate = TamSyncCandidate(
@@ -143,14 +164,30 @@ abstract final class TamToExtranetMatcher {
     return TamToExtranetPlan(
       ready: ready,
       needsManual: needsManual,
-      alreadySyncedCount: alreadySynced,
+      alreadySynced: alreadySynced,
     );
   }
 
-  static List<ExtranetModuleTarget> _collectTargets({
+  /// Checks whether a single TAM grade entry already matches at least one grade currently stored
+  /// in the user's Extranet snapshot.
+  static bool existsInExtranet({
+    required ExtranetGrade tam,
     required List<ExtranetGrade> extranetGrades,
     required List<ExtranetGradeBook> gradeBooks,
+    Map<String, String> customWeights = const {},
   }) {
+    if (extranetGrades.isEmpty) return false;
+    final booksById = _gradeBooksById(gradeBooks);
+    return _findBestExistingMatchIndex(
+          tam: tam,
+          pool: extranetGrades,
+          booksById: booksById,
+          customWeights: customWeights,
+        ) >=
+        0;
+  }
+
+  static Map<String, String> _gradeBooksById(List<ExtranetGradeBook> gradeBooks) {
     final booksById = <String, String>{};
     for (final b in gradeBooks) {
       final name = b.name?.trim();
@@ -158,7 +195,13 @@ abstract final class TamToExtranetMatcher {
         booksById[b.id] = name;
       }
     }
+    return booksById;
+  }
 
+  static List<ExtranetModuleTarget> _collectTargets({
+    required List<ExtranetGrade> extranetGrades,
+    required Map<String, String> booksById,
+  }) {
     final seenKeys = <String>{};
     final out = <ExtranetModuleTarget>[];
     for (final g in extranetGrades) {
@@ -168,7 +211,7 @@ abstract final class TamToExtranetMatcher {
       if (!seenKeys.add(key)) continue;
 
       final modName = GradeAggregationHelper.subjectName(g);
-      final gbName = gbId != null ? booksById[gbId] : g.institutionName;
+      final gbName = gbId != null ? (booksById[gbId] ?? g.institutionName) : g.institutionName;
       out.add(
         ExtranetModuleTarget(
           moduleId: g.moduleID,
@@ -196,11 +239,11 @@ abstract final class TamToExtranetMatcher {
       if (numMatches.length > 1) return _narrowByInstitution(tam, numMatches);
     }
 
-    final normSubject = _normalizeName(subject);
+    final normSubject = _canonicalSubjectKey(subject);
     if (normSubject.isEmpty) return null;
 
     final exactMatches = targets
-        .where((t) => _normalizeName(t.moduleName) == normSubject)
+        .where((t) => _canonicalSubjectKey(t.moduleName) == normSubject)
         .toList();
     if (exactMatches.length == 1) return exactMatches.first;
     if (exactMatches.length > 1) return _narrowByInstitution(tam, exactMatches);
@@ -229,19 +272,119 @@ abstract final class TamToExtranetMatcher {
     return narrowed.length == 1 ? narrowed.first : null;
   }
 
-  static bool _isSameGradeEntry({
+  static int _findBestExistingMatchIndex({
     required ExtranetGrade tam,
-    required ExtranetGrade ex,
+    required List<ExtranetGrade> pool,
+    required Map<String, String> booksById,
+    required Map<String, String> customWeights,
   }) {
-    if ((tam.grade - ex.grade).abs() > 0.05) return false;
     final tamName = GradeAggregationHelper.subjectName(tam);
-    final exName = GradeAggregationHelper.subjectName(ex);
     final tamNum = GradeAggregationHelper.extractModuleNumber(tamName);
-    final exNum = GradeAggregationHelper.extractModuleNumber(exName);
-    if (tamNum != null && exNum != null) {
-      return tamNum == exNum;
+    final tamKey = _canonicalSubjectKey(tamName);
+    final tamSchool = _schoolKind(tam.institutionName);
+    final tamWeight = _resolveWeight(tam, customWeights: customWeights);
+    final tamComment = _normalizeName(tam.comment ?? '');
+    final tamSemester = (tam.semester ?? '').trim().toLowerCase();
+
+    var bestIdx = -1;
+    var bestScore = -1;
+
+    for (var i = 0; i < pool.length; i++) {
+      final ex = pool[i];
+      if ((tam.grade - ex.grade).abs() > 0.05) continue;
+
+      final exName = GradeAggregationHelper.subjectName(ex);
+      final exNum = GradeAggregationHelper.extractModuleNumber(exName);
+      final exKey = _canonicalSubjectKey(exName);
+      final subjectMatches = (tamNum != null && exNum != null)
+          ? tamNum == exNum
+          : (tamKey.isNotEmpty && tamKey == exKey);
+      if (!subjectMatches) continue;
+
+      final exBookName = ex.gradeBookID != null ? booksById[ex.gradeBookID!] : null;
+      final exSchool = _schoolKind('${ex.institutionName ?? ''} ${exBookName ?? ''}');
+      if (tamSchool != null && exSchool != null && tamSchool != exSchool) {
+        continue;
+      }
+
+      var score = 1;
+      final exComment = _normalizeName(ex.comment ?? '');
+      if (tamComment.isNotEmpty && exComment.isNotEmpty) {
+        if (tamComment == exComment) {
+          score += 4;
+        } else if (exComment.contains(tamComment) || tamComment.contains(exComment)) {
+          score += 2;
+        }
+      }
+
+      final exWeight = _resolveWeight(ex, customWeights: customWeights);
+      if (tamWeight != null && exWeight != null && (tamWeight - exWeight).abs() <= 0.02) {
+        score += 2;
+      }
+
+      final exSemester = (ex.semester ?? '').trim().toLowerCase();
+      if (tamSemester.isNotEmpty && exSemester.isNotEmpty && tamSemester == exSemester) {
+        score += 1;
+      }
+
+      final tamDate = tam.createdAt;
+      final exDate = ex.createdAt;
+      if (tamDate != null && exDate != null) {
+        final sameCalendarDay = tamDate.year == exDate.year &&
+            tamDate.month == exDate.month &&
+            tamDate.day == exDate.day;
+        if (sameCalendarDay) {
+          score += 3;
+        } else {
+          final diffSecs = exDate.difference(tamDate).inSeconds;
+          if (diffSecs >= -86400 && diffSecs <= 180 * 86400) {
+            score += 2;
+          }
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
     }
-    return _normalizeName(tamName) == _normalizeName(exName);
+    return bestIdx;
+  }
+
+  static double? _resolveWeight(
+    ExtranetGrade grade, {
+    required Map<String, String> customWeights,
+  }) {
+    double? resolved;
+    final customRaw = customWeights[grade.id];
+    if (customRaw != null) {
+      resolved = GradeWeight.parse(customRaw);
+    }
+    if (resolved == null && grade.weight != null && grade.weight! > 0) {
+      resolved = grade.weight;
+    }
+    if (resolved == null && grade.weightDisplay != null) {
+      resolved = GradeWeight.parse(grade.weightDisplay!);
+    }
+    if (resolved == null || !resolved.isFinite || resolved <= 0) {
+      return null;
+    }
+    return resolved;
+  }
+
+  static String? _schoolKind(String? raw) {
+    final lower = (raw ?? '').toLowerCase();
+    if (lower.contains('bms')) return 'bms';
+    if (lower.contains('berufsschule') ||
+        lower.contains('bb') ||
+        lower.contains('bf')) {
+      return 'vocational';
+    }
+    return null;
+  }
+
+  static String _canonicalSubjectKey(String raw) {
+    return _normalizeName(TAMSubjectNormalizer.canonicalSubject(raw));
   }
 
   static String _normalizeName(String raw) {

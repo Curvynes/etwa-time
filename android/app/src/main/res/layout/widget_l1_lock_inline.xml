@@ -11,11 +11,13 @@
     android:paddingEnd="12dp"
     android:paddingBottom="8dp">
 
-    <View
+    <ImageView
         android:id="@+id/l1_bar"
         android:layout_width="3dp"
         android:layout_height="16dp"
-        android:background="#7E78C9" />
+        android:background="#7E78C9"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/l1_text"

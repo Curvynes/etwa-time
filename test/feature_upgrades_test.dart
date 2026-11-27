@@ -1387,7 +1387,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.12 (12), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.13 (13), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1483,8 +1483,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.12 (12)');
-      expect(find.text('1.0.0-beta.12 (12)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.13 (13)');
+      expect(find.text('1.0.0-beta.13 (13)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1794,8 +1794,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.12');
-      expect(decoded['appVersion'], '1.0.0-beta.12');
+      expect(AppVersion.versionName, '1.0.0-beta.13');
+      expect(decoded['appVersion'], '1.0.0-beta.13');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -3447,6 +3447,294 @@ void main() {
       expect(store.selectedTab, AppTab.calendar);
       // Event detail sheet displays the exam date & location on Calendar tab
       expect(find.text('Raum 302'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+    });
+
+    test('TamToExtranetMatcher detects canonical TAM vs Extranet duplicates 1-to-1 and handles duplicate values', () {
+      const books = [
+        ExtranetGradeBook(id: 'gb-bms', name: 'BMS'),
+        ExtranetGradeBook(id: 'gb-voc', name: 'Berufsschule'),
+      ];
+      final extranetGrades = [
+        ExtranetGrade(
+          id: 'ex-de-1',
+          moduleID: '101',
+          gradeBookID: 'gb-bms',
+          moduleName: 'Deutsch',
+          institutionName: 'BMS',
+          grade: 5.5,
+          weight: 1.0,
+          comment: 'Vortrag',
+        ),
+        ExtranetGrade(
+          id: 'ex-ma-1',
+          moduleID: '102',
+          gradeBookID: 'gb-bms',
+          moduleName: 'Mathematik',
+          institutionName: 'BMS',
+          grade: 5.5,
+          weight: 1.0,
+          comment: 'Probe 1',
+        ),
+        ExtranetGrade(
+          id: 'ex-162',
+          moduleID: '162',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 162: Daten analysieren',
+          institutionName: 'Berufsschule',
+          grade: 5.0,
+          weight: 1.0,
+        ),
+      ];
+
+      final tamDeSynced = ExtranetGrade(
+        id: 'tam-de',
+        moduleName: 'Deutsch (DE24a)',
+        institutionName: 'BMS · BMZ',
+        grade: 5.5,
+        weight: 1.0,
+        comment: 'Vortrag',
+      );
+      final tamMaSynced = ExtranetGrade(
+        id: 'tam-ma-1',
+        moduleName: 'MA',
+        institutionName: 'BMS · BMZ',
+        grade: 5.5,
+        weight: 1.0,
+        comment: 'Probe 1',
+      );
+      final tamMaNew = ExtranetGrade(
+        id: 'tam-ma-2',
+        moduleName: 'MA',
+        institutionName: 'BMS · BMZ',
+        grade: 5.5,
+        weight: 1.0,
+        comment: 'Probe 2',
+      );
+      final tam162Synced = ExtranetGrade(
+        id: 'tam-162',
+        moduleName: 'M162 - Daten',
+        institutionName: 'Berufsschule · TBZ',
+        grade: 5.0,
+        weight: 1.0,
+      );
+
+      final plan = TamToExtranetMatcher.analyze(
+        tamGrades: [tamDeSynced, tamMaSynced, tamMaNew, tam162Synced],
+        extranetGrades: extranetGrades,
+        gradeBooks: books,
+      );
+
+      expect(plan.alreadySyncedCount, 3);
+      expect(
+        plan.alreadySynced.map((m) => m.tamGrade.id).toSet(),
+        {'tam-de', 'tam-ma-1', 'tam-162'},
+      );
+      expect(plan.ready.map((c) => c.tamGrade.id), ['tam-ma-2']);
+      expect(plan.needsManual, isEmpty);
+    });
+
+    testWidgets('AppStore.submitTamGradesToExtranet verifies live Extranet grades and skips existing entries without duplicate POSTs', (tester) async {
+      await tester.runAsync(() async {
+        final postedPayloads = <Map<String, dynamic>>[];
+        final tokenStore = InMemorySecureTokenStore();
+        await tokenStore.saveJson(
+          'extranet.oauth.token',
+          ExtranetToken(
+            accessToken:
+                'header.${base64UrlEncode(utf8.encode('{"extra_person":"4298"}'))}.sig',
+            refreshToken: 'ref',
+            tokenType: 'Bearer',
+            scope: 'openid',
+            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 2)),
+          ),
+          (t) => t.toJson(),
+        );
+
+        final mockClient = MockClient((request) async {
+          final path = request.url.path;
+          if (request.method == 'POST' && path.endsWith('/api/gradebook/v1/grade')) {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            postedPayloads.add(body);
+            return http.Response(
+              jsonEncode({
+                'pid': 999,
+                'personId': 4298,
+                'moduleId': body['moduleId'],
+                'gradeBookId': body['gradeBookId'],
+                'grade': body['grade'],
+                'weight': body['weight'],
+                'comment': body['comment'],
+              }),
+              201,
+            );
+          }
+          if (path.endsWith('/api/gradebook/v1/gradebook')) {
+            return http.Response(
+              jsonEncode([
+                {'pid': 10, 'name': 'BMS'},
+              ]),
+              200,
+            );
+          }
+          if (path.endsWith('/api/gradebook/v1/grade')) {
+            return http.Response(
+              jsonEncode([
+                {
+                  'pid': 501,
+                  'personId': 4298,
+                  'moduleId': 101,
+                  'gradeBookId': 10,
+                  'grade': 5.5,
+                  'weight': 60,
+                  'comment': 'Probe 1',
+                },
+              ]),
+              200,
+            );
+          }
+          if (path.endsWith('/api/gradebook/v1/module')) {
+            return http.Response(
+              jsonEncode([
+                {'pid': 101, 'name': 'Deutsch'},
+              ]),
+              200,
+            );
+          }
+          if (path.contains('/api/person/v1/person/')) {
+            return http.Response('{"pid":4298,"forename":"Alex","surname":"Test"}', 200);
+          }
+          return http.Response('[]', 200);
+        });
+
+        final cache = LocalCacheStore(
+          directory: Directory.systemTemp.createTempSync('bbc_tam_live_check_'),
+          enablePlatformChannels: false,
+        );
+        final tamExistingOnServer = ExtranetGrade(
+          id: 'tam-dup',
+          moduleName: 'Deutsch (DE24a)',
+          institutionName: 'BMS',
+          grade: 5.5,
+          weight: 1.0,
+          comment: 'Probe 1',
+        );
+        final tamTrulyMissing = ExtranetGrade(
+          id: 'tam-new',
+          moduleName: 'Deutsch (DE24a)',
+          institutionName: 'BMS',
+          grade: 5.0,
+          weight: 1.0,
+          comment: 'Probe 2',
+        );
+        // Cached snapshot was stale (had only an unrelated Deutsch 4.5), so live check is what catches tam-dup!
+        await cache.saveExtranetSnapshot(
+          ExtranetDashboardSnapshot(
+            grades: [
+              ExtranetGrade(
+                id: 'ex-stale',
+                moduleID: '101',
+                gradeBookID: '10',
+                moduleName: 'Deutsch',
+                institutionName: 'BMS',
+                grade: 4.5,
+                weight: 1.0,
+              ),
+            ],
+            gradeBooks: const [ExtranetGradeBook(id: '10', name: 'BMS')],
+          ),
+        );
+        await cache.save<List<ExtranetGrade>>(
+          AppCacheKey.tamImportedGrades,
+          [tamExistingOnServer, tamTrulyMissing],
+          (l) => l.map((e) => e.toJson()).toList(),
+        );
+
+        final store = AppStore(
+          container: AppContainer(
+            enablePlatformChannels: false,
+            cacheStore: cache,
+            preferencesStore: InMemoryPreferencesStore(
+              DisplayPreferences(hasCompletedOnboarding: true),
+            ),
+            tokenStore: tokenStore,
+            httpClient: HttpClient(client: mockClient),
+          ),
+          enablePlatformChannels: false,
+        );
+        addTearDown(store.dispose);
+        await store.bootstrap();
+
+        final initialPlan = store.analyzeTamToExtranetGrades();
+        expect(initialPlan.ready, hasLength(2));
+
+        final results = await store.submitTamGradesToExtranet(initialPlan.ready);
+        expect(results, hasLength(2));
+        expect(results[0].alreadyExists, isTrue);
+        expect(results[0].success, isFalse);
+        expect(results[1].success, isTrue);
+        expect(results[1].alreadyExists, isFalse);
+
+        // Server must receive ONLY the missing grade (5.0), NEVER the duplicate 5.5!
+        expect(postedPayloads, hasLength(1));
+        expect(postedPayloads.single['grade'], 5.0);
+        expect(postedPayloads.single['comment'], 'Probe 2');
+      });
+    });
+
+    testWidgets('TamExtranetSyncSheet displays Bereits im Extranet section for already synced grades', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final cache = LocalCacheStore(
+        directory: Directory.systemTemp.createTempSync('bbc_tam_synced_ui_'),
+        enablePlatformChannels: false,
+      );
+      final store = _createTestStore(cacheStore: cache);
+      addTearDown(store.dispose);
+
+      await tester.runAsync(() async {
+        await cache.saveExtranetSnapshot(
+          ExtranetDashboardSnapshot(
+            grades: [
+              ExtranetGrade(
+                id: 'ex-1',
+                moduleID: '101',
+                gradeBookID: 'gb-bms',
+                moduleName: 'Deutsch',
+                institutionName: 'BMS',
+                grade: 5.5,
+                weight: 1.0,
+                comment: 'Vortrag',
+              ),
+            ],
+            gradeBooks: const [ExtranetGradeBook(id: 'gb-bms', name: 'BMS')],
+          ),
+        );
+        await cache.save<List<ExtranetGrade>>(
+          AppCacheKey.tamImportedGrades,
+          [
+            ExtranetGrade(
+              id: 'tam-1',
+              moduleName: 'Deutsch (DE24a)',
+              institutionName: 'BMS',
+              grade: 5.5,
+              weight: 1.0,
+              comment: 'Vortrag',
+            ),
+          ],
+          (l) => l.map((e) => e.toJson()).toList(),
+        );
+        await store.bootstrap();
+      });
+
+      await tester.pumpWidget(_wrapWithApp(TamExtranetSyncSheet(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 bereits synchron'), findsOneWidget);
+      expect(find.text('Bereits im Extranet (1)'), findsOneWidget);
+      expect(find.text('Deutsch (DE24a)'), findsOneWidget);
+      expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

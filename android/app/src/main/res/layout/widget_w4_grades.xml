@@ -69,12 +69,14 @@
             android:textSize="11.5sp" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:id="@+id/w4_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginBottom="6dp"
-        android:background="#17FFFFFF" />
+        android:background="#17FFFFFF"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:id="@+id/w4_g1_row"

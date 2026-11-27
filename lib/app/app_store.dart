@@ -2458,6 +2458,36 @@ class AppStore extends ChangeNotifier {
     );
   }
 
+  /// Refreshes gradebooks and grades directly from Extranet before checking or writing TAM grades.
+  /// Returns true when fresh server data was loaded; keeps existing cached data if unavailable.
+  Future<bool> refreshExtranetGradesForSync() async {
+    if (_disposed || _isOffline) return false;
+    final token = await container.extranetAuthService.currentToken();
+    final personID = token?.personID;
+    if (personID == null || personID.isEmpty) return false;
+
+    try {
+      final gradeBooks = await container.extranetService.fetchGradeBooks(personID);
+      final grades = await container.extranetService.fetchGradesWithModules(personID);
+      final prev = _extranetSnapshot ?? const ExtranetDashboardSnapshot();
+      _extranetSnapshot = ExtranetDashboardSnapshot(
+        profile: prev.profile,
+        grades: grades,
+        gradeBooks: gradeBooks,
+        todayRecords: prev.todayRecords,
+        periodRecords: prev.periodRecords,
+        monthlyCompletions: prev.monthlyCompletions,
+        calculationBases: prev.calculationBases,
+        notifications: prev.notifications,
+        partialWarnings: prev.partialWarnings,
+      );
+      _notify();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<List<TamGradeSubmitResult>> submitTamGradesToExtranet(
     List<TamSyncCandidate> candidates,
   ) async {
@@ -2474,9 +2504,45 @@ class AppStore extends ChangeNotifier {
           .toList();
     }
 
+    await refreshExtranetGradesForSync();
+    final currentSnapshotGrades = List<ExtranetGrade>.from(
+      _extranetSnapshot?.grades ?? const [],
+    );
+    final currentGradeBooks = _extranetSnapshot?.gradeBooks ?? const [];
+    final preflightPlan = TamToExtranetMatcher.analyze(
+      tamGrades: _tamImportedGrades,
+      extranetGrades: currentSnapshotGrades,
+      gradeBooks: currentGradeBooks,
+      customWeights: _preferences.customWeightsByGradeID,
+    );
+    final alreadyPresentIds = preflightPlan.alreadySynced
+        .map((m) => m.tamGrade.id)
+        .toSet();
+    final trackedTamIds = _tamImportedGrades.map((g) => g.id).toSet();
+    final submittedIds = <String>{};
+
     final results = <TamGradeSubmitResult>[];
     var anySuccess = false;
     for (final c in candidates) {
+      final isAlreadyInExtranet = alreadyPresentIds.contains(c.tamGrade.id) ||
+          (!trackedTamIds.contains(c.tamGrade.id) &&
+              TamToExtranetMatcher.existsInExtranet(
+                tam: c.tamGrade,
+                extranetGrades: currentSnapshotGrades,
+                gradeBooks: currentGradeBooks,
+                customWeights: _preferences.customWeightsByGradeID,
+              ));
+      if (isAlreadyInExtranet || submittedIds.contains(c.tamGrade.id)) {
+        results.add(
+          TamGradeSubmitResult(
+            candidate: c,
+            success: false,
+            alreadyExists: true,
+          ),
+        );
+        continue;
+      }
+
       if (!c.isReady || c.target == null || c.resolvedWeight == null) {
         results.add(
           TamGradeSubmitResult(
@@ -2498,6 +2564,7 @@ class AppStore extends ChangeNotifier {
           comment: c.tamGrade.comment,
         );
         anySuccess = true;
+        submittedIds.add(c.tamGrade.id);
         results.add(TamGradeSubmitResult(candidate: c, success: true));
       } catch (e) {
         results.add(

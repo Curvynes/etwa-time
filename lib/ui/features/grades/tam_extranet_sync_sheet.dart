@@ -9,7 +9,7 @@ import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 
 /// Modal sheet reviewing TAM grades ready for automatic Extranet entry (at user's own risk)
-/// vs. uncertain grades needing manual entry.
+/// vs. uncertain grades needing manual entry, with live duplicate checking against Extranet.
 class TamExtranetSyncSheet extends StatefulWidget {
   const TamExtranetSyncSheet({
     super.key,
@@ -37,7 +37,9 @@ class TamExtranetSyncSheet extends StatefulWidget {
 
 class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
   final Set<String> _selectedIds = <String>{};
+  final Set<String> _deselectedIds = <String>{};
   bool _acceptedRisk = false;
+  bool _isCheckingExtranet = false;
   bool _isSubmitting = false;
   List<TamGradeSubmitResult> _results = const [];
 
@@ -48,13 +50,36 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     for (final c in plan.ready) {
       _selectedIds.add(c.tamGrade.id);
     }
+    if (widget.store.extranetConnection.isConnected) {
+      unawaited(_recheckExtranet());
+    }
+  }
+
+  Future<void> _recheckExtranet() async {
+    if (_isCheckingExtranet || _isSubmitting) return;
+    setState(() => _isCheckingExtranet = true);
+    await widget.store.refreshExtranetGradesForSync();
+    if (!mounted) return;
+    final freshPlan = widget.store.analyzeTamToExtranetGrades();
+    final freshReadyIds = freshPlan.ready.map((c) => c.tamGrade.id).toSet();
+    setState(() {
+      _isCheckingExtranet = false;
+      _selectedIds.removeWhere((id) => !freshReadyIds.contains(id));
+      for (final id in freshReadyIds) {
+        if (!_deselectedIds.contains(id)) {
+          _selectedIds.add(id);
+        }
+      }
+    });
   }
 
   Future<void> _submitSelected(TamToExtranetPlan plan) async {
     final chosen = plan.ready
         .where((c) => _selectedIds.contains(c.tamGrade.id))
         .toList();
-    if (chosen.isEmpty || !_acceptedRisk || _isSubmitting) return;
+    if (chosen.isEmpty || !_acceptedRisk || _isSubmitting || _isCheckingExtranet) {
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -62,11 +87,14 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     });
     final res = await widget.store.submitTamGradesToExtranet(chosen);
     if (!mounted) return;
+    final updatedPlan = widget.store.analyzeTamToExtranetGrades();
+    final updatedReadyIds = updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
     setState(() {
       _isSubmitting = false;
       _results = res;
+      _selectedIds.removeWhere((id) => !updatedReadyIds.contains(id));
       for (final item in res) {
-        if (item.success) {
+        if (item.success || item.alreadyExists) {
           _selectedIds.remove(item.candidate.tamGrade.id);
         }
       }
@@ -94,7 +122,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
         .where((item) => _selectedIds.contains(item.tamGrade.id))
         .length;
     final submittedSuccessCount = _results.where((r) => r.success).length;
-    final failedResults = _results.where((r) => !r.success).toList();
+    final skippedExistingCount = _results.where((r) => r.alreadyExists).length;
+    final failedResults =
+        _results.where((r) => !r.success && !r.alreadyExists).toList();
 
     return Material(
       color: c.surface,
@@ -152,6 +182,14 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: l10n.tamExtranetRecheckTooltip,
+                    onPressed: _isCheckingExtranet || _isSubmitting
+                        ? null
+                        : () => unawaited(_recheckExtranet()),
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                  ),
+                  const SizedBox(width: BbcSpacing.xs),
                   FilledButton(
                     style: BbcButtonStyles.compactPrimary(context),
                     onPressed: () => Navigator.of(context).pop(),
@@ -159,6 +197,15 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                   ),
                 ],
               ),
+              if (_isCheckingExtranet) ...[
+                const SizedBox(height: BbcSpacing.xs),
+                const LinearProgressIndicator(minHeight: 2),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.tamExtranetChecking,
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                ),
+              ],
               const SizedBox(height: BbcSpacing.sm),
               StatusBanner(
                 severity: StatusSeverity.warning,
@@ -171,6 +218,13 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                   message: isDe
                       ? '$submittedSuccessCount Noten ins Extranet eingetragen.'
                       : '$submittedSuccessCount grades submitted to Extranet.',
+                ),
+              ],
+              if (skippedExistingCount > 0) ...[
+                const SizedBox(height: BbcSpacing.xs),
+                StatusBanner(
+                  severity: StatusSeverity.info,
+                  message: l10n.tamExtranetSkippedExisting(skippedExistingCount),
                 ),
               ],
               if (failedResults.isNotEmpty) ...[
@@ -219,8 +273,10 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                                           setState(() {
                                             final id = plan.ready[i].tamGrade.id;
                                             if (v == true) {
+                                              _deselectedIds.remove(id);
                                               _selectedIds.add(id);
                                             } else {
+                                              _deselectedIds.add(id);
                                               _selectedIds.remove(id);
                                             }
                                           });
@@ -280,7 +336,8 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                         FilledButton.icon(
                           onPressed: !_acceptedRisk ||
                                   selectedReadyCount == 0 ||
-                                  _isSubmitting
+                                  _isSubmitting ||
+                                  _isCheckingExtranet
                               ? null
                               : () => unawaited(_submitSelected(plan)),
                           style: BbcButtonStyles.primary(context),
@@ -382,6 +439,79 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                           style: BbcButtonStyles.secondary(context),
                           icon: const Icon(Icons.open_in_new_rounded, size: 16),
                           label: Text(l10n.tamExtranetOpenManualButton),
+                        ),
+                      ],
+                      if (plan.alreadySynced.isNotEmpty) ...[
+                        const SizedBox(height: BbcSpacing.lg),
+                        SectionHeader(
+                          title:
+                              '${l10n.tamExtranetAlreadyExistsSectionTitle} (${plan.alreadySynced.length})',
+                        ),
+                        const SizedBox(height: BbcSpacing.xs),
+                        BbcCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < plan.alreadySynced.length; i++) ...[
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: BbcSpacing.md,
+                                    vertical: BbcSpacing.sm,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        size: 18,
+                                        color: c.positive,
+                                      ),
+                                      const SizedBox(width: BbcSpacing.sm),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              plan.alreadySynced[i].subjectName,
+                                              style: BbcTypography.bodyMedium
+                                                  .copyWith(color: c.inkPrimary),
+                                            ),
+                                            if ((plan.alreadySynced[i].tamGrade
+                                                        .comment ??
+                                                    '')
+                                                .trim()
+                                                .isNotEmpty)
+                                              Text(
+                                                plan.alreadySynced[i].tamGrade
+                                                    .comment!,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: BbcTypography.caption
+                                                    .copyWith(
+                                                  color: c.inkSecondary,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: BbcSpacing.sm),
+                                      Text(
+                                        plan.alreadySynced[i].tamGrade.grade
+                                            .toStringAsFixed(2),
+                                        style: BbcTypography.tabular(
+                                          BbcTypography.bodyMedium.copyWith(
+                                            color: c.inkSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (i < plan.alreadySynced.length - 1)
+                                  const HairlineDivider(),
+                              ],
+                            ],
+                          ),
                         ),
                       ],
                     ],

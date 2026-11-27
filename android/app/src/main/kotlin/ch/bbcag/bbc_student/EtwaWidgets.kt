@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 
 abstract class BaseEtwaWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
@@ -12,6 +13,27 @@ abstract class BaseEtwaWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
+        EtwaWidgetStore.updateProvider(context, appWidgetManager, this::class.java, appWidgetIds)
+        EtwaWidgetStore.syncLiveCard(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        EtwaWidgetStore.updateProvider(
+            context,
+            appWidgetManager,
+            this::class.java,
+            intArrayOf(appWidgetId),
+        )
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
         EtwaWidgetStore.updateAll(context)
     }
 }

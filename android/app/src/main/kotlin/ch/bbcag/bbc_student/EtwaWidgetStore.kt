@@ -112,30 +112,68 @@ object EtwaWidgetStore {
         }
     }
 
+    private val providers: List<Pair<Class<*>, (Context, JSONObject) -> RemoteViews>> = listOf(
+        EtwaNextLessonWidgetProvider::class.java to ::buildW1,
+        EtwaSbbCommuteWidgetProvider::class.java to ::buildW2,
+        EtwaWorkHoursWidgetProvider::class.java to ::buildW3,
+        EtwaGradesWidgetProvider::class.java to ::buildW4,
+        EtwaDailyMixWidgetProvider::class.java to ::buildW5,
+        EtwaFullAgendaWidgetProvider::class.java to ::buildW6,
+        EtwaLockInlineWidgetProvider::class.java to ::buildL1,
+        EtwaLockCircularWidgetProvider::class.java to ::buildL2,
+        EtwaLockCompactWidgetProvider::class.java to ::buildL3,
+    )
+
+    fun syncLiveCard(context: Context) {
+        try {
+            val root = loadJson(context)
+            EtwaLockLiveCardManager.sync(context, root)
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun updateProvider(
+        context: Context,
+        manager: AppWidgetManager,
+        providerClass: Class<*>,
+        appWidgetIds: IntArray,
+    ) {
+        if (appWidgetIds.isEmpty()) return
+        val builder = providers.firstOrNull { it.first == providerClass }?.second ?: return
+        try {
+            val root = loadJson(context)
+            val rv = builder(context, root)
+            for (id in appWidgetIds) {
+                try {
+                    manager.updateAppWidget(id, rv)
+                } catch (_: Throwable) {
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val root = loadJson(context)
-        EtwaLockLiveCardManager.sync(context, root)
+        try {
+            EtwaLockLiveCardManager.sync(context, root)
+        } catch (_: Throwable) {
+        }
 
-        val pairs: List<Pair<Class<*>, (Context, JSONObject) -> RemoteViews>> = listOf(
-            EtwaNextLessonWidgetProvider::class.java to ::buildW1,
-            EtwaSbbCommuteWidgetProvider::class.java to ::buildW2,
-            EtwaWorkHoursWidgetProvider::class.java to ::buildW3,
-            EtwaGradesWidgetProvider::class.java to ::buildW4,
-            EtwaDailyMixWidgetProvider::class.java to ::buildW5,
-            EtwaFullAgendaWidgetProvider::class.java to ::buildW6,
-            EtwaLockInlineWidgetProvider::class.java to ::buildL1,
-            EtwaLockCircularWidgetProvider::class.java to ::buildL2,
-            EtwaLockCompactWidgetProvider::class.java to ::buildL3,
-        )
-
-        for ((cls, builder) in pairs) {
-            val ids = manager.getAppWidgetIds(ComponentName(context, cls))
-            if (ids != null && ids.isNotEmpty()) {
-                val rv = builder(context, root)
-                for (id in ids) {
-                    manager.updateAppWidget(id, rv)
+        for ((cls, builder) in providers) {
+            try {
+                val ids = manager.getAppWidgetIds(ComponentName(context, cls))
+                if (ids != null && ids.isNotEmpty()) {
+                    val rv = builder(context, root)
+                    for (id in ids) {
+                        try {
+                            manager.updateAppWidget(id, rv)
+                        } catch (_: Throwable) {
+                        }
+                    }
                 }
+            } catch (_: Throwable) {
             }
         }
     }
@@ -604,20 +642,23 @@ object EtwaWidgetStore {
             canvas.drawArc(rect, -90f, sweep, false, arcPaint)
         }
 
+        val safeValue = value.trim().ifEmpty { "--" }.let { if (it.length > 6) it.take(6) else it }
+        val safeLabel = label.trim().ifEmpty { "·" }.let { if (it.length > 8) it.take(8) else it }
+
         val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFF2F2F2.toInt()
             textAlign = Paint.Align.CENTER
             textSize = 28f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText(value, size / 2f, size / 2f + 3f, valuePaint)
+        canvas.drawText(safeValue, size / 2f, size / 2f + 3f, valuePaint)
 
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFA3A3A3.toInt()
             textAlign = Paint.Align.CENTER
             textSize = 18f
         }
-        canvas.drawText(label, size / 2f, size / 2f + 26f, labelPaint)
+        canvas.drawText(safeLabel, size / 2f, size / 2f + 26f, labelPaint)
         return bmp
     }
 }

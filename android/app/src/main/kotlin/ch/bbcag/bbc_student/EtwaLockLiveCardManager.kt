@@ -13,13 +13,18 @@ import ch.bbcag.student.R
 import org.json.JSONObject
 
 object EtwaLockLiveCardManager {
-    private const val CHANNEL_ID = "etwa_lock_live_card"
+    private const val LEGACY_CHANNEL_ID = "etwa_lock_live_card"
+    private const val CHANNEL_ID = "etwa_lock_live_card_v2"
     private const val CHANNEL_NAME = "Lock Screen Live-Karte"
     private const val NOTIFICATION_ID = 900404
 
     fun sync(context: Context, root: JSONObject) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
+        try {
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+        } catch (_: Throwable) {
+        }
         val lock = root.optJSONObject("lockScreen") ?: JSONObject()
         val enabled = lock.optBoolean("liveCardEnabled", false)
         if (!enabled) {
@@ -36,7 +41,7 @@ object EtwaLockLiveCardManager {
         val channel = NotificationChannel(
             CHANNEL_ID,
             CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
             description = "Zeigt nächsten SBB-Zug und Termin ruhig auf dem Sperrbildschirm."
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
@@ -80,7 +85,7 @@ object EtwaLockLiveCardManager {
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setColor(0xFF7E78C9.toInt())
             .setContentIntent(pendingIntent)

@@ -17,7 +17,8 @@
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:contentDescription="Arbeitszeit"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_ring_work" />
 
     <ImageView
         android:id="@+id/l2_img_train"
@@ -25,7 +26,8 @@
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:contentDescription="Zug Countdown"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_ring_train" />
 
     <ImageView
         android:id="@+id/l2_img_grades"
@@ -33,5 +35,6 @@
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:contentDescription="Notenschnitt"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_ring_grade" />
 </LinearLayout>

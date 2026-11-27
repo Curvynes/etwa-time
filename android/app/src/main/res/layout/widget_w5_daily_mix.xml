@@ -35,13 +35,15 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <View
+            <ImageView
                 android:id="@+id/w5_e1_bar"
                 android:layout_width="2dp"
                 android:layout_height="match_parent"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="2dp"
-                android:background="#5FAEE8" />
+                android:background="#5FAEE8"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -82,13 +84,15 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <View
+            <ImageView
                 android:id="@+id/w5_e2_bar"
                 android:layout_width="2dp"
                 android:layout_height="match_parent"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="2dp"
-                android:background="#E673BF" />
+                android:background="#E673BF"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -121,11 +125,13 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <ImageView
         android:id="@+id/w5_divider"
         android:layout_width="1dp"
         android:layout_height="match_parent"
-        android:background="#17FFFFFF" />
+        android:background="#17FFFFFF"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:id="@+id/w5_right_panel"
@@ -182,12 +188,14 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <View
+        <ImageView
             android:id="@+id/w5_right_div"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="5dp"
-            android:background="#17FFFFFF" />
+            android:background="#17FFFFFF"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
 
         <TextView
             android:id="@+id/w5_flex_label"

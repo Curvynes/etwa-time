@@ -32,3 +32,10 @@
 
 # Deferred Play Core classes referenced optionally by Flutter embedding
 -dontwarn com.google.android.play.core.**
+
+# Keep Android AppWidget providers and widget managers
+-keep class ch.bbcag.bbc_student.BaseEtwaWidgetProvider { *; }
+-keep class * extends ch.bbcag.bbc_student.BaseEtwaWidgetProvider { *; }
+-keep class ch.bbcag.bbc_student.EtwaWidgetBootReceiver { *; }
+-keep class ch.bbcag.bbc_student.EtwaWidgetStore { *; }
+-keep class ch.bbcag.bbc_student.EtwaLockLiveCardManager { *; }

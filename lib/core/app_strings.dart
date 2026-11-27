@@ -563,6 +563,18 @@ class L10n {
         'Alle TAM-Noten sind bereits im Extranet vorhanden.',
         'All TAM grades are already synced to Extranet.',
       );
+  String get tamExtranetChecking => _t(
+        'Prüfe vorhandene Noten im Extranet...',
+        'Checking existing grades in Extranet...',
+      );
+  String get tamExtranetAlreadyExistsSectionTitle =>
+      _t('Bereits im Extranet', 'Already in Extranet');
+  String tamExtranetSkippedExisting(int count) => _t(
+        '$count Noten übersprungen (bereits im Extranet vorhanden).',
+        '$count grades skipped (already exist in Extranet).',
+      );
+  String get tamExtranetRecheckTooltip =>
+      _t('Extranet erneut prüfen', 'Re-check Extranet');
   String get onboardingNext => _t('Weiter', 'Next');
   String get onboardingBack => _t('Zurück', 'Back');
   String get onboardingFinish =>
