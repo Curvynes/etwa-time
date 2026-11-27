@@ -46,9 +46,13 @@ class _ConnectionSetupSheetState extends State<ConnectionSetupSheet> {
             automaticallyImplyLeading: false,
             title: Text(l10n.navConnectAccounts),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(l10n.done),
+              Padding(
+                padding: const EdgeInsets.only(right: BbcSpacing.sm),
+                child: FilledButton(
+                  style: BbcButtonStyles.compactPrimary(context),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: Text(l10n.done),
+                ),
               ),
             ],
           ),

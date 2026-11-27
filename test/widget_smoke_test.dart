@@ -401,11 +401,11 @@ void main() {
       );
       expect(find.textContaining('100% Lokal'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('1.0.0-beta.6 (6)'),
+        find.text('1.0.0-beta.7 (7)'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1.0.0-beta.6 (6)'), findsOneWidget);
+      expect(find.text('1.0.0-beta.7 (7)'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });

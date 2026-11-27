@@ -32,9 +32,13 @@ class DashboardCustomizeSheet extends StatelessWidget {
             leading: const SizedBox(width: 72),
             title: Text(l10n.customizeOverview),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.done),
+              Padding(
+                padding: const EdgeInsets.only(right: BbcSpacing.sm),
+                child: FilledButton(
+                  style: BbcButtonStyles.compactPrimary(context),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.done),
+                ),
               ),
             ],
           ),

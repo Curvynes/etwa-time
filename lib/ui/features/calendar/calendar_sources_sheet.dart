@@ -99,9 +99,13 @@ class _CalendarSourcesSheetState extends State<CalendarSourcesSheet> {
             title: Text(l10n.calendarsButtonLabel),
             automaticallyImplyLeading: false,
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(l10n.done),
+              Padding(
+                padding: const EdgeInsets.only(right: BbcSpacing.sm),
+                child: FilledButton(
+                  style: BbcButtonStyles.compactPrimary(context),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: Text(l10n.done),
+                ),
               ),
             ],
           ),

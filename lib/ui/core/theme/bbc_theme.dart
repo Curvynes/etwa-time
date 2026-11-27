@@ -509,6 +509,34 @@ abstract final class BbcButtonStyles {
     );
   }
 
+  /// Compact primary purple pill button for AppBar actions like "Fertig".
+  static ButtonStyle compactPrimary(BuildContext context) {
+    final c = context.bbcColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = BbcTheme._contrastOn(c.primaryButton);
+    return FilledButton.styleFrom(
+      backgroundColor: c.primaryButton,
+      foregroundColor: foreground,
+      disabledBackgroundColor: c.primaryButton.withValues(alpha: 0.45),
+      disabledForegroundColor: foreground.withValues(alpha: 0.75),
+      side: isDark
+          ? BorderSide(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: BbcBorder.hairline,
+            )
+          : BorderSide.none,
+      textStyle: BbcTypography.captionBold,
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: BbcSpacing.md,
+        vertical: 7,
+      ),
+      minimumSize: const Size(0, 34),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      elevation: 0,
+    );
+  }
+
   /// Compact neutral non-red secondary / logout button style.
   static ButtonStyle secondary(BuildContext context) {
     final c = context.bbcColors;
