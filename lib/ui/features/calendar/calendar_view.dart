@@ -1097,20 +1097,34 @@ class _CalendarDayCell extends StatelessWidget {
               if (topLabel != null) ...[
                 Text(
                   topLabel!,
+                  textAlign: TextAlign.center,
+                  textHeightBehavior: const TextHeightBehavior(
+                    applyHeightToFirstAscent: false,
+                    applyHeightToLastDescent: false,
+                  ),
                   style: BbcTypography.micro.copyWith(
                     color: isSelected ? Colors.white : c.inkTertiary,
+                    height: 1.0,
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
                 const SizedBox(height: 3),
               ],
               Text(
                 dayLabel,
+                textAlign: TextAlign.center,
+                textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false,
+                  applyHeightToLastDescent: false,
+                ),
                 style: BbcTypography.tabular(
                   (compact ? BbcTypography.bodyMedium : BbcTypography.cardTitle)
                       .copyWith(
                     color: isSelected
                         ? Colors.white
                         : (isToday ? c.brandBlue : c.inkPrimary),
+                    height: 1.0,
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
               ),

@@ -806,7 +806,7 @@ abstract final class BbcTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: c.brandPrimary,
+          foregroundColor: isDark ? c.inkPrimary : c.brandPrimary,
           textStyle: BbcTypography.controlLabel,
           shape: const StadiumBorder(),
         ),
