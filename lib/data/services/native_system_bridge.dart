@@ -178,6 +178,21 @@ class NativeSystemBridge {
     }
   }
 
+  Future<bool> updateHomeWidgets(String snapshotJson) async {
+    if (!enablePlatformChannels) return false;
+    try {
+      final result = await _systemChannel.invokeMethod<bool>(
+        'updateHomeWidgets',
+        <String, dynamic>{'snapshotJson': snapshotJson},
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<bool> clearIsolatedWebViewProfile({
     String? profileName,
     List<String>? domains,

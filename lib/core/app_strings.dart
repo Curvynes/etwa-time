@@ -816,6 +816,20 @@ class L10n {
   String updateAvailableTitle(String version) =>
       _t('Update verfügbar: v$version', 'Update available: v$version');
   String get installUpdateLabel => _t('Installieren', 'Install');
+  String get viewMoreLabel => _t('Mehr anzeigen', 'View more');
+  String get changelogTitle => _t('Änderungen', 'Changelog');
+  String get changelogEmptyMessage => _t(
+        'Für dieses Update sind keine Details hinterlegt.',
+        'No release notes provided for this update.',
+      );
+  String get openReleaseOnGithubLabel =>
+      _t('Auf GitHub ansehen', 'View on GitHub');
+  String get notifLockLiveCardLabel =>
+      _t('Lock Screen Live-Karte', 'Lock Screen Live Card');
+  String get notifLockLiveCardSubtitle => _t(
+        'Zeigt nächsten SBB-Zug und Termin ruhig auf dem Sperrbildschirm',
+        'Calmly shows next SBB train and class on the lock screen',
+      );
   String downloadingUpdateLabel(int percent) =>
       _t('Lädt Update ($percent%)...', 'Downloading update ($percent%)...');
   String get updatePermissionNeededMessage => _t(

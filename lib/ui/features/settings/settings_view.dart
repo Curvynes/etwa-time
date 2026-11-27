@@ -800,6 +800,28 @@ class _SettingsViewState extends State<SettingsView> {
                 prefs.notifyPersonalReminders,
                 (v) => _updateNotif((n) => n.notifyPersonalReminders = v),
               ),
+              const HairlineDivider(),
+              SwitchListTile(
+                value: prefs.showLockScreenLiveCard,
+                activeThumbColor: c.brandPrimary,
+                title: Text(
+                  l10n.notifLockLiveCardLabel,
+                  style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
+                ),
+                subtitle: Text(
+                  l10n.notifLockLiveCardSubtitle,
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                ),
+                onChanged: (v) async {
+                  if (v && !widget.store.notificationAuthGranted) {
+                    await widget.store.requestNotificationPermission();
+                  }
+                  widget.store.updatePreferences((p) {
+                    p.notifications.showLockScreenLiveCard = v;
+                  });
+                  unawaited(widget.store.syncHomeWidgets());
+                },
+              ),
             ],
           ),
         ),
@@ -1197,11 +1219,27 @@ class _SettingsViewState extends State<SettingsView> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : (update != null
-                  ? FilledButton(
-                      style: BbcButtonStyles.compactPrimary(context),
-                      onPressed: () =>
-                          unawaited(store.downloadAndInstallAppUpdate()),
-                      child: Text(l10n.installUpdateLabel),
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () => unawaited(
+                            UpdateChangelogSheet.show(
+                              context,
+                              store: store,
+                              release: update,
+                            ),
+                          ),
+                          child: Text(l10n.viewMoreLabel),
+                        ),
+                        const SizedBox(width: 4),
+                        FilledButton(
+                          style: BbcButtonStyles.compactPrimary(context),
+                          onPressed: () =>
+                              unawaited(store.downloadAndInstallAppUpdate()),
+                          child: Text(l10n.installUpdateLabel),
+                        ),
+                      ],
                     )
                   : Icon(
                       Icons.system_update_outlined,

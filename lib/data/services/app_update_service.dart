@@ -27,6 +27,39 @@ class AppUpdateRelease {
   final String? releaseNotes;
   final String? sha256;
   final int? sizeBytes;
+
+  /// Clean bullet lines extracted from GitHub Release notes or manifest `releaseNotes`,
+  /// skipping boilerplate SHA-256/install lines and markdown section headings.
+  List<String> get changelogLines {
+    final raw = releaseNotes?.trim();
+    if (raw == null || raw.isEmpty) return const [];
+
+    final lines = <String>[];
+    for (final rawLine in raw.split('\n')) {
+      var line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final lower = line.toLowerCase();
+      if (lower.startsWith('**etwa time**')) continue;
+      if (line.startsWith('#')) continue;
+
+      if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ') || line.startsWith('· ')) {
+        line = line.substring(2).trim();
+      } else if (line.startsWith('-') || line.startsWith('*') || line.startsWith('•')) {
+        line = line.substring(1).trim();
+      }
+      final cleanedLower = line.toLowerCase();
+      if (cleanedLower.startsWith('**sha-256:**') ||
+          cleanedLower.startsWith('sha-256:') ||
+          cleanedLower.startsWith('**install:**') ||
+          cleanedLower.startsWith('install:')) {
+        continue;
+      }
+      if (line.isNotEmpty) {
+        lines.add(line);
+      }
+    }
+    return lines;
+  }
 }
 
 /// Result of launching Android's package installer for a downloaded APK.

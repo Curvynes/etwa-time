@@ -116,10 +116,30 @@ jobs:
         shell: bash
         run: |
           TAG="${{ steps.version.outputs.tag }}"
+          VER="${{ steps.version.outputs.version_name }}"
           APK_NAME="${{ steps.apk.outputs.apk_name }}"
           SHA256="${{ steps.apk.outputs.sha256 }}"
+          CHANGELOG=""
+          if [ -f CHANGELOG.md ]; then
+            CHANGELOG=$(awk -v ver="$VER" '
+              $0 ~ "^##[[:space:]]+v?" ver "([[:space:]]|$)" { in_sec=1; next }
+              /^##[[:space:]]+/ && in_sec { exit }
+              in_sec { print }
+            ' CHANGELOG.md | sed -e '/./,$!d')
+          fi
+          if [ -z "$CHANGELOG" ]; then
+            PREV_TAG=$(git describe --tags --abbrev=0 --exclude="$TAG" 2>/dev/null || echo "")
+            if [ -n "$PREV_TAG" ]; then
+              CHANGELOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s" -n 10)
+            else
+              CHANGELOG=$(git log --pretty=format:"- %s" -n 8)
+            fi
+          fi
           NOTES=$(cat <<EOF
           **Etwa Time** \`${{ steps.version.outputs.full_version }}\` (Android APK)
+
+          ### Changelog
+          $CHANGELOG
 
           - **SHA-256:** \`$SHA256\`
           - **Install:** Download \`$APK_NAME\` directly or update from inside **Etwa Time -> Einstellungen -> Nach Updates suchen**.

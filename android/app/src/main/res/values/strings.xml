@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_w1_desc">Nächste Lektion, Termin und verbleibende Zeit (2x2)</string>
+    <string name="widget_w2_desc">SBB Pendelweg mit Live-Abfahrten, Gleis und Verspätung (4x2)</string>
+    <string name="widget_w3_desc">Heutige Arbeitszeit, Gleitzeit und Ferien aus dem Extranet (2x2)</string>
+    <string name="widget_w4_desc">Notendurchschnitt, Promotions-Status und letzte Noten (2x2)</string>
+    <string name="widget_w5_desc">Kombi-Widget: Termine heute + SBB-Abfahrt &amp; Gleitzeit (4x2)</string>
+    <string name="widget_w6_desc">Kompletter Tagesüberblick mit SBB, 4 Terminen &amp; Arbeitszeit (4x4)</string>
+    <string name="widget_l1_desc">Kompakte einzeilige Info für Start- oder Sperrbildschirm</string>
+    <string name="widget_l2_desc">Drei runde Fortschrittsringe: Arbeitszeit, Zug-Countdown, Schnitt</string>
+    <string name="widget_l3_desc">Kompaktes Lock-Screen-Widget für Zug, Lektion oder Stunden</string>
+</resources>

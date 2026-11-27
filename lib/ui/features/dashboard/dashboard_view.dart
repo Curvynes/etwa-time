@@ -7,6 +7,7 @@ import '../../../app/app_store.dart';
 import '../../../core/core.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
+import '../../core/ui_sheets.dart';
 import '../courses/course_detail_view.dart';
 import 'add_exam_sheet.dart';
 import 'add_reminder_sheet.dart';
@@ -165,14 +166,21 @@ class _DashboardViewState extends State<DashboardView> {
     final availableUpdate = _store.availableAppUpdate;
     if (availableUpdate != null && !_store.dismissedUpdateBanner) {
       final isDe = _store.preferences.language == AppLanguage.german;
+      final titleText = l10n.updateAvailableTitle(availableUpdate.version);
+      final statusMsg = _store.appUpdateStatusMessage;
+      final firstChangelogLine = availableUpdate.changelogLines.isNotEmpty
+          ? availableUpdate.changelogLines.first
+          : null;
       final subtitle = _store.isDownloadingAppUpdate
           ? l10n.downloadingUpdateLabel(
               (_store.appUpdateDownloadProgress * 100).round(),
             )
-          : (_store.appUpdateStatusMessage ??
-              (isDe
-                  ? 'Tippe auf Installieren für die neue APK.'
-                  : 'Tap Install to get the latest APK.'));
+          : (statusMsg != null && statusMsg != titleText
+              ? statusMsg
+              : (firstChangelogLine ??
+                  (isDe
+                      ? 'Tippe auf Installieren für die neue APK.'
+                      : 'Tap Install to get the latest APK.')));
       banners.add(
         BbcCard(
           child: Column(
@@ -218,14 +226,28 @@ class _DashboardViewState extends State<DashboardView> {
                       : null,
                 )
               else
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton(
-                    style: BbcButtonStyles.compactPrimary(context),
-                    onPressed: () =>
-                        unawaited(_store.downloadAndInstallAppUpdate()),
-                    child: Text(l10n.installUpdateLabel),
-                  ),
+                Wrap(
+                  spacing: BbcSpacing.xs,
+                  runSpacing: BbcSpacing.xs,
+                  children: [
+                    FilledButton(
+                      style: BbcButtonStyles.compactPrimary(context),
+                      onPressed: () =>
+                          unawaited(_store.downloadAndInstallAppUpdate()),
+                      child: Text(l10n.installUpdateLabel),
+                    ),
+                    OutlinedButton(
+                      style: BbcButtonStyles.compactNeutral(context),
+                      onPressed: () => unawaited(
+                        UpdateChangelogSheet.show(
+                          context,
+                          store: _store,
+                          release: availableUpdate,
+                        ),
+                      ),
+                      child: Text(l10n.viewMoreLabel),
+                    ),
+                  ],
                 ),
             ],
           ),

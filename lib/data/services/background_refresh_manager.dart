@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 
@@ -12,6 +14,7 @@ import 'native_system_bridge.dart';
 import 'notification_manager.dart';
 import 'sbb_transport_service.dart';
 import 'tam_intranet_service.dart';
+import 'widget_snapshot_builder.dart';
 
 class BackgroundRefreshExecutionResult {
   const BackgroundRefreshExecutionResult({
@@ -254,6 +257,16 @@ class BackgroundRefreshManager {
 
     if (deliverNotifications && allPayloads.isNotEmpty) {
       await _notificationManager.scheduleImmediateNotifications(allPayloads);
+    }
+
+    final anyDataFetched = extranetOutcome.fetched ||
+        lessonsOutcome.fetchedICS ||
+        lessonsOutcome.fetchedTAMICS ||
+        tamOutcome.fetched ||
+        sbbOutcome.fetched;
+    if (enablePlatformChannels &&
+        (anyDataFetched || effectivePrefs.notifications.showLockScreenLiveCard)) {
+      await _syncWidgetsFromCache(preferences: effectivePrefs, now: referenceNow);
     }
 
     return BackgroundRefreshExecutionResult(
@@ -680,6 +693,86 @@ class BackgroundRefreshManager {
       return _FetchOutcome(fetched: true, payloads: payloads);
     } catch (_) {
       return const _FetchOutcome(hadError: true);
+    }
+  }
+
+  Future<void> _syncWidgetsFromCache({
+    required DisplayPreferences preferences,
+    required DateTime now,
+  }) async {
+    try {
+      final extranet = (await _cacheStore.loadExtranetSnapshot())?.payload;
+      final moodle = (await _cacheStore.load<MoodleSnapshot>(
+        AppCacheKey.moodleSnapshot,
+        (raw) => MoodleSnapshot.fromJson(raw as Map<String, dynamic>?),
+      ))
+          ?.payload;
+      final ics = (await _cacheStore.load<List<ICSEvent>>(
+            AppCacheKey.icsEvents,
+            (raw) => (raw as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(ICSEvent.fromJson)
+                .toList(),
+          ))
+              ?.payload ??
+          const <ICSEvent>[];
+      final tamEvents = (await _cacheStore.load<List<ICSEvent>>(
+            AppCacheKey.tamEvents,
+            (raw) => (raw as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(ICSEvent.fromJson)
+                .toList(),
+          ))
+              ?.payload ??
+          const <ICSEvent>[];
+      final sbb = (await _cacheStore.load<List<SBBConnection>>(
+            AppCacheKey.sbbConnections,
+            (raw) => (raw as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(SBBConnection.fromJson)
+                .toList(),
+          ))
+              ?.payload ??
+          const <SBBConnection>[];
+      final weather = (await _cacheStore.load<WeatherSnapshot>(
+                AppCacheKey.homeWeather,
+                (raw) => WeatherSnapshot.fromJson(raw as Map<String, dynamic>),
+              ))
+                  ?.payload ??
+          (await _cacheStore.load<WeatherSnapshot>(
+                AppCacheKey.workplaceWeather,
+                (raw) => WeatherSnapshot.fromJson(raw as Map<String, dynamic>),
+              ))
+                  ?.payload;
+      final tamGrades = await _loadCachedTAMGrades();
+
+      final calendarEvents = CalendarAggregator.buildUnifiedEvents(
+        extranet: extranet,
+        moodle: moodle,
+        icsEvents: ics,
+        includeExtranetSchoolDays: preferences.showExtranetSchoolDays,
+        tamEvents: tamEvents,
+      );
+      final workingHours = extranet != null
+          ? ExtranetService.summarizeWorkingHours(extranet, now: now)
+          : null;
+      final allGrades = <ExtranetGrade>[
+        ...?extranet?.grades,
+        ...tamGrades,
+        ...preferences.manualGrades.map((g) => g.toExtranetGrade()),
+      ];
+      final payload = WidgetSnapshotBuilder.build(
+        preferences: preferences,
+        calendarEvents: calendarEvents,
+        sbbConnections: sbb,
+        workingHours: workingHours,
+        grades: allGrades,
+        weather: weather,
+        now: now,
+      );
+      await _systemBridge.updateHomeWidgets(jsonEncode(payload));
+    } catch (_) {
+      // Best-effort background widget sync.
     }
   }
 

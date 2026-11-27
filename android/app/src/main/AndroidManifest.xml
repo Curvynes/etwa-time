@@ -45,6 +45,123 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaNextLessonWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: Nächste Lektion">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w1" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaSbbCommuteWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: SBB Pendelweg">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w2" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaWorkHoursWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: Arbeitszeit">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w3" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaGradesWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: Noten">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w4" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaDailyMixWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: Tages-Mix">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w5" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaFullAgendaWidgetProvider"
+            android:exported="true"
+            android:label="Etwa: Heute Komplett">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_w6" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaLockInlineWidgetProvider"
+            android:exported="true"
+            android:label="Etwa Lock: Inline">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_l1" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaLockCircularWidgetProvider"
+            android:exported="true"
+            android:label="Etwa Lock: Ringe">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_l2" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaLockCompactWidgetProvider"
+            android:exported="true"
+            android:label="Etwa Lock: Kompakt">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_l3" />
+        </receiver>
+
+        <receiver
+            android:name="ch.bbcag.bbc_student.EtwaWidgetBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

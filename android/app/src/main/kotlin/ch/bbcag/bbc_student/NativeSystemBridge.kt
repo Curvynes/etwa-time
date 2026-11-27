@@ -87,6 +87,14 @@ class NativeSystemBridge(
                 }
                 result.success(installApk(path))
             }
+            "updateHomeWidgets" -> {
+                val snapshotJson = call.argument<String>("snapshotJson")
+                if (snapshotJson == null) {
+                    result.error("INVALID_ARGS", "snapshotJson is required", null)
+                    return
+                }
+                result.success(EtwaWidgetStore.saveAndRefresh(context, snapshotJson))
+            }
             else -> result.notImplemented()
         }
     }

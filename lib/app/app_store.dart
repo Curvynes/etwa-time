@@ -268,6 +268,7 @@ class AppStore extends ChangeNotifier {
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _tamForegroundTimer;
+  Timer? _widgetSyncTimer;
   bool _isRefreshingTAMInBackground = false;
   DateTime? _tamBackoffUntil;
   int _tamRateLimitCount = 0;
@@ -612,6 +613,7 @@ class AppStore extends ChangeNotifier {
         await container.notificationManager.checkAuthorizationStatus();
     await refreshCacheByteCount();
     _notify();
+    await syncHomeWidgets();
 
     unawaited(scheduleBackgroundRefreshIfNeeded());
     syncNotificationSchedules();
@@ -1099,15 +1101,35 @@ class AppStore extends ChangeNotifier {
   }
 
   void _handleIncomingDeepLink(String rawUrl) {
+    handleAppDeepLink(rawUrl);
+  }
+
+  /// Routes `bbcstudent://tab/<tab>` navigation links or delegates Moodle SSO callbacks.
+  bool handleAppDeepLink(String rawUrl) {
     final trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return false;
     final parsed = Uri.tryParse(trimmed);
     final scheme = parsed?.scheme.toLowerCase();
-    if (scheme != MoodleAuthService.urlScheme) return;
+    if (scheme != MoodleAuthService.urlScheme) return false;
+
+    final host = parsed?.host.toLowerCase() ?? '';
+    if (host == 'tab') {
+      final seg = parsed!.pathSegments.isNotEmpty
+          ? parsed.pathSegments.first.toLowerCase()
+          : '';
+      for (final tab in AppTab.values) {
+        if (tab.name.toLowerCase() == seg) {
+          _isShowingSettingsSheet = false;
+          selectedTab = tab;
+          return true;
+        }
+      }
+    }
 
     _isShowingMoodleSSOSheet = false;
     _notify();
     unawaited(completeMoodleSSOCallbackUrl(trimmed));
+    return true;
   }
 
   Future<void> completeMoodleSSOCallback(Object callbackUrl) async {
@@ -1268,6 +1290,7 @@ class AppStore extends ChangeNotifier {
 
     await Future.wait(tasks);
     syncNotificationSchedules();
+    await syncHomeWidgets();
   }
 
   Future<void> refreshExtranetIfStale({
@@ -3017,6 +3040,7 @@ class AppStore extends ChangeNotifier {
         await container.notificationManager.checkAuthorizationStatus();
     _isShowingOnboarding = true;
     _notify();
+    await syncHomeWidgets();
   }
 
   Future<void> _clearTAMCookies() async {
@@ -3309,10 +3333,33 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  Future<void> syncHomeWidgets() async {
+    if (_disposed || !container.enablePlatformChannels) return;
+    final snapshot = WidgetSnapshotBuilder.build(
+      preferences: _preferences,
+      calendarEvents: unifiedCalendarEvents,
+      sbbConnections: _sbbConnections,
+      workingHours: workingHoursSummary,
+      grades: combinedGrades,
+      bmsPromotion: bmsPromotionResult,
+      weather: _homeWeather ?? _workplaceWeather,
+    );
+    await container.systemBridge.updateHomeWidgets(jsonEncode(snapshot));
+  }
+
+  void _scheduleWidgetSync() {
+    if (_disposed || !container.enablePlatformChannels) return;
+    _widgetSyncTimer?.cancel();
+    _widgetSyncTimer = Timer(const Duration(milliseconds: 250), () {
+      unawaited(syncHomeWidgets());
+    });
+  }
+
   void _notify() {
     _cachedUnifiedCalendarEvents = null;
     if (!_disposed) {
       notifyListeners();
+      _scheduleWidgetSync();
     }
   }
 
@@ -3321,6 +3368,8 @@ class AppStore extends ChangeNotifier {
     _disposed = true;
     _tamForegroundTimer?.cancel();
     _tamForegroundTimer = null;
+    _widgetSyncTimer?.cancel();
+    _widgetSyncTimer = null;
     unawaited(_connectivitySub?.cancel() ?? Future<void>.value());
     container.dispose();
     super.dispose();

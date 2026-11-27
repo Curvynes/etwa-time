@@ -7,8 +7,8 @@ import 'package:bbc_student/app/app_store.dart';
 import 'package:bbc_student/core/core.dart';
 import 'package:bbc_student/data/data.dart';
 import 'package:bbc_student/domain/domain.dart';
-import 'package:bbc_student/ui/core/sheets/outlook_login_sheet.dart';
 import 'package:bbc_student/ui/core/ui_core.dart';
+import 'package:bbc_student/ui/core/ui_sheets.dart';
 import 'package:bbc_student/ui/features/calendar/calendar_view.dart';
 import 'package:bbc_student/ui/features/calendar/calendar_view_model.dart';
 import 'package:bbc_student/ui/features/courses/courses_list_view.dart';
@@ -1384,7 +1384,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.10 (10), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.11 (11), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1480,8 +1480,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.10 (10)');
-      expect(find.text('1.0.0-beta.10 (10)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.11 (11)');
+      expect(find.text('1.0.0-beta.11 (11)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1791,8 +1791,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.10');
-      expect(decoded['appVersion'], '1.0.0-beta.10');
+      expect(AppVersion.versionName, '1.0.0-beta.11');
+      expect(decoded['appVersion'], '1.0.0-beta.11');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -3025,6 +3025,209 @@ void main() {
         () => service.downloadAndInstall(badRelease, downloadDir: tempDir),
         throwsStateError,
       );
+    });
+
+    testWidgets('DashboardView Overview update banner opens UpdateChangelogSheet via Mehr anzeigen', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final updateClient = MockClient((request) async {
+        if (request.url.path == '/repos/Curvynes/etwa-time/releases') {
+          return http.Response(
+            jsonEncode([
+              {
+                'tag_name': 'v9.9.9',
+                'draft': false,
+                'prerelease': false,
+                'html_url': 'https://github.com/Curvynes/etwa-time/releases/tag/v9.9.9',
+                'body': '''**Etwa Time** `9.9.9+99` (Android APK)
+
+### Changelog
+- Native Home Screen Widgets (W1 bis W6)
+- Lock Screen Live-Karte und Ringe (L1 bis L4)
+
+- **SHA-256:** `${'a' * 64}`
+- **Install:** Download APK''',
+                'assets': [
+                  {
+                    'name': 'etwa-time-9.9.9.apk',
+                    'size': 64000000,
+                    'browser_download_url': 'https://example.com/etwa-time-9.9.9.apk',
+                  },
+                ],
+              },
+            ]),
+            200,
+          );
+        }
+        return http.Response('[]', 200);
+      });
+
+      final updateService = AppUpdateService(
+        systemBridge: NativeSystemBridge(enablePlatformChannels: false),
+        client: updateClient,
+        enablePlatformChannels: false,
+      );
+      addTearDown(updateService.dispose);
+
+      final store = AppStore(
+        container: AppContainer(
+          enablePlatformChannels: false,
+          cacheStore: LocalCacheStore(
+            directory: Directory.systemTemp.createTempSync('bbc_changelog_test_'),
+            enablePlatformChannels: false,
+          ),
+          preferencesStore: InMemoryPreferencesStore(
+            DisplayPreferences(
+              hasCompletedOnboarding: true,
+              language: AppLanguage.german,
+            ),
+          ),
+          tokenStore: InMemorySecureTokenStore(),
+          appUpdateService: updateService,
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await store.checkForAppUpdate(manual: true);
+      expect(store.availableAppUpdate, isNotNull);
+      expect(
+        store.availableAppUpdate!.changelogLines,
+        containsAll([
+          'Native Home Screen Widgets (W1 bis W6)',
+          'Lock Screen Live-Karte und Ringe (L1 bis L4)',
+        ]),
+      );
+
+      await tester.pumpWidget(_wrapWithApp(DashboardView(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update verfügbar: v9.9.9'), findsOneWidget);
+      expect(find.text('Mehr anzeigen'), findsOneWidget);
+
+      await tester.tap(find.text('Mehr anzeigen'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(UpdateChangelogSheet);
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.text('Änderungen')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Native Home Screen Widgets (W1 bis W6)'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Lock Screen Live-Karte und Ringe (L1 bis L4)'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    test('WidgetSnapshotBuilder, tab deep links & NotificationPreferences.showLockScreenLiveCard serialize cleanly', () {
+      final prefs = DisplayPreferences(
+        language: AppLanguage.german,
+        appearance: AppearancePreference.dark,
+        notifications: NotificationPreferences(
+          isEnabled: true,
+          showLockScreenLiveCard: true,
+        ),
+        commute: CommutePreferences(
+          homeStation: 'Zürich HB',
+          workplaceStation: 'Brugg AG',
+        ),
+      );
+      final roundTrip = DisplayPreferences.fromJson(prefs.toJson());
+      expect(roundTrip.notifications.showLockScreenLiveCard, isTrue);
+
+      final nowUtc = DateTime.utc(2026, 11, 27, 6, 24);
+      final events = [
+        UnifiedCalendarEvent(
+          id: 'ev1',
+          title: 'M241 Betriebssysteme',
+          location: 'Zi 204',
+          startDate: DateTime.utc(2026, 11, 27, 7, 15),
+          endDate: DateTime.utc(2026, 11, 27, 8, 45),
+          isAllDay: false,
+          source: DataSourceKind.tamIntranet,
+          category: CalendarEventCategory.lesson,
+        ),
+      ];
+      final sbb = [
+        SBBConnection(
+          from: const SBBCheckpoint(
+            station: SBBStation(name: 'Zürich HB'),
+            departureTimestamp: 1795761360,
+            platform: '16',
+            cancelled: true,
+          ),
+          to: const SBBCheckpoint(
+            station: SBBStation(name: 'Brugg AG'),
+            arrivalTimestamp: 1795762920,
+          ),
+          products: const ['IR 36'],
+          cancelled: true,
+        ),
+      ];
+      final work = const WorkingHoursSummary(
+        todayMinutes: 342,
+        hasOpenIntervalToday: true,
+        weekMinutes: 1400,
+        monthMinutes: 5600,
+        currentMonthFlextimeSeconds: 15300,
+      );
+      final grades = [
+        ExtranetGrade(
+          id: 'g1',
+          moduleName: 'M320',
+          grade: 5.5,
+          weight: 1.0,
+        ),
+      ];
+
+      final snap = WidgetSnapshotBuilder.build(
+        preferences: prefs,
+        calendarEvents: events,
+        sbbConnections: sbb,
+        workingHours: work,
+        grades: grades,
+        now: nowUtc,
+      );
+
+      expect(snap['theme'], 'dark');
+      expect((snap['nextEvent'] as Map)['title'], 'M241 Betriebssysteme');
+      expect((snap['commute'] as Map)['hasData'], isTrue);
+      expect(((snap['commute'] as Map)['row1'] as Map)['isCancelled'], isTrue);
+      expect((snap['workHours'] as Map)['todayFormatted'], '05:42');
+      expect((snap['grades'] as Map)['average'], '5.50');
+      expect((snap['lockScreen'] as Map)['liveCardEnabled'], isTrue);
+      expect((snap['lockScreen'] as Map)['inlineText'].toString(), contains('AUSFALL'));
+
+      final emptySnap = WidgetSnapshotBuilder.build(
+        preferences: DisplayPreferences(),
+        calendarEvents: const [],
+        sbbConnections: const [],
+        now: nowUtc,
+      );
+      expect((emptySnap['commute'] as Map)['hasData'], isFalse);
+      expect((emptySnap['workHours'] as Map)['hasData'], isFalse);
+      expect((emptySnap['grades'] as Map)['hasData'], isFalse);
+
+      final store = _createTestStore(preferences: prefs);
+      addTearDown(store.dispose);
+      expect(store.handleAppDeepLink('bbcstudent://tab/calendar'), isTrue);
+      expect(store.selectedTab, AppTab.calendar);
+      expect(store.handleAppDeepLink('bbcstudent://tab/hours'), isTrue);
+      expect(store.selectedTab, AppTab.hours);
+      expect(store.handleAppDeepLink('bbcstudent://tab/grades'), isTrue);
+      expect(store.selectedTab, AppTab.grades);
     });
   });
 }

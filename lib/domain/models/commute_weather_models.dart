@@ -2678,6 +2678,7 @@ class NotificationPreferences {
     this.notifyExtranetApprovals = true,
     this.notifyMonthlyTimeSubmission = true,
     this.notifyPersonalReminders = true,
+    this.showLockScreenLiveCard = false,
   });
 
   bool isEnabled;
@@ -2687,6 +2688,7 @@ class NotificationPreferences {
   bool notifyExtranetApprovals;
   bool notifyMonthlyTimeSubmission;
   bool notifyPersonalReminders;
+  bool showLockScreenLiveCard;
 
   NotificationPreferences copyWith({
     bool? isEnabled,
@@ -2696,6 +2698,7 @@ class NotificationPreferences {
     bool? notifyExtranetApprovals,
     bool? notifyMonthlyTimeSubmission,
     bool? notifyPersonalReminders,
+    bool? showLockScreenLiveCard,
   }) {
     return NotificationPreferences(
       isEnabled: isEnabled ?? this.isEnabled,
@@ -2710,6 +2713,8 @@ class NotificationPreferences {
           notifyMonthlyTimeSubmission ?? this.notifyMonthlyTimeSubmission,
       notifyPersonalReminders:
           notifyPersonalReminders ?? this.notifyPersonalReminders,
+      showLockScreenLiveCard:
+          showLockScreenLiveCard ?? this.showLockScreenLiveCard,
     );
   }
 
@@ -2721,6 +2726,7 @@ class NotificationPreferences {
         'notifyExtranetApprovals': notifyExtranetApprovals,
         'notifyMonthlyTimeSubmission': notifyMonthlyTimeSubmission,
         'notifyPersonalReminders': notifyPersonalReminders,
+        'showLockScreenLiveCard': showLockScreenLiveCard,
       };
 
   factory NotificationPreferences.fromJson(Map<String, dynamic>? json) {
@@ -2737,6 +2743,7 @@ class NotificationPreferences {
           json['notifyMonthlyTimeSubmission'] as bool? ?? true,
       notifyPersonalReminders:
           json['notifyPersonalReminders'] as bool? ?? true,
+      showLockScreenLiveCard: json['showLockScreenLiveCard'] as bool? ?? false,
     );
   }
 
@@ -2751,7 +2758,8 @@ class NotificationPreferences {
           notifyCancelledTrains == other.notifyCancelledTrains &&
           notifyExtranetApprovals == other.notifyExtranetApprovals &&
           notifyMonthlyTimeSubmission == other.notifyMonthlyTimeSubmission &&
-          notifyPersonalReminders == other.notifyPersonalReminders;
+          notifyPersonalReminders == other.notifyPersonalReminders &&
+          showLockScreenLiveCard == other.showLockScreenLiveCard;
 
   @override
   int get hashCode => Object.hash(
@@ -2762,6 +2770,7 @@ class NotificationPreferences {
         notifyExtranetApprovals,
         notifyMonthlyTimeSubmission,
         notifyPersonalReminders,
+        showLockScreenLiveCard,
       );
 }
 
