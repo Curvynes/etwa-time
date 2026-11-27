@@ -240,6 +240,61 @@
     }
   }
 
+  function parseSemver(raw) {
+    if (!raw) return null;
+    var s = String(raw).trim();
+    if (s.startsWith('v') || s.startsWith('V')) s = s.slice(1);
+    var plusIdx = s.indexOf('+');
+    if (plusIdx >= 0) s = s.slice(0, plusIdx);
+    var dashIdx = s.indexOf('-');
+    var mainPart = dashIdx >= 0 ? s.slice(0, dashIdx) : s;
+    var prePart = dashIdx >= 0 ? s.slice(dashIdx + 1) : '';
+    var mainSegs = mainPart.split('.');
+    var major = parseInt(mainSegs[0] || '0', 10);
+    var minor = parseInt(mainSegs[1] || '0', 10);
+    var patch = parseInt(mainSegs[2] || '0', 10);
+    if (isNaN(major) || isNaN(minor) || isNaN(patch)) return null;
+    return {
+      major: major,
+      minor: minor,
+      patch: patch,
+      pre: prePart ? prePart.split('.') : []
+    };
+  }
+
+  function compareSemver(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    if (a.major !== b.major) return a.major - b.major;
+    if (a.minor !== b.minor) return a.minor - b.minor;
+    if (a.patch !== b.patch) return a.patch - b.patch;
+    var aHasPre = a.pre.length > 0;
+    var bHasPre = b.pre.length > 0;
+    if (!aHasPre && !bHasPre) return 0;
+    if (!aHasPre) return 1;
+    if (!bHasPre) return -1;
+    var len = Math.max(a.pre.length, b.pre.length);
+    for (var i = 0; i < len; i++) {
+      if (i >= a.pre.length) return -1;
+      if (i >= b.pre.length) return 1;
+      var sa = a.pre[i];
+      var sb = b.pre[i];
+      var na = /^\d+$/.test(sa) ? parseInt(sa, 10) : null;
+      var nb = /^\d+$/.test(sb) ? parseInt(sb, 10) : null;
+      if (na !== null && nb !== null) {
+        if (na !== nb) return na - nb;
+      } else if (na !== null) {
+        return -1;
+      } else if (nb !== null) {
+        return 1;
+      } else if (sa !== sb) {
+        return sa < sb ? -1 : 1;
+      }
+    }
+    return 0;
+  }
+
   function resolveFromGitHub(repo) {
     var ghBtn = document.getElementById('github-link');
     var downloadBtn = document.getElementById('download-btn');
@@ -255,7 +310,7 @@
       ghBtn.classList.remove('is-hidden');
     }
 
-    fetch('https://api.github.com/repos/' + repo + '/releases?per_page=10', {
+    fetch('https://api.github.com/repos/' + repo + '/releases?per_page=30', {
       headers: { Accept: 'application/vnd.github+json' }
     })
       .then(function (res) {
@@ -264,10 +319,12 @@
       })
       .then(function (releases) {
         if (!Array.isArray(releases)) return;
+        var best = null;
         for (var i = 0; i < releases.length; i++) {
           var rel = releases[i];
           if (!rel || rel.draft) continue;
           var assets = Array.isArray(rel.assets) ? rel.assets : [];
+          var apkAsset = null;
           for (var j = 0; j < assets.length; j++) {
             var asset = assets[j];
             if (
@@ -276,30 +333,49 @@
               asset.name.toLowerCase().endsWith('.apk') &&
               asset.browser_download_url
             ) {
-              if (downloadBtn) {
-                downloadBtn.href = asset.browser_download_url;
-                downloadBtn.setAttribute('download', asset.name);
-              }
-              if (filenameEl) filenameEl.textContent = asset.name;
-              if (rel.tag_name) {
-                var cleanVer = rel.tag_name.startsWith('v')
-                  ? rel.tag_name.slice(1)
-                  : rel.tag_name;
-                if (heroVerEl) heroVerEl.textContent = 'v' + cleanVer;
-                if (versionEl) versionEl.textContent = cleanVer;
-              }
-              if (asset.size) {
-                var mb = formatMb(asset.size);
-                if (sizeEl) sizeEl.textContent = mb;
-                if (sizeDetailEl) sizeDetailEl.textContent = mb;
-              }
-              var bodySha = extractSha256(rel.body || '');
-              if (shaEl && bodySha) {
-                shaEl.textContent = bodySha;
-              }
-              return;
+              apkAsset = asset;
+              break;
             }
           }
+          if (!apkAsset) continue;
+
+          var parsedVer = parseSemver(rel.tag_name || apkAsset.name);
+          var ts = Date.parse(rel.published_at || rel.created_at || '') || 0;
+          var cmp = best ? compareSemver(parsedVer, best.parsedVer) : 1;
+          if (!best || cmp > 0 || (cmp === 0 && ts > best.ts)) {
+            best = {
+              rel: rel,
+              asset: apkAsset,
+              parsedVer: parsedVer,
+              ts: ts
+            };
+          }
+        }
+
+        if (!best) return;
+        var chosenRel = best.rel;
+        var chosenAsset = best.asset;
+
+        if (downloadBtn) {
+          downloadBtn.href = chosenAsset.browser_download_url;
+          downloadBtn.setAttribute('download', chosenAsset.name);
+        }
+        if (filenameEl) filenameEl.textContent = chosenAsset.name;
+        if (chosenRel.tag_name) {
+          var cleanVer = chosenRel.tag_name.startsWith('v')
+            ? chosenRel.tag_name.slice(1)
+            : chosenRel.tag_name;
+          if (heroVerEl) heroVerEl.textContent = 'v' + cleanVer;
+          if (versionEl) versionEl.textContent = cleanVer;
+        }
+        if (chosenAsset.size) {
+          var mb = formatMb(chosenAsset.size);
+          if (sizeEl) sizeEl.textContent = mb;
+          if (sizeDetailEl) sizeDetailEl.textContent = mb;
+        }
+        var bodySha = extractSha256(chosenRel.body || '');
+        if (shaEl && bodySha) {
+          shaEl.textContent = bodySha;
         }
       })
       .catch(function () {
