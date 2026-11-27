@@ -3,74 +3,66 @@
 
   var strings = {
     de: {
-      heroSubtitle:
-        'Noten, Arbeitszeit, Stundenplan und SBB für deine Lehre. Alles bleibt lokal auf deinem Handy.',
+      bylinePrefix: 'von etwa',
+      makerLead:
+        'Ich hatte keine Lust mehr auf fünf verschiedene Seiten für Extranet, Moodle, TAM, Arbeitszeit und SBB. Also hab ich alles in eine kleine App gepackt.',
+      makerSub:
+        'Alles bleibt lokal auf deinem Handy. Kein eigener Server, kein Account bei mir.',
       downloadCta: 'APK herunterladen',
+      tapHint: 'hier tippen',
       githubCta: 'GitHub Releases',
-      androidOnlyNotice:
-        'Vorerst nur für Android (ab 8.0). iOS folgt in ein paar Tagen.',
-      featuresHeading: 'Funktionen',
-      featGradesTitle: 'Noten & BMS',
-      featGradesBody:
-        'Berufsschule, Bbc und BMS mit Promotions-Check und Wunschnoten-Rechner.',
-      featHoursTitle: 'Arbeitszeit',
-      featHoursBody:
-        'Tagesstempel, Gleitzeit, Ferien und Monatsabschlüsse direkt aus dem Extranet.',
-      featCalendarTitle: 'Kalender',
-      featCalendarBody:
-        'TAM-Stundenplan, Outlook und Moodle in einer übersichtlichen Tagesansicht.',
-      featCommuteTitle: 'SBB & Updates',
-      featCommuteBody:
-        'Live-Verbindungen, Wetter und direkte APK-Updates in der App.',
-      installHeading: 'Installation',
-      step1Body:
-        'APK herunterladen und die Datei in deinem Browser oder Dateimanager antippen.',
+      androidOnlyNotice: 'Vorerst nur für Android. iOS kommt in ein paar Tagen.',
+      whatsInHeading: 'Was drin steckt',
+      feat1:
+        'Noten für Berufsschule, Bbc und BMS (mit Promotions-Check und Rechner)',
+      feat2: 'Arbeitszeit, Gleitzeit und Ferien direkt aus dem Extranet',
+      feat3: 'Kalender mit TAM-Stundenplan, Outlook und Moodle',
+      feat4: 'SBB-Verbindungen, Wetter und direkte Updates in der App',
+      installHeading: 'Kurz zur Installation',
+      step1Body: 'APK oben herunterladen und antippen.',
       step2Body:
-        'Falls Android fragt, für deinen Browser «Aus dieser Quelle zulassen» aktivieren.',
+        'Falls Android meckert: für deinen Browser «Aus dieser Quelle zulassen» einschalten.',
       step3Body:
-        'App öffnen und Konten verbinden. Künftige Updates installierst du direkt in Etwa Time.',
-      buildHeading: 'Build',
+        'Öffnen, Konten verbinden, fertig. Neue Updates meldet Etwa Time danach selbst.',
+      techSlipSummary: 'Build-Infos & SHA-256',
       keyVersion: 'Version',
-      keyFile: 'Datei',
+      keyFile: 'Grösse',
       keySystem: 'System',
       copyBtn: 'Kopieren',
       copiedBtn: 'Kopiert',
-      privacyFooter: 'Keine eigenen Server. Alle Daten lokal.'
+      madeBy: 'gemacht von etwa',
+      privacyFooter: 'keine tracker, keine server'
     },
     en: {
-      heroSubtitle:
-        'Grades, working hours, timetable and SBB for your apprenticeship. Everything stays local on your phone.',
+      bylinePrefix: 'by etwa',
+      makerLead:
+        'I got tired of juggling five different tabs for Extranet, Moodle, TAM, work hours and SBB trains. So I stuffed it all into one small app.',
+      makerSub:
+        'Everything stays local on your phone. No backend, no account with me.',
       downloadCta: 'Download APK',
+      tapHint: 'tap here',
       githubCta: 'GitHub Releases',
-      androidOnlyNotice:
-        'Android only for now (8.0+). iOS coming in a few days.',
-      featuresHeading: 'Features',
-      featGradesTitle: 'Grades & BMS',
-      featGradesBody:
-        'Vocational school, Bbc and BMS with promotion status and target grade calculator.',
-      featHoursTitle: 'Working Hours',
-      featHoursBody:
-        'Daily time tracking, flextime, vacation and monthly summaries straight from Extranet.',
-      featCalendarTitle: 'Calendar',
-      featCalendarBody:
-        'TAM timetable, Outlook calendars and Moodle deadlines in one daily timeline.',
-      featCommuteTitle: 'SBB & Updates',
-      featCommuteBody:
-        'Live train connections, weather and direct in-app APK updates.',
-      installHeading: 'Install',
-      step1Body:
-        'Download the APK and tap the file in your browser or file manager.',
+      androidOnlyNotice: 'Android only for now. iOS drops in a few days.',
+      whatsInHeading: 'What is inside',
+      feat1:
+        'Grades for vocational school, Bbc and BMS (with promotion check & calculator)',
+      feat2: 'Work hours, flextime and vacation balances straight from Extranet',
+      feat3: 'Calendar merging TAM timetable, Outlook and Moodle',
+      feat4: 'Live SBB trains, weather and direct in-app APK updates',
+      installHeading: 'Quick install notes',
+      step1Body: 'Download the APK above and tap it.',
       step2Body:
-        'If Android prompts you, turn on «Allow from this source» for your browser.',
+        'If Android asks: toggle «Allow from this source» for your browser.',
       step3Body:
-        'Open the app and connect your accounts. Future updates install directly inside Etwa Time.',
-      buildHeading: 'Build',
+        'Open it, connect your accounts, done. Future updates show up right inside Etwa Time.',
+      techSlipSummary: 'Build info & SHA-256',
       keyVersion: 'Version',
-      keyFile: 'File',
+      keyFile: 'Size',
       keySystem: 'System',
       copyBtn: 'Copy',
       copiedBtn: 'Copied',
-      privacyFooter: 'No third-party backend. All data stays local.'
+      madeBy: 'made by etwa',
+      privacyFooter: 'no trackers, no servers'
     }
   };
 
@@ -135,25 +127,32 @@
   function bindStaticMeta() {
     var downloadBtn = document.getElementById('download-btn');
     var heroVerEl = document.getElementById('hero-version');
-    var btnSizeEl = document.getElementById('btn-size');
-    var versionEl = document.getElementById('meta-version');
+    var filenameEl = document.getElementById('meta-filename');
     var sizeEl = document.getElementById('meta-size');
+    var sizeDetailEl = document.getElementById('meta-size-detail');
+    var versionEl = document.getElementById('meta-version');
     var androidEl = document.getElementById('meta-min-android');
+    var androidDetailEl = document.getElementById('meta-min-detail');
     var shaEl = document.getElementById('sha256-value');
 
+    var apkName = cfg.apkFilename || 'etwa-time-latest.apk';
     if (downloadBtn && cfg.directApkPath) {
       downloadBtn.href = cfg.directApkPath;
-      downloadBtn.setAttribute('download', cfg.apkFilename || 'etwa-time-latest.apk');
+      downloadBtn.setAttribute('download', apkName);
     }
+    if (filenameEl) filenameEl.textContent = apkName;
     if (cfg.version) {
       if (heroVerEl) heroVerEl.textContent = 'v' + cfg.version;
       if (versionEl) versionEl.textContent = cfg.version;
     }
     if (cfg.apkSizeLabel) {
-      if (btnSizeEl) btnSizeEl.textContent = cfg.apkSizeLabel;
       if (sizeEl) sizeEl.textContent = cfg.apkSizeLabel;
+      if (sizeDetailEl) sizeDetailEl.textContent = cfg.apkSizeLabel;
     }
-    if (androidEl && cfg.minAndroid) androidEl.textContent = cfg.minAndroid;
+    if (cfg.minAndroid) {
+      if (androidEl) androidEl.textContent = cfg.minAndroid;
+      if (androidDetailEl) androidDetailEl.textContent = cfg.minAndroid;
+    }
     if (shaEl) {
       shaEl.textContent = cfg.sha256 && cfg.sha256.length ? cfg.sha256 : '...';
     }
@@ -163,9 +162,10 @@
     var ghBtn = document.getElementById('github-link');
     var downloadBtn = document.getElementById('download-btn');
     var heroVerEl = document.getElementById('hero-version');
-    var btnSizeEl = document.getElementById('btn-size');
-    var versionEl = document.getElementById('meta-version');
+    var filenameEl = document.getElementById('meta-filename');
     var sizeEl = document.getElementById('meta-size');
+    var sizeDetailEl = document.getElementById('meta-size-detail');
+    var versionEl = document.getElementById('meta-version');
     var shaEl = document.getElementById('sha256-value');
 
     if (ghBtn) {
@@ -198,6 +198,7 @@
                 downloadBtn.href = asset.browser_download_url;
                 downloadBtn.setAttribute('download', asset.name);
               }
+              if (filenameEl) filenameEl.textContent = asset.name;
               if (rel.tag_name) {
                 var cleanVer = rel.tag_name.startsWith('v')
                   ? rel.tag_name.slice(1)
@@ -207,8 +208,8 @@
               }
               if (asset.size) {
                 var mb = formatMb(asset.size);
-                if (btnSizeEl) btnSizeEl.textContent = mb;
                 if (sizeEl) sizeEl.textContent = mb;
+                if (sizeDetailEl) sizeDetailEl.textContent = mb;
               }
               var bodySha = extractSha256(rel.body || '');
               if (shaEl && bodySha) {
