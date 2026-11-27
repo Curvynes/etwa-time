@@ -1383,7 +1383,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.4 (4), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.5 (5), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1469,8 +1469,8 @@ void main() {
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.4 (4)');
-      expect(find.text('1.0.0-beta.4 (4)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.5 (5)');
+      expect(find.text('1.0.0-beta.5 (5)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1503,7 +1503,7 @@ void main() {
       expect(find.text('Bbc-Standort wählen'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // Connections tab: verify Notenquelle (Experimentell), 30/60 Min, Outlook, Gespeicherte Logins
+      // Connections tab: verify Notenquelle (Experimentell), 30/60 Min, Outlook, and no delete saved logins button
       await tester.tap(find.text('Verbindungen'));
       await tester.pumpAndSettle();
 
@@ -1551,12 +1551,13 @@ void main() {
       expect(find.text('Microsoft Outlook'), findsAtLeastNWidgets(1));
 
       await tester.scrollUntilVisible(
-        find.text('Gespeicherte Logins'),
+        find.text('Synchronisation'),
         200,
         scrollable: connScrollable,
       );
-      expect(find.text('Gespeicherte Logins'), findsOneWidget);
-      expect(find.text('Gespeicherte Logins (nur lokal)'), findsNothing);
+      expect(find.text('Alle gespeicherten Logins löschen'), findsNothing);
+      expect(find.text('Delete All Saved Logins'), findsNothing);
+      expect(find.text('Gespeicherte Logins'), findsNothing);
 
       // Notifications tab: clean short title, no test notification button
       await tester.tap(find.text('Mitteilungen').first);
@@ -1759,8 +1760,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.4');
-      expect(decoded['appVersion'], '1.0.0-beta.4');
+      expect(AppVersion.versionName, '1.0.0-beta.5');
+      expect(decoded['appVersion'], '1.0.0-beta.5');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -2759,6 +2760,94 @@ void main() {
       expect(savedSession, isNotNull);
       expect(savedSession!.token, 'wstoken-beta2');
       expect(savedSession.privateToken, 'privtoken-beta2');
+    });
+
+    testWidgets('SettingsView hides delete saved logins button even when saved logins exist', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      await store.saveLocalLoginCredential(
+        LoginServiceKind.tamBms,
+        username: 'student.bms',
+        password: 'secret',
+      );
+
+      await tester.pumpWidget(_wrapWithApp(SettingsView(store: store)));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Gespeicherte Logins'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Gespeicherte Logins'), findsOneWidget);
+      expect(find.text('TAM BMS'), findsOneWidget);
+      expect(find.text('Alle gespeicherten Logins löschen'), findsNothing);
+      expect(find.text('Delete All Saved Logins'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('CalendarView centers highlighted day cell content in Month and Week views when day has no events', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(CalendarView(store: store)));
+      await tester.pumpAndSettle();
+
+      final todayZurich = ZurichTime.toZurich(DateTime.now().toUtc());
+      final todayLabel = todayZurich.day.toString();
+
+      Finder selectedDayBoxFinder() {
+        return find.byWidgetPredicate((widget) {
+          if (widget is! Container) return false;
+          final dec = widget.decoration;
+          if (dec is! BoxDecoration) return false;
+          return dec.color != null &&
+              dec.color != Colors.transparent &&
+              dec.borderRadius == BorderRadius.circular(10);
+        });
+      }
+
+      // Month view check
+      await tester.tap(find.text('Monat'));
+      await tester.pumpAndSettle();
+
+      final monthBox = selectedDayBoxFinder().first;
+      final monthBoxRect = tester.getRect(monthBox);
+      final monthTextRect = tester.getRect(
+        find.descendant(of: monthBox, matching: find.text(todayLabel)),
+      );
+      expect(
+        (monthTextRect.center.dy - monthBoxRect.center.dy).abs(),
+        lessThanOrEqualTo(1.0),
+      );
+
+      // Week view check
+      await tester.tap(find.text('Woche'));
+      await tester.pumpAndSettle();
+
+      final weekBox = selectedDayBoxFinder().first;
+      final weekBoxRect = tester.getRect(weekBox);
+      final weekTexts = find.descendant(of: weekBox, matching: find.byType(Text));
+      expect(weekTexts, findsNWidgets(2));
+      final topRect = tester.getRect(weekTexts.at(0));
+      final dayRect = tester.getRect(weekTexts.at(1));
+      final contentMidY = (topRect.top + dayRect.bottom) / 2.0;
+      expect(
+        (contentMidY - weekBoxRect.center.dy).abs(),
+        lessThanOrEqualTo(1.0),
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }

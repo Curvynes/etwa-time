@@ -330,8 +330,10 @@ class _SettingsViewState extends State<SettingsView> {
         ),
         const SizedBox(height: BbcSpacing.lg),
         _buildOutlookConnectionsSection(context, c, l10n, isDe),
-        const SizedBox(height: BbcSpacing.lg),
-        _buildSavedLoginsSection(context, c, l10n, isDe, savedServices),
+        if (savedServices.isNotEmpty) ...[
+          const SizedBox(height: BbcSpacing.lg),
+          _buildSavedLoginsSection(context, c, l10n, isDe, savedServices),
+        ],
         const SizedBox(height: BbcSpacing.lg),
         SectionHeader(title: l10n.settingsSync),
         const SizedBox(height: BbcSpacing.xs),
@@ -629,34 +631,16 @@ class _SettingsViewState extends State<SettingsView> {
         ),
         const SizedBox(height: BbcSpacing.xs),
         BbcCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              if (savedServices.isNotEmpty) ...[
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final kind in savedServices)
-                      SourceBadge(
-                        label: _loginServiceLabel(kind, isDe),
-                        color: c.brandBlue,
-                        outlined: true,
-                      ),
-                  ],
+              for (final kind in savedServices)
+                SourceBadge(
+                  label: _loginServiceLabel(kind, isDe),
+                  color: c.brandBlue,
+                  outlined: true,
                 ),
-                const SizedBox(height: BbcSpacing.sm),
-              ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton(
-                  onPressed: savedServices.isEmpty
-                      ? null
-                      : () => unawaited(widget.store.clearAllSavedLogins()),
-                  style: BbcButtonStyles.compactNeutral(context),
-                  child: Text(l10n.clearAllSavedLogins),
-                ),
-              ),
             ],
           ),
         ),

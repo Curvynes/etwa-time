@@ -1081,14 +1081,16 @@ class _CalendarDayCell extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 44 : 56),
+        constraints: BoxConstraints(minHeight: compact ? 44 : 64),
         child: Container(
+          alignment: Alignment.center,
           padding: EdgeInsets.symmetric(vertical: compact ? 4 : 8),
           decoration: BoxDecoration(
             color: isSelected ? c.brandBlue : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1112,16 +1114,14 @@ class _CalendarDayCell extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 3),
-              SizedBox(
-                height: 5,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (dotColors.isEmpty)
-                      const SizedBox(width: 5, height: 5)
-                    else
+              if (dotColors.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                SizedBox(
+                  height: 5,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       for (var i = 0; i < dotColors.length; i++) ...[
                         if (i > 0) const SizedBox(width: 2),
                         Container(
@@ -1133,9 +1133,10 @@ class _CalendarDayCell extends StatelessWidget {
                           ),
                         ),
                       ],
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
