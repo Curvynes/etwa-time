@@ -5,6 +5,7 @@ export 'persistence/local_credential_store.dart';
 export 'persistence/preferences_store.dart';
 export 'persistence/secure_token_store.dart';
 
+export 'services/app_update_service.dart';
 export 'services/background_refresh_manager.dart';
 export 'services/device_calendar_service.dart';
 export 'services/extranet_api_client.dart';

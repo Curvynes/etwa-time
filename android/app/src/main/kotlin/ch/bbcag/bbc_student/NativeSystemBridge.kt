@@ -4,10 +4,12 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.work.Constraints
@@ -74,6 +76,16 @@ class NativeSystemBridge(
                     return
                 }
                 result.success(saveJsonExport(fileName, content))
+            }
+            "canInstallPackages" -> result.success(canInstallPackages())
+            "openInstallUnknownAppsSettings" -> result.success(openInstallUnknownAppsSettings())
+            "installApk" -> {
+                val path = call.argument<String>("path")
+                if (path.isNullOrBlank()) {
+                    result.error("INVALID_ARGS", "path is required", null)
+                    return
+                }
+                result.success(installApk(path))
             }
             else -> result.notImplemented()
         }
@@ -226,6 +238,59 @@ class NativeSystemBridge(
             }
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    private fun canInstallPackages(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.packageManager.canRequestPackageInstalls()
+            } else {
+                true
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun openInstallUnknownAppsSettings(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}"),
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                true
+            } else {
+                true
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun installApk(path: String): String {
+        val file = File(path)
+        if (!file.exists()) return "failed"
+        if (!canInstallPackages()) {
+            openInstallUnknownAppsSettings()
+            return "needs_permission"
+        }
+        return try {
+            val authority = "${context.packageName}.fileprovider"
+            val uri = FileProvider.getUriForFile(context, authority, file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            "launched"
+        } catch (_: Throwable) {
+            "failed"
         }
     }
 }

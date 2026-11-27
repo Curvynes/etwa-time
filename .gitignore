@@ -48,6 +48,7 @@ android/gradle/wrapper/gradle-wrapper.jar
 android/app/debug/
 android/app/profile/
 android/app/release/
+docs/downloads/*.apk
 *.apk
 *.aab
 *.ap_

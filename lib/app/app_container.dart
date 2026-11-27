@@ -25,6 +25,7 @@ class AppContainer {
     WeatherService? weatherService,
     NotificationManager? notificationManager,
     BackgroundRefreshManager? backgroundRefreshManager,
+    AppUpdateService? appUpdateService,
     int? Function()? backgroundCallbackHandleResolver,
     List<String>? tamWebProfiles,
   }) : tamWebProfiles = tamWebProfiles ??
@@ -113,6 +114,11 @@ class AppContainer {
           enablePlatformChannels: enablePlatformChannels,
           callbackHandleResolver: backgroundCallbackHandleResolver,
         );
+    this.appUpdateService = appUpdateService ??
+        AppUpdateService(
+          systemBridge: this.systemBridge,
+          enablePlatformChannels: enablePlatformChannels,
+        );
   }
 
   final bool enablePlatformChannels;
@@ -141,8 +147,10 @@ class AppContainer {
   late final WeatherService weatherService;
   late final NotificationManager notificationManager;
   late final BackgroundRefreshManager backgroundRefreshManager;
+  late final AppUpdateService appUpdateService;
 
   void dispose() {
+    appUpdateService.dispose();
     httpClient.close();
   }
 }

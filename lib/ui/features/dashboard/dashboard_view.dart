@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -160,6 +162,76 @@ class _DashboardViewState extends State<DashboardView> {
 
   List<Widget> _buildStatusBanners(BbcColors c, L10n l10n) {
     final banners = <Widget>[];
+    final availableUpdate = _store.availableAppUpdate;
+    if (availableUpdate != null && !_store.dismissedUpdateBanner) {
+      final isDe = _store.preferences.language == AppLanguage.german;
+      final subtitle = _store.isDownloadingAppUpdate
+          ? l10n.downloadingUpdateLabel(
+              (_store.appUpdateDownloadProgress * 100).round(),
+            )
+          : (_store.appUpdateStatusMessage ??
+              (isDe
+                  ? 'Tippe auf Installieren für die neue APK.'
+                  : 'Tap Install to get the latest APK.'));
+      banners.add(
+        BbcCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.system_update_rounded,
+                    size: 18,
+                    color: c.brandPrimary,
+                  ),
+                  const SizedBox(width: BbcSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      l10n.updateAvailableTitle(availableUpdate.version),
+                      style: BbcTypography.captionBold.copyWith(
+                        color: c.inkPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: c.inkTertiary,
+                    ),
+                    tooltip: isDe ? 'Ausblenden' : 'Dismiss',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _store.dismissUpdateBanner,
+                  ),
+                ],
+              ),
+              Text(
+                subtitle,
+                style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+              ),
+              const SizedBox(height: BbcSpacing.xs),
+              if (_store.isDownloadingAppUpdate)
+                LinearProgressIndicator(
+                  value: _store.appUpdateDownloadProgress > 0
+                      ? _store.appUpdateDownloadProgress
+                      : null,
+                )
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton(
+                    style: BbcButtonStyles.compactPrimary(context),
+                    onPressed: () =>
+                        unawaited(_store.downloadAndInstallAppUpdate()),
+                    child: Text(l10n.installUpdateLabel),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     if (_store.isOffline) {
       final lastSync = _store.lastOverallSyncDate;
       banners.add(

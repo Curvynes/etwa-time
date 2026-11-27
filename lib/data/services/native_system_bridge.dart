@@ -138,6 +138,46 @@ class NativeSystemBridge {
     }
   }
 
+  Future<bool> canInstallPackages() async {
+    if (!enablePlatformChannels) return false;
+    try {
+      final result = await _systemChannel.invokeMethod<bool>('canInstallPackages');
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<bool> openInstallUnknownAppsSettings() async {
+    if (!enablePlatformChannels) return false;
+    try {
+      final result = await _systemChannel
+          .invokeMethod<bool>('openInstallUnknownAppsSettings');
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<String> installApk(String path) async {
+    if (!enablePlatformChannels) return 'failed';
+    try {
+      final result = await _systemChannel.invokeMethod<String>(
+        'installApk',
+        <String, dynamic>{'path': path},
+      );
+      return result ?? 'failed';
+    } on MissingPluginException {
+      return 'failed';
+    } on PlatformException {
+      return 'failed';
+    }
+  }
+
   Future<bool> clearIsolatedWebViewProfile({
     String? profileName,
     List<String>? domains,

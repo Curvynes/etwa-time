@@ -133,7 +133,7 @@ class _BbcStudentAppState extends State<BbcStudentApp> {
             ? AppSurfaceStyle.liquidGlass
             : AppSurfaceStyle.material;
         return MaterialApp(
-          title: 'BbcStudent',
+          title: 'Etwa Time',
           debugShowCheckedModeBanner: false,
           theme: BbcTheme.light(surfaceStyle: surface),
           darkTheme: BbcTheme.dark(surfaceStyle: surface),

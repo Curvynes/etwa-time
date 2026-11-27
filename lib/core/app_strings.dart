@@ -497,7 +497,7 @@ class L10n {
 
   // MARK: - Onboarding
   String get onboardingWelcomeTitle =>
-      _t('Willkommen bei BbcStudent', 'Welcome to BbcStudent');
+      _t('Willkommen bei Etwa Time', 'Welcome to Etwa Time');
   String get onboardingWelcomeBody => _t(
         'Dein ruhiger Lernbegleiter für Noten, Arbeitszeit, SBB-Pendelweg, TAM-Stundenplan und Abgaben.',
         'Your calm companion for grades, working hours, SBB commute, TAM timetable, and deadlines.',
@@ -804,6 +804,31 @@ class L10n {
   String get deleteAllLocalDataButton =>
       _t('Alle lokalen Daten löschen', 'Delete All Local Data');
   String get roundedAverageShort => _t('Gerundet', 'Rounded');
+
+  // MARK: - In-App APK Updater
+  String get checkForUpdatesLabel =>
+      _t('Nach Updates suchen', 'Check for Updates');
+  String get checkingForUpdatesLabel =>
+      _t('Suche nach Updates...', 'Checking for updates...');
+  String get upToDateLabel =>
+      _t('Du nutzt die neueste Version.', 'You are up to date.');
+  String updateAvailableTitle(String version) =>
+      _t('Update verfügbar: v$version', 'Update available: v$version');
+  String get installUpdateLabel => _t('Installieren', 'Install');
+  String downloadingUpdateLabel(int percent) =>
+      _t('Lädt Update ($percent%)...', 'Downloading update ($percent%)...');
+  String get updatePermissionNeededMessage => _t(
+        'Bitte erlaube "Unbekannte Apps installieren" in Android und tippe erneut auf Installieren.',
+        'Please allow "Install unknown apps" in Android settings, then tap Install again.',
+      );
+  String get updateNotConfiguredMessage => _t(
+        'Noch keine GitHub- oder Update-URL verknüpft.',
+        'No GitHub repo or update manifest URL configured yet.',
+      );
+  String get updateFailedMessage => _t(
+        'Update konnte nicht geladen werden.',
+        'Could not download or install update.',
+      );
 
   /// Formats a [DateTime] with an [intl] [DateFormat] using this language's locale.
   String formatMonthYear(DateTime date) {

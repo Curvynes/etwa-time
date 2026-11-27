@@ -419,22 +419,17 @@ class _OnboardingViewState extends State<OnboardingView> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: c.brandPrimary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.school_rounded,
-                      size: 18,
-                      color: c.brandPrimary,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/icon/app_icon.png',
+                      width: 34,
+                      height: 34,
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(width: BbcSpacing.xs),
-                  SourceBadge(label: 'Bbc Student', color: c.brandPrimary),
+                  SourceBadge(label: 'Etwa Time', color: c.brandPrimary),
                 ],
               ),
               const SizedBox(height: BbcSpacing.sm),

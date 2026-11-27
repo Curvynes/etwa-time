@@ -17,6 +17,7 @@ import 'package:bbc_student/ui/features/dashboard/dashboard_view.dart';
 import 'package:bbc_student/ui/features/grades/grades_view.dart';
 import 'package:bbc_student/ui/features/settings/settings_view.dart';
 import 'package:bbc_student/ui/features/working_hours/working_hours_view.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1383,7 +1384,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.7 (7), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.8 (8), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1478,8 +1479,9 @@ void main() {
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.7 (7)');
-      expect(find.text('1.0.0-beta.7 (7)'), findsOneWidget);
+      expect(find.text('Etwa Time'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.8 (8)');
+      expect(find.text('1.0.0-beta.8 (8)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1487,6 +1489,13 @@ void main() {
         of: find.text('Version'),
         matching: find.byType(BbcCard),
       ).first;
+      expect(
+        find.descendant(
+          of: aboutCard,
+          matching: find.text('Nach Updates suchen'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: aboutCard,
@@ -1775,8 +1784,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.7');
-      expect(decoded['appVersion'], '1.0.0-beta.7');
+      expect(AppVersion.versionName, '1.0.0-beta.8');
+      expect(decoded['appVersion'], '1.0.0-beta.8');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -2864,5 +2873,157 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    test('AppUpdateService compares versions, parses GitHub/manifest releases, and verifies APK SHA-256 before install', () async {
+      expect(
+        AppUpdateService.isNewerVersion(
+          candidateVersion: '1.0.0-beta.9',
+          currentVersion: '1.0.0-beta.8',
+        ),
+        isTrue,
+      );
+      expect(
+        AppUpdateService.isNewerVersion(
+          candidateVersion: '1.0.0',
+          currentVersion: '1.0.0-beta.8',
+        ),
+        isTrue,
+      );
+      expect(
+        AppUpdateService.isNewerVersion(
+          candidateVersion: 'v1.0.0-beta.8',
+          candidateBuildNumber: 9,
+          currentVersion: '1.0.0-beta.8',
+          currentBuildNumber: 8,
+        ),
+        isTrue,
+      );
+      expect(
+        AppUpdateService.isNewerVersion(
+          candidateVersion: '1.0.0-beta.8',
+          currentVersion: '1.0.0-beta.8',
+          currentBuildNumber: 8,
+        ),
+        isFalse,
+      );
+
+      final fakeApkBytes = utf8.encode('fake-apk-binary-payload');
+      final fakeSha256 = sha256.convert(fakeApkBytes).toString();
+
+      final ghClient = MockClient((request) async {
+        if (request.url.path == '/repos/etwa/etwa-time/releases') {
+          return http.Response(
+            jsonEncode([
+              {
+                'tag_name': 'v1.0.0-beta.10',
+                'draft': true,
+                'prerelease': true,
+                'assets': [
+                  {
+                    'name': 'etwa-time-draft.apk',
+                    'browser_download_url': 'https://example.com/draft.apk',
+                  },
+                ],
+              },
+              {
+                'tag_name': 'v1.0.0-beta.9',
+                'draft': false,
+                'prerelease': true,
+                'html_url': 'https://github.com/etwa/etwa-time/releases/tag/v1.0.0-beta.9',
+                'body': 'Beta 9\nSHA-256: $fakeSha256',
+                'assets': [
+                  {
+                    'name': 'etwa-time-1.0.0-beta.9.apk',
+                    'size': fakeApkBytes.length,
+                    'browser_download_url': 'https://example.com/etwa-time-1.0.0-beta.9.apk',
+                  },
+                ],
+              },
+            ]),
+            200,
+          );
+        }
+        if (request.url.path == '/latest.json') {
+          return http.Response(
+            jsonEncode({
+              'version': '1.0.0-beta.9',
+              'buildNumber': 9,
+              'apkUrl': './downloads/etwa-time-latest.apk',
+              'sha256': fakeSha256,
+              'sizeBytes': fakeApkBytes.length,
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('.apk')) {
+          return http.Response.bytes(fakeApkBytes, 200);
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final installedPaths = <String>[];
+      final fakeBridge = _FakeInstallBridge(installedPaths);
+      final service = AppUpdateService(
+        systemBridge: fakeBridge,
+        client: ghClient,
+        enablePlatformChannels: false,
+      );
+      addTearDown(service.dispose);
+
+      final ghRelease = await service.checkForUpdate(
+        githubRepo: 'etwa/etwa-time',
+        currentVersion: '1.0.0-beta.8',
+        currentBuildNumber: 8,
+      );
+      expect(ghRelease, isNotNull);
+      expect(ghRelease!.version, '1.0.0-beta.9');
+      expect(ghRelease.sha256, fakeSha256);
+
+      final manifestRelease = await service.checkForUpdate(
+        manifestUrl: 'https://downloads.etwa.example/latest.json',
+        currentVersion: '1.0.0-beta.8',
+        currentBuildNumber: 8,
+      );
+      expect(manifestRelease, isNotNull);
+      expect(
+        manifestRelease!.apkUrl.toString(),
+        'https://downloads.etwa.example/downloads/etwa-time-latest.apk',
+      );
+
+      final tempDir = Directory.systemTemp.createTempSync('etwa_update_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      final outcome = await service.downloadAndInstall(
+        ghRelease,
+        downloadDir: tempDir,
+      );
+      expect(outcome, ApkInstallOutcome.launched);
+      expect(installedPaths, hasLength(1));
+      expect(File(installedPaths.single).existsSync(), isTrue);
+
+      final badRelease = AppUpdateRelease(
+        version: '1.0.0-beta.9',
+        apkUrl: ghRelease.apkUrl,
+        sha256: '0' * 64,
+      );
+      await expectLater(
+        () => service.downloadAndInstall(badRelease, downloadDir: tempDir),
+        throwsStateError,
+      );
+    });
   });
+}
+
+class _FakeInstallBridge extends NativeSystemBridge {
+  _FakeInstallBridge(this.installedPaths) : super(enablePlatformChannels: false);
+
+  final List<String> installedPaths;
+
+  @override
+  Future<String> installApk(String path) async {
+    installedPaths.add(path);
+    return 'launched';
+  }
 }

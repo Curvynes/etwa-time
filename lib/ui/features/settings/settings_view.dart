@@ -1078,6 +1078,35 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
                 child: Row(
                   children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/icon/app_icon.png',
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: BbcSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Etwa Time',
+                        style: BbcTypography.cardTitle.copyWith(
+                          color: c.inkPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const HairlineDivider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BbcSpacing.md,
+                  vertical: BbcSpacing.sm,
+                ),
+                child: Row(
+                  children: [
                     Expanded(
                       child: Text(
                         l10n.versionLabel,
@@ -1093,6 +1122,8 @@ class _SettingsViewState extends State<SettingsView> {
                   ],
                 ),
               ),
+              const HairlineDivider(),
+              _buildAppUpdateTile(context, c, l10n),
               const HairlineDivider(),
               ListTile(
                 title: Text(
@@ -1112,6 +1143,67 @@ class _SettingsViewState extends State<SettingsView> {
           ),
         ),
         const SizedBox(height: BbcSpacing.xl),
+      ],
+    );
+  }
+
+  Widget _buildAppUpdateTile(
+    BuildContext context,
+    BbcColors c,
+    L10n l10n,
+  ) {
+    final store = widget.store;
+    final update = store.availableAppUpdate;
+    final subtitleText = store.isDownloadingAppUpdate
+        ? l10n.downloadingUpdateLabel(
+            (store.appUpdateDownloadProgress * 100).round(),
+          )
+        : (update != null
+            ? l10n.updateAvailableTitle(update.version)
+            : store.appUpdateStatusMessage);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          title: Text(
+            l10n.checkForUpdatesLabel,
+            style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
+          ),
+          subtitle: subtitleText != null
+              ? Text(
+                  subtitleText,
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                )
+              : null,
+          trailing: store.isCheckingAppUpdate || store.isDownloadingAppUpdate
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : (update != null
+                  ? FilledButton(
+                      style: BbcButtonStyles.compactPrimary(context),
+                      onPressed: () =>
+                          unawaited(store.downloadAndInstallAppUpdate()),
+                      child: Text(l10n.installUpdateLabel),
+                    )
+                  : Icon(
+                      Icons.system_update_outlined,
+                      size: 20,
+                      color: c.brandPrimary,
+                    )),
+          onTap: store.isCheckingAppUpdate || store.isDownloadingAppUpdate
+              ? null
+              : () => unawaited(store.checkForAppUpdate(manual: true)),
+        ),
+        if (store.isDownloadingAppUpdate)
+          LinearProgressIndicator(
+            value: store.appUpdateDownloadProgress > 0
+                ? store.appUpdateDownloadProgress
+                : null,
+          ),
       ],
     );
   }

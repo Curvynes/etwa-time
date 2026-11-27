@@ -152,6 +152,31 @@ class AppStore extends ChangeNotifier {
   bool _isOffline = false;
   bool get isOffline => _isOffline;
 
+  // In-app APK updater state
+  AppUpdateRelease? _availableAppUpdate;
+  AppUpdateRelease? get availableAppUpdate => _availableAppUpdate;
+
+  bool _isCheckingAppUpdate = false;
+  bool get isCheckingAppUpdate => _isCheckingAppUpdate;
+
+  bool _isDownloadingAppUpdate = false;
+  bool get isDownloadingAppUpdate => _isDownloadingAppUpdate;
+
+  double _appUpdateDownloadProgress = 0.0;
+  double get appUpdateDownloadProgress => _appUpdateDownloadProgress;
+
+  String? _appUpdateStatusMessage;
+  String? get appUpdateStatusMessage => _appUpdateStatusMessage;
+
+  bool _dismissedUpdateBanner = false;
+  bool get dismissedUpdateBanner => _dismissedUpdateBanner;
+
+  DateTime? _lastUpdateCheckAt;
+
+  bool get isAppUpdaterConfigured =>
+      AppVersion.defaultGithubRepo.isNotEmpty ||
+      AppVersion.defaultUpdateManifestUrl.isNotEmpty;
+
   // Presentation / Modal flags
   ExtranetAuthorizationRequest? _activeExtranetAuthRequest;
   ExtranetAuthorizationRequest? get activeExtranetAuthRequest =>
@@ -595,6 +620,9 @@ class AppStore extends ChangeNotifier {
 
     if (!_isOffline) {
       await refreshAll(manual: false);
+      if (container.enablePlatformChannels) {
+        unawaited(checkForAppUpdate(manual: false));
+      }
     }
   }
 
@@ -3208,6 +3236,112 @@ class AppStore extends ChangeNotifier {
     if (error is MoodleAuthError) return error.errorDescription;
     if (error is ICSFeedError) return error.errorDescription;
     return error.toString();
+  }
+
+  void dismissUpdateBanner() {
+    if (_dismissedUpdateBanner) return;
+    _dismissedUpdateBanner = true;
+    _notify();
+  }
+
+  Future<void> checkForAppUpdate({
+    bool manual = false,
+    String? githubRepo,
+    String? manifestUrl,
+  }) async {
+    if (_isCheckingAppUpdate || _isDownloadingAppUpdate) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (_isOffline) return;
+
+    final hasSource = (githubRepo ?? AppVersion.defaultGithubRepo).trim().isNotEmpty ||
+        (manifestUrl ?? AppVersion.defaultUpdateManifestUrl).trim().isNotEmpty;
+    final l10n = L10n(_preferences.language);
+    if (!hasSource) {
+      if (manual) {
+        _appUpdateStatusMessage = l10n.updateNotConfiguredMessage;
+        _notify();
+      }
+      return;
+    }
+
+    final now = DateTime.now();
+    if (!manual &&
+        _lastUpdateCheckAt != null &&
+        now.difference(_lastUpdateCheckAt!) < const Duration(hours: 6)) {
+      return;
+    }
+
+    _isCheckingAppUpdate = true;
+    if (manual) {
+      _appUpdateStatusMessage = l10n.checkingForUpdatesLabel;
+    }
+    _notify();
+
+    try {
+      final release = await container.appUpdateService.checkForUpdate(
+        githubRepo: githubRepo,
+        manifestUrl: manifestUrl,
+      );
+      _lastUpdateCheckAt = DateTime.now();
+      _availableAppUpdate = release;
+      if (release != null) {
+        _dismissedUpdateBanner = false;
+        _appUpdateStatusMessage = l10n.updateAvailableTitle(release.version);
+      } else {
+        _appUpdateStatusMessage = manual ? l10n.upToDateLabel : null;
+      }
+    } catch (_) {
+      if (manual) {
+        _appUpdateStatusMessage = l10n.updateFailedMessage;
+      }
+    } finally {
+      _isCheckingAppUpdate = false;
+      _notify();
+    }
+  }
+
+  Future<ApkInstallOutcome> downloadAndInstallAppUpdate() async {
+    final release = _availableAppUpdate;
+    if (release == null || _isDownloadingAppUpdate) {
+      return ApkInstallOutcome.failed;
+    }
+
+    final l10n = L10n(_preferences.language);
+    _isDownloadingAppUpdate = true;
+    _appUpdateDownloadProgress = 0.0;
+    _appUpdateStatusMessage = l10n.downloadingUpdateLabel(0);
+    _notify();
+
+    try {
+      var lastNotifiedPercent = -1;
+      final outcome = await container.appUpdateService.downloadAndInstall(
+        release,
+        onProgress: (progress) {
+          _appUpdateDownloadProgress = progress;
+          final pct = (progress * 100).round();
+          if (pct != lastNotifiedPercent) {
+            lastNotifiedPercent = pct;
+            _appUpdateStatusMessage = l10n.downloadingUpdateLabel(pct);
+            _notify();
+          }
+        },
+      );
+      switch (outcome) {
+        case ApkInstallOutcome.launched:
+          _appUpdateStatusMessage = l10n.updateAvailableTitle(release.version);
+        case ApkInstallOutcome.needsPermission:
+          _appUpdateStatusMessage = l10n.updatePermissionNeededMessage;
+        case ApkInstallOutcome.failed:
+          _appUpdateStatusMessage = l10n.updateFailedMessage;
+      }
+      return outcome;
+    } catch (_) {
+      _appUpdateStatusMessage = l10n.updateFailedMessage;
+      return ApkInstallOutcome.failed;
+    } finally {
+      _isDownloadingAppUpdate = false;
+      _notify();
+    }
   }
 
   void _notify() {
