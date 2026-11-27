@@ -1,9 +1,6 @@
 name: iOS Build, Test, Preview & Sideload IPA
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
   workflow_dispatch:
     inputs:
       project:

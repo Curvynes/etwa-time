@@ -41,6 +41,7 @@ bbc_student.iml
 # Android / Gradle
 android/.gradle/
 android/local.properties
+android/key.properties
 android/captures/
 android/gradlew
 android/gradlew.bat

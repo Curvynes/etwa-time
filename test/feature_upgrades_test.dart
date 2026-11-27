@@ -2728,6 +2728,11 @@ void main() {
           notificationManager: NotificationManager(
             enablePlatformChannels: false,
           ),
+          appUpdateService: AppUpdateService(
+            systemBridge: NativeSystemBridge(enablePlatformChannels: false),
+            client: MockClient((_) async => http.Response('[]', 200)),
+            enablePlatformChannels: false,
+          ),
         ),
         enablePlatformChannels: true,
       );

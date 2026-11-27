@@ -9,7 +9,7 @@ abstract final class AppVersion {
   /// so the in-app updater automatically checks GitHub Releases for new APKs.
   static const String defaultGithubRepo = String.fromEnvironment(
     'ETWA_GITHUB_REPO',
-    defaultValue: '',
+    defaultValue: 'Curvynes/etwa-time',
   );
 
   /// Optional `--dart-define=ETWA_UPDATE_MANIFEST_URL=https://.../latest.json`

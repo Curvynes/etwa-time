@@ -1,3 +1,4 @@
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -21,7 +22,10 @@ val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
     ?: System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
     ?: System.getenv("ANDROID_KEY_PASSWORD")
-val releaseStoreFile = releaseStorePath?.let { rootProject.file(it) }?.takeIf { it.exists() }
+val releaseStoreFile = releaseStorePath?.let { path ->
+    listOf(project.file(path), rootProject.file(path), File(path))
+        .firstOrNull { it.exists() }
+}
 val hasReleaseSigning = releaseStoreFile != null &&
     !releaseStorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&

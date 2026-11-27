@@ -73,16 +73,16 @@ jobs:
         shell: bash
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+            echo "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > android/app/upload-keystore.jks
             cat <<EOF > android/key.properties
           storeFile=upload-keystore.jks
           storePassword=$KEYSTORE_PASS
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASS
           EOF
-            echo "Configured release upload keystore."
+            echo "Release signing active (keystore length: $(wc -c < android/app/upload-keystore.jks) bytes)."
           else
-            echo "No keystore secrets set; falling back to debug signing."
+            echo "::warning::No keystore secrets set; falling back to debug signing."
           fi
 
       - name: Install dependencies and verify
