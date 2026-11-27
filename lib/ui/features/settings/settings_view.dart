@@ -11,6 +11,7 @@ import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 import '../../core/ui_sheets.dart';
 import '../dashboard/dashboard_customize_sheet.dart';
+import '../grades/tam_auto_transfer_disclaimer_page.dart';
 
 /// Unified 3-tab Editorial Settings view (`Connections`, `Notifications`, `General`).
 class SettingsView extends StatefulWidget {
@@ -280,6 +281,35 @@ class _SettingsViewState extends State<SettingsView> {
                   style: BbcTypography.caption.copyWith(color: c.inkSecondary),
                 ),
                 onChanged: widget.store.setUseTamGradesForBerufsschule,
+              ),
+              const HairlineDivider(),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: prefs.enableTamToExtranetAutoTransfer,
+                activeThumbColor: c.brandPrimary,
+                title: Text(
+                  l10n.tamAutoTransferToggleLabel,
+                  style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
+                ),
+                subtitle: Text(
+                  prefs.enableTamToExtranetAutoTransfer
+                      ? l10n.tamAutoTransferEnabledSubtitle
+                      : l10n.tamAutoTransferDisabledSubtitle,
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                ),
+                onChanged: (next) async {
+                  if (!next) {
+                    widget.store.setEnableTamToExtranetAutoTransfer(false);
+                    return;
+                  }
+                  final accepted = await TamAutoTransferDisclaimerPage.show(
+                    context,
+                    store: widget.store,
+                  );
+                  if (accepted && mounted) {
+                    widget.store.setEnableTamToExtranetAutoTransfer(true);
+                  }
+                },
               ),
               const SizedBox(height: BbcSpacing.xs),
               const HairlineDivider(),

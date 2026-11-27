@@ -309,9 +309,11 @@ class AppUpdateService {
     final apkFile = File(
       '${targetDir.path}${Platform.pathSeparator}etwa-time-update.apk',
     );
-    if (apkFile.existsSync()) {
-      apkFile.deleteSync();
-    }
+    try {
+      if (apkFile.existsSync()) {
+        apkFile.deleteSync();
+      }
+    } on FileSystemException { /* Ignore ENOENT / concurrent deletion. */ }
 
     final request = http.Request('GET', release.apkUrl)
       ..headers['User-Agent'] = 'EtwaTime/${AppVersion.versionName}';
@@ -346,9 +348,11 @@ class AppUpdateService {
     if (expectedSha != null && expectedSha.isNotEmpty) {
       final actualSha = sha256.convert(bytes).toString().toLowerCase();
       if (actualSha != expectedSha) {
-        if (apkFile.existsSync()) {
-          apkFile.deleteSync();
-        }
+        try {
+          if (apkFile.existsSync()) {
+            apkFile.deleteSync();
+          }
+        } on FileSystemException { /* Ignore ENOENT / concurrent deletion. */ }
         throw StateError(
           'APK SHA-256 mismatch (expected $expectedSha, got $actualSha)',
         );

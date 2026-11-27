@@ -98,21 +98,30 @@ class LocalCacheStore {
     );
     final jsonString = jsonEncode(envelope.toJson(payloadToJson));
     final tmpFile = File(
-      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.${_writeSeq++}.tmp',
+      '${file.path}.$pid.${identityHashCode(this)}.${DateTime.now().microsecondsSinceEpoch}.${_writeSeq++}.tmp',
     );
     try {
       await tmpFile.writeAsString(jsonString, flush: true);
-      if (await file.exists()) {
-        await file.delete();
+      try {
+        await tmpFile.rename(file.path);
+      } on FileSystemException {
+        try {
+          await file.delete();
+        } on FileSystemException {
+          // Ignore ENOENT / concurrent deletion by another isolate.
+        }
+        try {
+          await tmpFile.rename(file.path);
+        } on FileSystemException {
+          await file.writeAsString(jsonString, flush: true);
+        }
       }
-      await tmpFile.rename(file.path);
-    } catch (_) {
+    } finally {
       try {
         if (await tmpFile.exists()) {
           await tmpFile.delete();
         }
       } catch (_) {}
-      rethrow;
     }
   }
 
@@ -159,15 +168,26 @@ class LocalCacheStore {
     );
   }
 
-  Future<void> remove(String key) async {
-    try {
-      final file = await _fileForKey(key);
-      if (await file.exists()) {
-        await file.delete();
+  Future<void> remove(String key) {
+    final previous = _writeQueues[key] ?? Future<void>.value();
+    final next = previous
+        .catchError((_) {})
+        .then((_) async {
+          try {
+            final file = await _fileForKey(key);
+            if (await file.exists()) {
+              await file.delete();
+            }
+          } catch (_) {
+            // Best-effort cache removal.
+          }
+        });
+    _writeQueues[key] = next;
+    return next.whenComplete(() {
+      if (identical(_writeQueues[key], next)) {
+        _writeQueues.remove(key);
       }
-    } catch (_) {
-      // Best-effort cache removal.
-    }
+    });
   }
 
   Future<void> clearAll() async {

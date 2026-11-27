@@ -1374,8 +1374,12 @@ class AppStore extends ChangeNotifier {
       }
       _notify();
 
-      await container.cacheStore.saveExtranetSnapshot(snapshot, syncedAt: now);
-      await refreshCacheByteCount();
+      try {
+        await container.cacheStore.saveExtranetSnapshot(snapshot, syncedAt: now);
+        await refreshCacheByteCount();
+      } catch (_) {
+        // Local disk cache is best-effort; never fail live Extranet UI refresh.
+      }
 
       final payloads = SyncChangeDetector.detectExtranetChanges(
         previous: previousSnapshot,
@@ -2150,6 +2154,13 @@ class AppStore extends ChangeNotifier {
     if (_preferences.useTamGradesForBerufsschule == enabled) return;
     updatePreferences((prefs) {
       prefs.useTamGradesForBerufsschule = enabled;
+    });
+  }
+
+  void setEnableTamToExtranetAutoTransfer(bool enabled) {
+    if (_preferences.enableTamToExtranetAutoTransfer == enabled) return;
+    updatePreferences((prefs) {
+      prefs.enableTamToExtranetAutoTransfer = enabled;
     });
   }
 

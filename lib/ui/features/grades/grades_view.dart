@@ -10,6 +10,7 @@ import '../../core/ui_core.dart';
 import 'grade_calculator_view.dart';
 import 'grades_view_model.dart';
 import 'subject_grades_detail_page.dart';
+import 'tam_auto_transfer_disclaimer_page.dart';
 import 'tam_extranet_sync_sheet.dart';
 
 /// Grades screen supporting Berufsschule, Bbc, and BMS tabs, BMS promotion check,
@@ -256,20 +257,26 @@ class _GradesViewState extends State<GradesView> {
     BbcColors c,
     L10n l10n,
   ) {
+    final autoTransferEnabled =
+        _store.preferences.enableTamToExtranetAutoTransfer;
     final plan = _store.analyzeTamToExtranetGrades();
     final isDe = _store.preferences.language == AppLanguage.german;
-    final detail = plan.isEmpty
-        ? l10n.tamExtranetNothingPending
-        : (isDe
-            ? '${plan.ready.length} bereit · ${plan.needsManual.length} manuell · auf eigene Gefahr'
-            : '${plan.ready.length} ready · ${plan.needsManual.length} manual · at your own risk');
+    final detail = !autoTransferEnabled
+        ? l10n.tamAutoTransferDisabledSubtitle
+        : (plan.isEmpty
+            ? l10n.tamExtranetNothingPending
+            : (isDe
+                ? '${plan.ready.length} bereit · ${plan.needsManual.length} manuell · auf eigene Gefahr'
+                : '${plan.ready.length} ready · ${plan.needsManual.length} manual · at your own risk'));
 
     return BbcCard(
       padding: EdgeInsets.zero,
       child: ListTile(
         leading: Icon(
           Icons.sync_alt_rounded,
-          color: plan.ready.isNotEmpty ? c.brandPrimary : c.inkSecondary,
+          color: autoTransferEnabled && plan.ready.isNotEmpty
+              ? c.brandPrimary
+              : c.inkSecondary,
         ),
         title: Text(
           l10n.tamExtranetSyncTitle,
@@ -280,7 +287,18 @@ class _GradesViewState extends State<GradesView> {
           style: BbcTypography.caption.copyWith(color: c.inkSecondary),
         ),
         trailing: Icon(Icons.chevron_right_rounded, color: c.inkTertiary),
-        onTap: () => unawaited(TamExtranetSyncSheet.show(context, store: _store)),
+        onTap: () async {
+          if (!autoTransferEnabled) {
+            final accepted = await TamAutoTransferDisclaimerPage.show(
+              context,
+              store: _store,
+            );
+            if (!accepted || !mounted) return;
+            _store.setEnableTamToExtranetAutoTransfer(true);
+          }
+          if (!context.mounted) return;
+          unawaited(TamExtranetSyncSheet.show(context, store: _store));
+        },
       ),
     );
   }

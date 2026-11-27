@@ -116,6 +116,7 @@ AppStore _createTestStore({
     p.commute = prefs.commute;
     p.useTamGradesForBms = prefs.useTamGradesForBms;
     p.useTamGradesForBerufsschule = prefs.useTamGradesForBerufsschule;
+    p.enableTamToExtranetAutoTransfer = prefs.enableTamToExtranetAutoTransfer;
     p.tamBackgroundSyncIntervalMinutes = prefs.tamBackgroundSyncIntervalMinutes;
     p.selectedDeviceCalendarIDs = prefs.selectedDeviceCalendarIDs;
     p.hasConfiguredDeviceCalendars = prefs.hasConfiguredDeviceCalendars;
@@ -1387,7 +1388,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.13 (13), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.14 (14), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1483,8 +1484,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.13 (13)');
-      expect(find.text('1.0.0-beta.13 (13)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.14 (14)');
+      expect(find.text('1.0.0-beta.14 (14)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1794,8 +1795,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.13');
-      expect(decoded['appVersion'], '1.0.0-beta.13');
+      expect(AppVersion.versionName, '1.0.0-beta.14');
+      expect(decoded['appVersion'], '1.0.0-beta.14');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -3735,6 +3736,113 @@ void main() {
       expect(find.text('Bereits im Extranet (1)'), findsOneWidget);
       expect(find.text('Deutsch (DE24a)'), findsOneWidget);
       expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('Two separate LocalCacheStore instances on same directory survive concurrent saveExtranetSnapshot and remove without PathNotFoundException', () async {
+      final sharedDir = Directory.systemTemp.createTempSync('bbc_cross_isolate_race_');
+      addTearDown(() {
+        if (sharedDir.existsSync()) {
+          sharedDir.deleteSync(recursive: true);
+        }
+      });
+
+      final storeA = LocalCacheStore(
+        directory: sharedDir,
+        enablePlatformChannels: false,
+      );
+      final storeB = LocalCacheStore(
+        directory: sharedDir,
+        enablePlatformChannels: false,
+      );
+
+      final futures = <Future<void>>[];
+      for (var i = 0; i < 24; i++) {
+        final target = i.isEven ? storeA : storeB;
+        futures.add(
+          target.saveExtranetSnapshot(
+            ExtranetDashboardSnapshot(
+              profile: ExtranetPersonProfile(
+                id: '1',
+                forename: 'Alex',
+                surname: 'Run$i',
+              ),
+            ),
+          ),
+        );
+        if (i % 5 == 4) {
+          futures.add((i.isOdd ? storeA : storeB).remove(AppCacheKey.extranetSnapshot));
+        }
+      }
+
+      await Future.wait(futures);
+
+      final finalSnapshot = ExtranetDashboardSnapshot(
+        profile: ExtranetPersonProfile(id: '1', forename: 'Alex', surname: 'Final'),
+      );
+      await storeA.saveExtranetSnapshot(finalSnapshot);
+      final loaded = await storeB.loadExtranetSnapshot();
+      expect(loaded, isNotNull);
+      expect(loaded!.payload.profile?.surname, 'Final');
+    });
+
+    testWidgets('TamAutoTransferDisclaimerPage gates enabling TAM -> Extranet auto-transfer in SettingsView', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore();
+      addTearDown(store.dispose);
+
+      expect(store.preferences.enableTamToExtranetAutoTransfer, isFalse);
+
+      await tester.pumpWidget(_wrapWithApp(SettingsView(store: store)));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('TAM -> Extranet Auto-Übertragung'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('TAM -> Extranet Auto-Übertragung'));
+      await tester.pumpAndSettle();
+
+      // Disclaimer page opens with explicit developer disclaimer
+      expect(find.text('Haftungsausschluss: Auto-Übertragung'), findsOneWidget);
+      expect(find.textContaining('billigt'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('kaputtgeht'), findsAtLeastNWidgets(1));
+
+      // Enable button must stay disabled until checkbox is checked
+      final disabledBtn = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Auf eigene Gefahr aktivieren'),
+      );
+      expect(disabledBtn.onPressed, isNull);
+
+      // Canceling keeps preference false
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Abbrechen'));
+      await tester.pumpAndSettle();
+      expect(store.preferences.enableTamToExtranetAutoTransfer, isFalse);
+
+      // Re-open, acknowledge checkbox, and enable
+      await tester.tap(find.text('TAM -> Extranet Auto-Übertragung'));
+      await tester.pumpAndSettle();
+
+      final ackFinder = find.textContaining('Ich verstehe, dass der Entwickler nichts billigt');
+      await tester.ensureVisible(ackFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(ackFinder);
+      await tester.pumpAndSettle();
+
+      final enabledBtn = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Auf eigene Gefahr aktivieren'),
+      );
+      expect(enabledBtn.onPressed, isNotNull);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Auf eigene Gefahr aktivieren'));
+      await tester.pumpAndSettle();
+
+      expect(store.preferences.enableTamToExtranetAutoTransfer, isTrue);
       expect(tester.takeException(), isNull);
     });
   });

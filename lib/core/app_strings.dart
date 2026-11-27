@@ -575,6 +575,54 @@ class L10n {
       );
   String get tamExtranetRecheckTooltip =>
       _t('Extranet erneut prüfen', 'Re-check Extranet');
+  String get tamAutoTransferToggleLabel =>
+      _t('TAM -> Extranet Auto-Übertragung', 'TAM -> Extranet Auto-Transfer');
+  String get tamAutoTransferDisabledSubtitle => _t(
+        'Deaktiviert · Haftungsausschluss lesen zum Aktivieren',
+        'Disabled · Review disclaimer to enable',
+      );
+  String get tamAutoTransferEnabledSubtitle =>
+      _t('Aktiviert (auf eigene Gefahr)', 'Enabled (at your own risk)');
+  String get tamAutoTransferDisclaimerTitle => _t(
+        'Haftungsausschluss: Auto-Übertragung',
+        'Disclaimer: Auto-Transfer',
+      );
+  String get tamAutoTransferDisclaimerLead => _t(
+        'Bevor du die automatische Übertragung von Noten aus dem TAM-Intranet ins BBCAG Extranet aktivierst, lies bitte diesen Hinweis sorgfältig durch.',
+        'Before enabling automatic grade transfer from the TAM intranet to BBCAG Extranet, please read this notice carefully.',
+      );
+  String get tamAutoTransferDisclaimerPoint1Title => _t(
+        'Keine Billigung durch den Entwickler',
+        'Not condoned by the developer',
+      );
+  String get tamAutoTransferDisclaimerPoint1Body => _t(
+        'Der Entwickler dieser App (Etwa Time) billigt oder befürwortet weder die automatische Übertragung von Noten noch irgendwelche Folgen, die daraus entstehen. Die Nutzung erfolgt ausschliesslich auf deine eigene Initiative und Verantwortung.',
+        'The developer of this app (Etwa Time) does not condone automatic grade transfer or anything that happens as a result of using it. Use is strictly on your own initiative and responsibility.',
+      );
+  String get tamAutoTransferDisclaimerPoint2Title => _t(
+        'Keine Haftung, falls etwas kaputtgeht',
+        'No responsibility if anything breaks',
+      );
+  String get tamAutoTransferDisclaimerPoint2Body => _t(
+        'Falls etwas kaputtgeht, falsche oder doppelte Noten eingetragen werden, Daten verloren gehen oder Änderungen am Extranet bzw. TAM-Intranet Fehler auslösen, übernimmt der Entwickler keinerlei Haftung oder Verantwortung.',
+        'If anything breaks, submits incorrect or duplicate grades, causes data issues, or fails due to changes in Extranet or the TAM intranet, the developer takes zero liability or responsibility.',
+      );
+  String get tamAutoTransferDisclaimerPoint3Title => _t(
+        'Eigene Kontrollpflicht',
+        'Verify everything manually',
+      );
+  String get tamAutoTransferDisclaimerPoint3Body => _t(
+        'Du bist selbst dafür verantwortlich, jede übertragene Note, Gewichtung und Kategorie im offiziellen BBCAG Extranet zu überprüfen.',
+        'You are solely responsible for verifying every transferred grade, weight, and category inside the official BBCAG Extranet.',
+      );
+  String get tamAutoTransferDisclaimerAck => _t(
+        'Ich verstehe, dass der Entwickler nichts billigt, was passiert, und nicht haftet, falls etwas kaputtgeht. Ich aktiviere dies auf eigene Gefahr.',
+        'I understand that the developer does not condone anything that happens and is not responsible if anything breaks. I enable this at my own risk.',
+      );
+  String get tamAutoTransferDisclaimerEnableButton => _t(
+        'Auf eigene Gefahr aktivieren',
+        'Enable at my own risk',
+      );
   String get onboardingNext => _t('Weiter', 'Next');
   String get onboardingBack => _t('Zurück', 'Back');
   String get onboardingFinish =>

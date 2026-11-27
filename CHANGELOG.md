@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-beta.14
+- Fixed `PathNotFoundException` (`extranet_snapshot_v1.json`) caused by concurrent cache writes between the foreground app and background refresh worker by switching to isolate-unique temp files and atomic rename-first writes, plus serialized cache removal.
+- Added an explicit opt-in toggle and dedicated full-screen disclaimer page (`TamAutoTransferDisclaimerPage`) before enabling TAM -> Extranet automatic grade transfer, clearly stating that the developer does not condone anything that happens or accept responsibility if anything breaks.
+
 ## 1.0.0-beta.13
 - Fixed Android home screen and lock screen widget previews by adding realistic dark-mode preview layouts (`previewLayout`) and high-res PNG previews (`previewImage`) across all 9 widgets.
 - Fixed Android lock screen widgets (`L1`, `L2`, `L3`) failing to load due to non-`@RemoteView` `<View>` separators causing `InflateException`, added `initialKeyguardLayout` + R8 keep rules, added vector ring fallbacks for `L2`, and upgraded the `L4` Live Card notification channel for Android 12-16 lock screens.

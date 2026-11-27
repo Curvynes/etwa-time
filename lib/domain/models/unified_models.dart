@@ -490,6 +490,7 @@ class DisplayPreferences {
     this.userDisplayName = '',
     this.useTamGradesForBms = false,
     this.useTamGradesForBerufsschule = false,
+    this.enableTamToExtranetAutoTransfer = false,
     int tamBackgroundSyncIntervalMinutes = 30,
     this.isOutlookConnected = false,
     this.outlookAccountEmail = '',
@@ -564,6 +565,7 @@ class DisplayPreferences {
   String userDisplayName;
   bool useTamGradesForBms;
   bool useTamGradesForBerufsschule;
+  bool enableTamToExtranetAutoTransfer;
   int tamBackgroundSyncIntervalMinutes;
   bool isOutlookConnected;
   String outlookAccountEmail;
@@ -621,6 +623,7 @@ class DisplayPreferences {
     String? userDisplayName,
     bool? useTamGradesForBms,
     bool? useTamGradesForBerufsschule,
+    bool? enableTamToExtranetAutoTransfer,
     int? tamBackgroundSyncIntervalMinutes,
     bool? isOutlookConnected,
     String? outlookAccountEmail,
@@ -677,6 +680,8 @@ class DisplayPreferences {
       useTamGradesForBms: useTamGradesForBms ?? this.useTamGradesForBms,
       useTamGradesForBerufsschule:
           useTamGradesForBerufsschule ?? this.useTamGradesForBerufsschule,
+      enableTamToExtranetAutoTransfer: enableTamToExtranetAutoTransfer ??
+          this.enableTamToExtranetAutoTransfer,
       tamBackgroundSyncIntervalMinutes: normalizeTamSyncInterval(
         tamBackgroundSyncIntervalMinutes ??
             this.tamBackgroundSyncIntervalMinutes,
@@ -726,6 +731,7 @@ class DisplayPreferences {
         'userDisplayName': userDisplayName,
         'useTamGradesForBms': useTamGradesForBms,
         'useTamGradesForBerufsschule': useTamGradesForBerufsschule,
+        'enableTamToExtranetAutoTransfer': enableTamToExtranetAutoTransfer,
         'tamBackgroundSyncIntervalMinutes':
             normalizeTamSyncInterval(tamBackgroundSyncIntervalMinutes),
         'isOutlookConnected': isOutlookConnected,
@@ -823,6 +829,8 @@ class DisplayPreferences {
       useTamGradesForBms: json['useTamGradesForBms'] as bool? ?? false,
       useTamGradesForBerufsschule:
           json['useTamGradesForBerufsschule'] as bool? ?? false,
+      enableTamToExtranetAutoTransfer:
+          json['enableTamToExtranetAutoTransfer'] as bool? ?? false,
       tamBackgroundSyncIntervalMinutes: normalizeTamSyncInterval(
         (json['tamBackgroundSyncIntervalMinutes'] as num?)?.toInt(),
       ),
@@ -877,6 +885,8 @@ class DisplayPreferences {
           userDisplayName == other.userDisplayName &&
           useTamGradesForBms == other.useTamGradesForBms &&
           useTamGradesForBerufsschule == other.useTamGradesForBerufsschule &&
+          enableTamToExtranetAutoTransfer ==
+              other.enableTamToExtranetAutoTransfer &&
           tamBackgroundSyncIntervalMinutes ==
               other.tamBackgroundSyncIntervalMinutes &&
           isOutlookConnected == other.isOutlookConnected &&
@@ -917,6 +927,7 @@ class DisplayPreferences {
         userDisplayName,
         useTamGradesForBms,
         useTamGradesForBerufsschule,
+        enableTamToExtranetAutoTransfer,
         tamBackgroundSyncIntervalMinutes,
         isOutlookConnected,
         outlookAccountEmail,

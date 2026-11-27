@@ -206,21 +206,30 @@ class HttpClient {
 
     await destinationFile.parent.create(recursive: true);
     final tempFile = File(
-      '${destinationFile.path}.${DateTime.now().microsecondsSinceEpoch}.${_downloadSeq++}.tmp',
+      '${destinationFile.path}.$pid.${identityHashCode(this)}.${DateTime.now().microsecondsSinceEpoch}.${_downloadSeq++}.tmp',
     );
     try {
       await tempFile.writeAsBytes(response.bodyBytes, flush: true);
-      if (await destinationFile.exists()) {
-        await destinationFile.delete();
+      try {
+        return await tempFile.rename(destinationFile.path);
+      } on FileSystemException {
+        try {
+          await destinationFile.delete();
+        } on FileSystemException {
+          // Ignore ENOENT / concurrent deletion.
+        }
+        try {
+          return await tempFile.rename(destinationFile.path);
+        } on FileSystemException {
+          return await destinationFile.writeAsBytes(response.bodyBytes, flush: true);
+        }
       }
-      return await tempFile.rename(destinationFile.path);
-    } catch (_) {
+    } finally {
       try {
         if (await tempFile.exists()) {
           await tempFile.delete();
         }
       } catch (_) {}
-      rethrow;
     }
   }
 
