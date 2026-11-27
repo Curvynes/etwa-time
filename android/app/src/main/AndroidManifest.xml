@@ -9,7 +9,7 @@
         android:label="BbcStudent"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:enableOnBackInvokedCallback="true">
+        android:enableOnBackInvokedCallback="false">
         <activity
             android:name="ch.bbcag.bbc_student.MainActivity"
             android:exported="true"

@@ -9,9 +9,8 @@ import '../../../data/data.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 import '../../core/ui_sheets.dart';
-import '../dashboard/dashboard_customize_sheet.dart';
 
-/// Unified 4-tab Editorial Settings view (`Overview`, `Connections`, `Notifications`, `General`).
+/// Unified 3-tab Editorial Settings view (`Connections`, `Notifications`, `General`).
 class SettingsView extends StatefulWidget {
   const SettingsView({
     super.key,
@@ -159,8 +158,6 @@ class _SettingsViewState extends State<SettingsView> {
     bool isDe,
   ) {
     switch (widget.store.selectedSettingsTab) {
-      case SettingsTab.overview:
-        return _buildOverviewTab(context, c, l10n, isDe);
       case SettingsTab.connections:
         return _buildConnectionsTab(context, c, l10n, isDe);
       case SettingsTab.notifications:
@@ -170,18 +167,7 @@ class _SettingsViewState extends State<SettingsView> {
     }
   }
 
-  // MARK: - Tab 1: Overview (Shared OverviewSettingsBody)
-
-  Widget _buildOverviewTab(
-    BuildContext context,
-    BbcColors c,
-    L10n l10n,
-    bool isDe,
-  ) {
-    return OverviewSettingsBody(store: widget.store);
-  }
-
-  // MARK: - Tab 2: Connections
+  // MARK: - Tab 1: Connections
 
   Widget _buildConnectionsTab(
     BuildContext context,
@@ -1161,8 +1147,6 @@ class _SettingsViewState extends State<SettingsView> {
 
   static String _tabTitle(SettingsTab tab, L10n l10n) {
     switch (tab) {
-      case SettingsTab.overview:
-        return l10n.settingsTabOverview;
       case SettingsTab.connections:
         return l10n.settingsTabConnections;
       case SettingsTab.notifications:
@@ -1174,8 +1158,6 @@ class _SettingsViewState extends State<SettingsView> {
 
   static IconData _tabIcon(SettingsTab tab) {
     switch (tab) {
-      case SettingsTab.overview:
-        return Icons.grid_view_rounded;
       case SettingsTab.connections:
         return Icons.link_rounded;
       case SettingsTab.notifications:

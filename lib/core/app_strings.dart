@@ -57,6 +57,7 @@ class L10n {
   String get signIn => _t('Anmelden', 'Sign In');
   String get signOut => _t('Abmelden', 'Sign Out');
   String get connect => _t('Verbinden', 'Connect');
+  String connectService(String name) => _t('$name verbinden', 'Connect $name');
   String get reconnect => _t('Neu verbinden', 'Reconnect');
   String get open => _t('Öffnen', 'Open');
   String get today => _t('Heute', 'Today');

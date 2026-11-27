@@ -26,7 +26,6 @@ enum AppTab {
 
 /// Top-level sections inside the unified Editorial Settings sheet.
 enum SettingsTab {
-  overview,
   connections,
   notifications,
   general;
@@ -221,7 +220,7 @@ class AppStore extends ChangeNotifier {
     _notify();
   }
 
-  SettingsTab _selectedSettingsTab = SettingsTab.overview;
+  SettingsTab _selectedSettingsTab = SettingsTab.connections;
   SettingsTab get selectedSettingsTab => _selectedSettingsTab;
   set selectedSettingsTab(SettingsTab value) {
     if (_selectedSettingsTab == value) return;
@@ -3015,7 +3014,7 @@ class AppStore extends ChangeNotifier {
     _isShowingTAMSyncSheet = false;
     _isShowingOutlookSheet = false;
     _isShowingSettingsSheet = false;
-    _selectedSettingsTab = SettingsTab.overview;
+    _selectedSettingsTab = SettingsTab.connections;
     _cacheByteCount = 0;
     _rescheduleForegroundTAMTimer();
 

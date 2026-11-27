@@ -76,7 +76,7 @@ class _CoursesListViewState extends State<CoursesListView> {
                     icon: Icons.menu_book_outlined,
                     title: 'Moodle ${l10n.notConnected}',
                     message: l10n.moodleNotConnected,
-                    actionTitle: '${l10n.connect} Moodle',
+                    actionTitle: l10n.connectService('Moodle'),
                     onAction: widget.store.beginMoodleSSOSignIn,
                   )
                 else ...[

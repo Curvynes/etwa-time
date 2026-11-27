@@ -161,10 +161,7 @@ class _RootTabViewState extends State<RootTabView> {
       if (_store.isShowingOnboarding && _onboardingRoute == null) {
         final route = MaterialPageRoute<void>(
           fullscreenDialog: true,
-          builder: (_) => PopScope(
-            canPop: false,
-            child: OnboardingView(store: _store),
-          ),
+          builder: (_) => OnboardingView(store: _store),
         );
         _onboardingRoute = route;
         unawaited(
@@ -421,7 +418,15 @@ class _RootTabViewState extends State<RootTabView> {
               : navBar,
         );
 
-        return BbcGlassBackdrop(child: scaffold);
+        return PopScope(
+          canPop: _store.selectedTab == AppTab.dashboard,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _store.selectedTab != AppTab.dashboard) {
+              _store.selectedTab = AppTab.dashboard;
+            }
+          },
+          child: BbcGlassBackdrop(child: scaffold),
+        );
       },
     );
   }

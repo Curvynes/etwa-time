@@ -96,7 +96,7 @@ class _WorkingHoursViewState extends State<WorkingHoursView> {
                     icon: Icons.schedule_rounded,
                     title: 'Extranet ${l10n.notConnected}',
                     message: l10n.extranetNotConnectedHours,
-                    actionTitle: '${l10n.connect} Extranet',
+                    actionTitle: l10n.connectService('Extranet'),
                     onAction: store.beginExtranetSignIn,
                   )
                 else ...[

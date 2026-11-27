@@ -587,41 +587,60 @@ class _GradesViewState extends State<GradesView> {
     };
 
     if (vm.combinedGrades.isEmpty) {
-      if (tab != GradesSectionTab.bbc) {
-        final usesTam = tab == GradesSectionTab.bms
-            ? vm.usesTamForBms
-            : vm.usesTamForBerufsschule;
-        if (usesTam) {
-          return [
-            EmptyStateView(
-              icon: icon,
-              title: title,
-              message: _hasTAMSessionOrData
-                  ? l10n.tamApiInfoNote
-                  : l10n.tamLoginPrompt,
-              actionTitle: _hasTAMSessionOrData
-                  ? l10n.addManualGradeLabel
-                  : l10n.configureTAMInSettingsLabel,
-              onAction: () {
-                if (_hasTAMSessionOrData) {
-                  _openManualGradeSheet(tab.schoolCategory);
-                } else {
-                  _store.openSettings(tab: SettingsTab.connections);
-                }
-              },
-            ),
-          ];
-        }
-      }
+      final isDe = _store.preferences.language == AppLanguage.german;
+      final (
+        bool isConnected,
+        String disconnectedMessage,
+        String connectLabel,
+        VoidCallback onConnect,
+        String connectedMessage,
+        SchoolGradeCategory category,
+      ) = switch (tab) {
+        GradesSectionTab.bbc => (
+            _store.extranetConnection.isConnected,
+            l10n.extranetNotConnectedGrades,
+            l10n.connectService('Extranet'),
+            _store.beginExtranetSignIn,
+            l10n.noGradesMessage,
+            SchoolGradeCategory.bbc,
+          ),
+        GradesSectionTab.bms => (
+            _store.preferences.tam.isConnected ||
+                (!vm.usesTamForBms && _store.extranetConnection.isConnected),
+            l10n.tamLoginPrompt,
+            l10n.connectService('TAM BMS'),
+            () {
+              _store.tamLoginIsVocational = false;
+              _store.isShowingTAMSyncSheet = true;
+            },
+            vm.usesTamForBms ? l10n.tamApiInfoNote : l10n.noGradesMessage,
+            SchoolGradeCategory.bms,
+          ),
+        GradesSectionTab.berufsschule => (
+            _store.preferences.tam.vocationalIsConnected ||
+                (!vm.usesTamForBerufsschule &&
+                    _store.extranetConnection.isConnected),
+            l10n.tamLoginPrompt,
+            l10n.connectService(isDe ? 'TAM Berufsschule' : 'TAM Vocational'),
+            () {
+              _store.tamLoginIsVocational = true;
+              _store.isShowingTAMSyncSheet = true;
+            },
+            vm.usesTamForBerufsschule
+                ? l10n.tamApiInfoNote
+                : l10n.noGradesMessage,
+            SchoolGradeCategory.berufsschule,
+          ),
+      };
 
-      if (_store.extranetConnection.isConnected) {
+      if (isConnected) {
         return [
           EmptyStateView(
             icon: icon,
             title: title,
-            message: l10n.noGradesMessage,
+            message: connectedMessage,
             actionTitle: l10n.addManualGradeLabel,
-            onAction: () => _openManualGradeSheet(tab.schoolCategory),
+            onAction: () => _openManualGradeSheet(category),
           ),
         ];
       }
@@ -630,14 +649,14 @@ class _GradesViewState extends State<GradesView> {
         EmptyStateView(
           icon: icon,
           title: title,
-          message: l10n.extranetNotConnectedGrades,
-          actionTitle: '${l10n.connect} Extranet',
-          onAction: _store.beginExtranetSignIn,
+          message: disconnectedMessage,
+          actionTitle: connectLabel,
+          onAction: onConnect,
         ),
         const SizedBox(height: BbcSpacing.sm),
         OutlinedButton(
           style: BbcButtonStyles.secondary(context),
-          onPressed: () => _openManualGradeSheet(tab.schoolCategory),
+          onPressed: () => _openManualGradeSheet(category),
           child: Text(l10n.addManualGradeLabel),
         ),
       ];

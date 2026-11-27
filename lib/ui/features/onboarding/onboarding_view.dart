@@ -264,27 +264,41 @@ class _OnboardingViewState extends State<OnboardingView> {
       builder: (context, _) {
         final c = context.bbcColors;
         final l10n = L10n(widget.store.preferences.language);
+        final canPop = _currentStep == 0 &&
+            widget.store.preferences.hasCompletedOnboarding;
 
-        return Scaffold(
-          backgroundColor: c.canvas,
-          body: SafeArea(
-            child: Column(
-              children: [
-                _buildHeaderBar(c, l10n),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    onPageChanged: (idx) => setState(() => _currentStep = idx),
-                    children: [
-                      _buildStep1LanguageAndAppearance(c, l10n),
-                      _buildStep2CampusCommuteWeather(c, l10n),
-                      _buildStep3Accounts(c, l10n),
-                      _buildStep4Notifications(c, l10n),
-                    ],
+        return PopScope(
+          canPop: canPop,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              widget.store.isShowingOnboarding = false;
+              return;
+            }
+            if (_currentStep > 0) {
+              _goToStep(_currentStep - 1);
+            }
+          },
+          child: Scaffold(
+            backgroundColor: c.canvas,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _buildHeaderBar(c, l10n),
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      onPageChanged: (idx) => setState(() => _currentStep = idx),
+                      children: [
+                        _buildStep1LanguageAndAppearance(c, l10n),
+                        _buildStep2CampusCommuteWeather(c, l10n),
+                        _buildStep3Accounts(c, l10n),
+                        _buildStep4Notifications(c, l10n),
+                      ],
+                    ),
                   ),
-                ),
-                _buildFooterBar(c, l10n),
-              ],
+                  _buildFooterBar(c, l10n),
+                ],
+              ),
             ),
           ),
         );

@@ -11,6 +11,8 @@ import 'package:bbc_student/ui/core/sheets/outlook_login_sheet.dart';
 import 'package:bbc_student/ui/core/ui_core.dart';
 import 'package:bbc_student/ui/features/calendar/calendar_view.dart';
 import 'package:bbc_student/ui/features/calendar/calendar_view_model.dart';
+import 'package:bbc_student/ui/features/courses/courses_list_view.dart';
+import 'package:bbc_student/ui/features/dashboard/dashboard_customize_sheet.dart';
 import 'package:bbc_student/ui/features/dashboard/dashboard_view.dart';
 import 'package:bbc_student/ui/features/grades/grades_view.dart';
 import 'package:bbc_student/ui/features/settings/settings_view.dart';
@@ -1381,7 +1383,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders strictly ONE Standort selector across Overview & General, omits Farbschema & Oberfläche, keeps bmsRoundToggle/JSON export + delete in Daten/About-onboarding on Allgemein, and Outlook + Notenquelle + 30/60 Min + Gespeicherte Logins on Connections', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.4 (4), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1391,18 +1393,19 @@ void main() {
       await tester.pumpWidget(_wrapWithApp(SettingsView(store: store)));
       await tester.pumpAndSettle();
 
-      // Overview tab: contains the single Standort campus selector
-      await tester.scrollUntilVisible(
-        find.text('Bbc Standort'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Bbc Standort'), findsOneWidget);
-      expect(find.text('Bbc-Standort wählen'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // SettingsView has strictly 3 tabs: Verbindungen, Mitteilungen, Allgemein (no Übersicht)
+      expect(find.text('Übersicht'), findsNothing);
+      expect(find.text('Verbindungen'), findsOneWidget);
+      expect(find.text('Mitteilungen'), findsAtLeastNWidgets(1));
+      expect(find.text('Allgemein'), findsOneWidget);
+      expect(SettingsTab.values, [
+        SettingsTab.connections,
+        SettingsTab.notifications,
+        SettingsTab.general,
+      ]);
 
-      // General tab: NO duplicate Standort selector, NO 100% Lokal, NO Farbschema, NO Oberfläche,
-      // keeps bmsRoundToggle, JSON export + delete inside Daten card, Onboarding wiederholen + Beta 2 version in Über die App
+      // General tab: NO Standort selector, NO 100% Lokal, NO Farbschema, NO Oberfläche,
+      // keeps bmsRoundToggle, JSON export + delete inside Daten card, Onboarding wiederholen + Beta 4 version in Über die App
       await tester.tap(find.text('Allgemein'));
       await tester.pumpAndSettle();
       expect(find.text('Bbc Standort'), findsNothing);
@@ -1466,8 +1469,8 @@ void main() {
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.3 (3)');
-      expect(find.text('1.0.0-beta.3 (3)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.4 (4)');
+      expect(find.text('1.0.0-beta.4 (4)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1561,6 +1564,17 @@ void main() {
       expect(find.text('Mitteilungen'), findsAtLeastNWidgets(2));
       expect(find.text('Android-Berechtigungsstatus'), findsNothing);
       expect(find.text('Testmitteilung senden'), findsNothing);
+
+      // Overview customization sheet holds the single Bbc Standort selector
+      await tester.pumpWidget(_wrapWithApp(DashboardCustomizeSheet(store: store)));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Bbc Standort'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Bbc Standort'), findsOneWidget);
+      expect(find.text('Bbc-Standort wählen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -1745,8 +1759,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.3');
-      expect(decoded['appVersion'], '1.0.0-beta.3');
+      expect(AppVersion.versionName, '1.0.0-beta.4');
+      expect(decoded['appVersion'], '1.0.0-beta.4');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -2497,11 +2511,17 @@ void main() {
   });
 
   group('Beta 2 Screens & Moodle Deep Link Handling', () {
-    testWidgets('GradesView logged-out empty state shows Extranet connect CTA in EmptyStateView and Note erfassen OutlinedButton below it', (tester) async {
+    testWidgets('GradesView, WorkingHoursView, and CoursesListView logged-out empty states use German "<Service> verbinden" CTAs and Note erfassen on each Grades tab', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final store = _createTestStore();
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          showBMSTab: true,
+        ),
+      );
       addTearDown(store.dispose);
 
       await tester.pumpWidget(_wrapWithApp(GradesView(store: store)));
@@ -2510,17 +2530,18 @@ void main() {
       final filterField = tester.widget<TextField>(find.byType(TextField).first);
       expect(filterField.decoration?.hintText, 'Fächer suchen');
 
-      final emptyState = find.byType(EmptyStateView);
+      // 1. Berufsschule tab (default)
+      var emptyState = find.byType(EmptyStateView);
       expect(emptyState, findsOneWidget);
       expect(
         find.descendant(
           of: emptyState,
-          matching: find.text('Verbinden Extranet'),
+          matching: find.text('TAM Berufsschule verbinden'),
         ),
         findsOneWidget,
       );
-
-      final manualGradeBtn = find.ancestor(
+      expect(find.textContaining('Verbinden '), findsNothing);
+      var manualGradeBtn = find.ancestor(
         of: find.text('Note erfassen'),
         matching: find.byType(OutlinedButton),
       );
@@ -2529,6 +2550,65 @@ void main() {
         tester.getRect(manualGradeBtn).top,
         greaterThanOrEqualTo(tester.getRect(emptyState).bottom),
       );
+
+      // 2. Bbc Noten tab
+      await tester.tap(find.text('Bbc Noten'));
+      await tester.pumpAndSettle();
+      emptyState = find.byType(EmptyStateView);
+      expect(emptyState, findsOneWidget);
+      expect(
+        find.descendant(
+          of: emptyState,
+          matching: find.text('Extranet verbinden'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Verbinden '), findsNothing);
+      manualGradeBtn = find.ancestor(
+        of: find.text('Note erfassen'),
+        matching: find.byType(OutlinedButton),
+      );
+      expect(manualGradeBtn, findsOneWidget);
+      expect(
+        tester.getRect(manualGradeBtn).top,
+        greaterThanOrEqualTo(tester.getRect(emptyState).bottom),
+      );
+
+      // 3. BMS tab
+      await tester.tap(find.text('BMS'));
+      await tester.pumpAndSettle();
+      emptyState = find.byType(EmptyStateView);
+      expect(emptyState, findsOneWidget);
+      expect(
+        find.descendant(
+          of: emptyState,
+          matching: find.text('TAM BMS verbinden'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Verbinden '), findsNothing);
+      manualGradeBtn = find.ancestor(
+        of: find.text('Note erfassen'),
+        matching: find.byType(OutlinedButton),
+      );
+      expect(manualGradeBtn, findsOneWidget);
+      expect(
+        tester.getRect(manualGradeBtn).top,
+        greaterThanOrEqualTo(tester.getRect(emptyState).bottom),
+      );
+
+      // 4. WorkingHoursView logged-out empty state
+      await tester.pumpWidget(_wrapWithApp(WorkingHoursView(store: store)));
+      await tester.pumpAndSettle();
+      expect(find.text('Extranet verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
+
+      // 5. CoursesListView logged-out empty state
+      await tester.pumpWidget(_wrapWithApp(CoursesListView(store: store)));
+      await tester.pumpAndSettle();
+      expect(find.text('Moodle verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
+
       expect(tester.takeException(), isNull);
     });
 

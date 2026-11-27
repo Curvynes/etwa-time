@@ -177,7 +177,9 @@ void main() {
         matching: find.byType(Scrollable),
       ).first;
 
-      // Verify TAM Settings shortcut on Berufsschule tab
+      // Verify Berufsschule CTA & TAM Settings shortcut
+      expect(find.text('TAM Berufsschule verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
       await tester.scrollUntilVisible(
         find.text('TAM in Einstellungen verwalten').last,
         200,
@@ -185,7 +187,7 @@ void main() {
       );
       expect(find.text('TAM in Einstellungen verwalten'), findsAtLeastNWidgets(1));
 
-      // Switch to BMS tab and verify TAM Settings shortcut is also visible there
+      // Switch to BMS tab and verify BMS CTA & TAM Settings shortcut
       await tester.scrollUntilVisible(
         find.text('BMS'),
         -200,
@@ -193,6 +195,8 @@ void main() {
       );
       await tester.tap(find.text('BMS'));
       await tester.pumpAndSettle();
+      expect(find.text('TAM BMS verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
       await tester.scrollUntilVisible(
         find.text('TAM in Einstellungen verwalten').last,
         200,
@@ -204,6 +208,8 @@ void main() {
       await tester.tap(find.text('Arbeitszeit').last);
       await tester.pumpAndSettle();
       expect(find.text('Extranet Nicht verbunden'), findsOneWidget);
+      expect(find.text('Extranet verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
 
       // 4. Calendar tab (must NOT embed TAM login/setup widget or Extranet schedule hint)
       await tester.tap(find.text('Kalender').last);
@@ -221,7 +227,38 @@ void main() {
       await tester.tap(find.text('Kurse').last);
       await tester.pumpAndSettle();
       expect(find.text('Kurse'), findsWidgets);
+      expect(find.text('Moodle verbinden'), findsOneWidget);
+      expect(find.textContaining('Verbinden '), findsNothing);
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RootTabView Android back navigation (didPopRoute) returns from Noten to Übersicht', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          weather: WeatherPreferences(homePlace: BBCCampus.zurich.weatherPlace),
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(RootTabView(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(store.selectedTab, AppTab.dashboard);
+      await tester.tap(find.text('Noten').last);
+      await tester.pumpAndSettle();
+      expect(store.selectedTab, AppTab.grades);
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expect(store.selectedTab, AppTab.dashboard);
+      expect(find.text('Hallo, Alex'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -292,7 +329,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders all 4 tabs and uses neutral sign-out buttons', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht and uses neutral sign-out buttons', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -317,18 +354,16 @@ void main() {
 
       await tester.pumpWidget(_wrapWithApp(SettingsView(store: store)));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Settings Overview tab');
+      expect(tester.takeException(), isNull, reason: 'Settings Connections tab');
 
-      // Verify all 4 tab pills exist
-      expect(find.text('Übersicht'), findsOneWidget);
+      // Verify exactly 3 tab pills exist and Übersicht tab pill is absent
+      expect(find.text('Übersicht'), findsNothing);
       expect(find.text('Verbindungen'), findsOneWidget);
       expect(find.text('Mitteilungen'), findsAtLeastNWidgets(1));
       expect(find.text('Allgemein'), findsOneWidget);
+      expect(store.selectedSettingsTab, SettingsTab.connections);
 
-      // Switch to Connections tab and verify neutral OutlinedButton sign-out buttons
-      await tester.tap(find.text('Verbindungen'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Settings Connections tab');
+      // Connections tab is initial and uses neutral OutlinedButton sign-out buttons
       final signOutButton = find.ancestor(
         of: find.text('Abmelden'),
         matching: find.byType(OutlinedButton),
@@ -366,11 +401,11 @@ void main() {
       );
       expect(find.textContaining('100% Lokal'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('1.0.0-beta.3 (3)'),
+        find.text('1.0.0-beta.4 (4)'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1.0.0-beta.3 (3)'), findsOneWidget);
+      expect(find.text('1.0.0-beta.4 (4)'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
