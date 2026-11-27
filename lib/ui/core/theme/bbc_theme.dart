@@ -40,6 +40,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
     required this.inkSecondary,
     required this.inkTertiary,
     required this.brandPrimary,
+    this.primaryButton = const Color(0xFF302683),
     required this.brandBlue,
     required this.brandLightBlue,
     required this.mysticBlue,
@@ -74,6 +75,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
   final Color inkTertiary;
 
   final Color brandPrimary;
+  final Color primaryButton;
   final Color brandBlue;
   final Color brandLightBlue;
   final Color mysticBlue;
@@ -114,6 +116,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
     inkSecondary: Color(0xFF525B66),
     inkTertiary: Color(0xFF7C8591),
     brandPrimary: Color(0xFF302683),
+    primaryButton: Color(0xFF302683),
     brandBlue: Color(0xFF2C67AE),
     brandLightBlue: Color(0xFF4FAEE6),
     mysticBlue: Color(0xFF0069B4),
@@ -146,7 +149,8 @@ class BbcColors extends ThemeExtension<BbcColors> {
     inkPrimary: Color(0xFFF2F2F2),
     inkSecondary: Color(0xFFA3A3A3),
     inkTertiary: Color(0xFF737373),
-    brandPrimary: Color(0xFF8E84F5),
+    brandPrimary: Color(0xFF7E78C9),
+    primaryButton: Color(0xFF3A346E),
     brandBlue: Color(0xFF5FAEE8),
     brandLightBlue: Color(0xFF70C2F2),
     mysticBlue: Color(0xFF4BA3E3),
@@ -200,6 +204,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
     Color? inkSecondary,
     Color? inkTertiary,
     Color? brandPrimary,
+    Color? primaryButton,
     Color? brandBlue,
     Color? brandLightBlue,
     Color? mysticBlue,
@@ -232,6 +237,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
       inkSecondary: inkSecondary ?? this.inkSecondary,
       inkTertiary: inkTertiary ?? this.inkTertiary,
       brandPrimary: brandPrimary ?? this.brandPrimary,
+      primaryButton: primaryButton ?? this.primaryButton,
       brandBlue: brandBlue ?? this.brandBlue,
       brandLightBlue: brandLightBlue ?? this.brandLightBlue,
       mysticBlue: mysticBlue ?? this.mysticBlue,
@@ -269,6 +275,7 @@ class BbcColors extends ThemeExtension<BbcColors> {
       inkSecondary: Color.lerp(inkSecondary, other.inkSecondary, t) ?? inkSecondary,
       inkTertiary: Color.lerp(inkTertiary, other.inkTertiary, t) ?? inkTertiary,
       brandPrimary: Color.lerp(brandPrimary, other.brandPrimary, t) ?? brandPrimary,
+      primaryButton: Color.lerp(primaryButton, other.primaryButton, t) ?? primaryButton,
       brandBlue: Color.lerp(brandBlue, other.brandBlue, t) ?? brandBlue,
       brandLightBlue: Color.lerp(brandLightBlue, other.brandLightBlue, t) ?? brandLightBlue,
       mysticBlue: Color.lerp(mysticBlue, other.mysticBlue, t) ?? mysticBlue,
@@ -478,12 +485,19 @@ abstract final class BbcTypography {
 abstract final class BbcButtonStyles {
   static ButtonStyle primary(BuildContext context) {
     final c = context.bbcColors;
-    final foreground = BbcTheme._contrastOn(c.brandPrimary);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = BbcTheme._contrastOn(c.primaryButton);
     return FilledButton.styleFrom(
-      backgroundColor: c.brandPrimary,
+      backgroundColor: c.primaryButton,
       foregroundColor: foreground,
-      disabledBackgroundColor: c.brandPrimary.withValues(alpha: 0.45),
+      disabledBackgroundColor: c.primaryButton.withValues(alpha: 0.45),
       disabledForegroundColor: foreground.withValues(alpha: 0.75),
+      side: isDark
+          ? BorderSide(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: BbcBorder.hairline,
+            )
+          : BorderSide.none,
       textStyle: BbcTypography.controlLabel,
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(
@@ -760,8 +774,14 @@ abstract final class BbcTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: c.brandPrimary,
-          foregroundColor: onPrimary,
+          backgroundColor: c.primaryButton,
+          foregroundColor: _contrastOn(c.primaryButton),
+          side: isDark
+              ? BorderSide(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  width: BbcBorder.hairline,
+                )
+              : BorderSide.none,
           textStyle: BbcTypography.controlLabel,
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(
@@ -795,26 +815,28 @@ abstract final class BbcTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return c.brandPrimary;
+              return isDark ? const Color(0xFF282828) : const Color(0xFFE4E4E8);
             }
-            return isDark ? const Color(0xFF1C1C1C) : c.surface;
+            return isDark ? const Color(0xFF141414) : c.surface;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return onPrimary;
+              return c.inkPrimary;
             }
-            return c.inkPrimary;
+            return c.inkSecondary;
           }),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return BorderSide(
-                color: c.brandPrimary,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.22)
+                    : c.inkTertiary.withValues(alpha: 0.35),
                 width: BbcBorder.hairline,
               );
             }
             return BorderSide(
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.22)
+                  ? Colors.white.withValues(alpha: 0.12)
                   : c.hairline,
               width: BbcBorder.hairline,
             );
@@ -829,9 +851,11 @@ abstract final class BbcTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surfaceSubtle,
-        selectedColor: c.brandPrimary,
+        selectedColor: c.primaryButton,
         labelStyle: BbcTypography.captionBold.copyWith(color: c.inkPrimary),
-        secondaryLabelStyle: BbcTypography.captionBold.copyWith(color: onPrimary),
+        secondaryLabelStyle: BbcTypography.captionBold.copyWith(
+          color: _contrastOn(c.primaryButton),
+        ),
         side: BorderSide(color: c.hairline, width: BbcBorder.hairline),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

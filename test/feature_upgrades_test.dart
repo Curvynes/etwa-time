@@ -1105,23 +1105,29 @@ void main() {
       expect(todayBtnRect.top, greaterThanOrEqualTo(modeRect.bottom));
       expect(tester.takeException(), isNull);
 
-      // Verify SegmentedButton dark mode theme has distinct border & background
+      // Verify SegmentedButton dark mode theme uses subtle neutral grays without purple tint
       final darkTheme = BbcTheme.dark();
       const darkColors = BbcColors.dark;
       final segStyle = darkTheme.segmentedButtonTheme.style!;
-      final unselectedBg = segStyle.backgroundColor!.resolve({});
+      final unselectedBg = segStyle.backgroundColor!.resolve({})!;
       final selectedBg =
-          segStyle.backgroundColor!.resolve({WidgetState.selected});
+          segStyle.backgroundColor!.resolve({WidgetState.selected})!;
       final unselectedSide = segStyle.side!.resolve({});
       final selectedSide = segStyle.side!.resolve({WidgetState.selected});
-      expect(unselectedBg, const Color(0xFF1C1C1C));
-      expect(unselectedBg, isNot(darkColors.canvas));
-      expect(selectedBg, darkColors.brandPrimary);
+      expect(unselectedBg, const Color(0xFF141414));
+      expect(selectedBg, const Color(0xFF282828));
       expect(selectedBg, isNot(unselectedBg));
+      expect((selectedBg.r * 255).round(), (selectedBg.g * 255).round());
+      expect((selectedBg.g * 255).round(), (selectedBg.b * 255).round());
       expect(unselectedSide, isNotNull);
       expect(unselectedSide!.color, isNot(Colors.transparent));
       expect(unselectedSide.color.a, greaterThan(0));
-      expect(selectedSide?.color, darkColors.brandPrimary);
+      expect(selectedSide?.color.a, greaterThan(unselectedSide.color.a));
+
+      // Verify dark primaryButton is dark & subtle (not bright lavender) with crisp white contrast
+      expect(darkColors.primaryButton.computeLuminance(), lessThan(0.12));
+      final btnBg = darkTheme.filledButtonTheme.style!.backgroundColor!.resolve({});
+      expect(btnBg, darkColors.primaryButton);
     });
 
     testWidgets('GradesView puts calculator in top-left AppBar.leading, navigates to SubjectGradesDetailPage with untruncated long exam titles, and hides Tippe für alle Noten', (tester) async {
@@ -1460,8 +1466,8 @@ void main() {
         scrollable: generalScrollable,
       );
       expect(find.text('Über die App'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.2 (2)');
-      expect(find.text('1.0.0-beta.2 (2)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.3 (3)');
+      expect(find.text('1.0.0-beta.3 (3)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1739,8 +1745,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.2');
-      expect(decoded['appVersion'], '1.0.0-beta.2');
+      expect(AppVersion.versionName, '1.0.0-beta.3');
+      expect(decoded['appVersion'], '1.0.0-beta.3');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;

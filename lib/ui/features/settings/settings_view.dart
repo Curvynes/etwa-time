@@ -1218,11 +1218,14 @@ class _SyncIntervalButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
-    final fg = isSelected
-        ? Theme.of(context).colorScheme.onPrimary
-        : c.inkPrimary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedBg = isDark ? const Color(0xFF282828) : c.primaryButton;
+    final fg = isSelected ? (isDark ? c.inkPrimary : Colors.white) : c.inkPrimary;
+    final borderColor = isSelected
+        ? (isDark ? Colors.white.withValues(alpha: 0.22) : c.primaryButton)
+        : c.hairline;
     return Material(
-      color: isSelected ? c.brandPrimary : c.surfaceSubtle,
+      color: isSelected ? selectedBg : c.surfaceSubtle,
       borderRadius: BorderRadius.circular(BbcRadius.control),
       child: InkWell(
         onTap: onTap,
@@ -1233,7 +1236,7 @@ class _SyncIntervalButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(BbcRadius.control),
             border: Border.all(
-              color: isSelected ? c.brandPrimary : c.hairline,
+              color: borderColor,
               width: BbcBorder.hairline,
             ),
           ),
@@ -1281,7 +1284,11 @@ class _SettingsTabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
-    final selectedFg = Theme.of(context).colorScheme.onPrimary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedBg = isDark ? const Color(0xFF282828) : c.primaryButton;
+    final selectedFg = isDark ? c.inkPrimary : Colors.white;
+    final selectedBorder =
+        isDark ? Colors.white.withValues(alpha: 0.22) : c.primaryButton;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(BbcRadius.control),
@@ -1289,10 +1296,10 @@ class _SettingsTabPill extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? c.brandPrimary : c.surface,
+          color: isSelected ? selectedBg : c.surface,
           borderRadius: BorderRadius.circular(BbcRadius.control),
           border: Border.all(
-            color: isSelected ? c.brandPrimary : c.hairline,
+            color: isSelected ? selectedBorder : c.hairline,
             width: BbcBorder.hairline,
           ),
         ),

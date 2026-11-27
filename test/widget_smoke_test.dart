@@ -366,11 +366,11 @@ void main() {
       );
       expect(find.textContaining('100% Lokal'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('1.0.0-beta.2 (2)'),
+        find.text('1.0.0-beta.3 (3)'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1.0.0-beta.2 (2)'), findsOneWidget);
+      expect(find.text('1.0.0-beta.3 (3)'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });

@@ -375,7 +375,7 @@ class LocalAutoLoginBarState extends State<LocalAutoLoginBar> {
                 FilledButton(
                   onPressed: () => unawaited(_saveCredential()),
                   style: FilledButton.styleFrom(
-                    backgroundColor: c.brandPrimary,
+                    backgroundColor: c.primaryButton,
                     foregroundColor: Colors.white,
                     textStyle: BbcTypography.captionBold,
                     padding: const EdgeInsets.symmetric(

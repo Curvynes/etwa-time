@@ -683,14 +683,17 @@ class _QuickDayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bbcColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = selected
-        ? c.brandPrimary.withValues(alpha: 0.14)
+        ? (isDark ? const Color(0xFF282828) : const Color(0xFFE4E4E8))
         : c.surface;
-    final border = selected ? c.brandPrimary : c.hairline;
-    final fg = selected ? c.brandPrimary : c.inkPrimary;
-    final subFg = selected
-        ? c.brandPrimary.withValues(alpha: 0.85)
-        : c.inkSecondary;
+    final border = selected
+        ? (isDark
+            ? Colors.white.withValues(alpha: 0.22)
+            : c.inkTertiary.withValues(alpha: 0.35))
+        : c.hairline;
+    final fg = selected ? c.inkPrimary : c.inkSecondary;
+    final subFg = c.inkSecondary;
 
     return Material(
       color: bg,
