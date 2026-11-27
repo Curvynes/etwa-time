@@ -252,6 +252,28 @@ class AppStore extends ChangeNotifier {
     _notify();
   }
 
+  DateTime? _pendingCalendarFocusDate;
+  String? _pendingCalendarFocusEventId;
+  int _calendarFocusNonce = 0;
+  int get calendarFocusNonce => _calendarFocusNonce;
+
+  void openCalendarOnEvent(UnifiedCalendarEvent event) {
+    _pendingCalendarFocusDate = ZurichTime.startOfDayUtc(event.startDate);
+    _pendingCalendarFocusEventId = event.id;
+    _calendarFocusNonce++;
+    _selectedTab = AppTab.calendar;
+    _notify();
+  }
+
+  ({DateTime date, String? eventId})? consumePendingCalendarFocus() {
+    final date = _pendingCalendarFocusDate;
+    if (date == null) return null;
+    final eventId = _pendingCalendarFocusEventId;
+    _pendingCalendarFocusDate = null;
+    _pendingCalendarFocusEventId = null;
+    return (date: date, eventId: eventId);
+  }
+
   WebFallbackDestination? _activeWebDestination;
   WebFallbackDestination? get activeWebDestination => _activeWebDestination;
   set activeWebDestination(WebFallbackDestination? value) {
@@ -2426,6 +2448,73 @@ class AppStore extends ChangeNotifier {
   }
 
   // MARK: - Web Fallbacks
+
+  TamToExtranetPlan analyzeTamToExtranetGrades() {
+    return TamToExtranetMatcher.analyze(
+      tamGrades: _tamImportedGrades,
+      extranetGrades: _extranetSnapshot?.grades ?? const [],
+      gradeBooks: _extranetSnapshot?.gradeBooks ?? const [],
+      customWeights: _preferences.customWeightsByGradeID,
+    );
+  }
+
+  Future<List<TamGradeSubmitResult>> submitTamGradesToExtranet(
+    List<TamSyncCandidate> candidates,
+  ) async {
+    final personID = (await container.extranetAuthService.currentToken())?.personID;
+    if (personID == null || personID.isEmpty) {
+      return candidates
+          .map(
+            (c) => TamGradeSubmitResult(
+              candidate: c,
+              success: false,
+              errorMessage: 'Extranet not signed in.',
+            ),
+          )
+          .toList();
+    }
+
+    final results = <TamGradeSubmitResult>[];
+    var anySuccess = false;
+    for (final c in candidates) {
+      if (!c.isReady || c.target == null || c.resolvedWeight == null) {
+        results.add(
+          TamGradeSubmitResult(
+            candidate: c,
+            success: false,
+            errorMessage: 'Missing category, weight, or valid grade.',
+          ),
+        );
+        continue;
+      }
+      try {
+        await container.extranetService.createGrade(
+          personID: personID,
+          moduleID: c.target!.moduleId,
+          gradeBookID: c.target!.gradeBookId,
+          grade: c.tamGrade.grade,
+          weight: c.resolvedWeight!,
+          semester: c.tamGrade.semester,
+          comment: c.tamGrade.comment,
+        );
+        anySuccess = true;
+        results.add(TamGradeSubmitResult(candidate: c, success: true));
+      } catch (e) {
+        results.add(
+          TamGradeSubmitResult(
+            candidate: c,
+            success: false,
+            errorMessage: e.toString(),
+          ),
+        );
+      }
+    }
+
+    if (anySuccess) {
+      await refreshExtranet();
+    }
+    return results;
+  }
 
   void openExtranetGradeBookWeb() {
     final relative = _extranetSnapshot?.profile?.gradebookURL;

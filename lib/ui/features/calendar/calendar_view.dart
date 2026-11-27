@@ -37,6 +37,53 @@ class _CalendarViewState extends State<CalendarView> {
     final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
     _selectedDate = today;
     _displayedMonth = today;
+    widget.store.addListener(_onStoreChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumeFocusIfAny());
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    _consumeFocusIfAny();
+  }
+
+  void _consumeFocusIfAny() {
+    final focus = widget.store.consumePendingCalendarFocus();
+    if (focus == null || !mounted) return;
+
+    final today = ZurichTime.startOfDayUtc(DateTime.now().toUtc());
+    final zToday = ZurichTime.toZurich(today);
+    final zTarget = ZurichTime.toZurich(focus.date);
+    final dayDelta = DateTime(zTarget.year, zTarget.month, zTarget.day)
+        .difference(DateTime(zToday.year, zToday.month, zToday.day))
+        .inDays;
+
+    setState(() {
+      _mode = CalendarViewMode.agenda;
+      _agendaDayOffset = dayDelta;
+      _selectedDate = focus.date;
+      _displayedMonth = focus.date;
+    });
+
+    final eventId = focus.eventId;
+    if (eventId != null && eventId.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final vm = CalendarViewModel(widget.store);
+        final matches = vm.eventsOn(focus.date).where((e) => e.id == eventId);
+        if (matches.isNotEmpty) {
+          _showEventDetailSheet(
+            matches.first,
+            L10n(widget.store.preferences.language),
+          );
+        }
+      });
+    }
   }
 
   void _selectQuickDay(int dayOffset) {
@@ -228,7 +275,7 @@ class _CalendarViewState extends State<CalendarView> {
       events: dayEvents,
       l10n: l10n,
       compactTimeline: false,
-      showHeader: false,
+      showHeader: _agendaDayOffset != 0 && _agendaDayOffset != 1,
     );
   }
 

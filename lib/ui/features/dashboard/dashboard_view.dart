@@ -53,13 +53,16 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  void _openCustomizeSheet() {
+  void _openCustomizeSheet({bool focusCommute = false}) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: context.bbcColors.canvas,
-      builder: (_) => DashboardCustomizeSheet(store: _store),
+      builder: (_) => DashboardCustomizeSheet(
+        store: _store,
+        focusCommuteSection: focusCommute,
+      ),
     );
   }
 
@@ -427,84 +430,90 @@ class _DashboardViewState extends State<DashboardView> {
         .where((s) => s.isNotEmpty)
         .join(' · ');
 
-    return CancelledAlertSurface(
-      isCancelled: event.isCancelled,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 3,
-              margin: const EdgeInsets.symmetric(vertical: 2),
-              decoration: BoxDecoration(
-                color: _sourceColor(c, event.source),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.sm),
-            SizedBox(
-              width: 58,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    timeStr,
-                    style: BbcTypography.tabular(
-                      BbcTypography.bodyMedium.copyWith(
-                        color: c.inkPrimary,
-                        decoration: event.isCancelled
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                    ),
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => _store.openCalendarOnEvent(event),
+        child: CancelledAlertSurface(
+          isCancelled: event.isCancelled,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 3,
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _sourceColor(c, event.source),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  if (!isToday)
-                    Text(
-                      _formatShortDate(ZurichTime.toZurich(event.startDate)),
-                      style: BbcTypography.tabular(
-                        BbcTypography.caption.copyWith(color: c.inkTertiary),
+                ),
+                const SizedBox(width: BbcSpacing.sm),
+                SizedBox(
+                  width: 58,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        timeStr,
+                        style: BbcTypography.tabular(
+                          BbcTypography.bodyMedium.copyWith(
+                            color: c.inkPrimary,
+                            decoration: event.isCancelled
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.xs),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (event.isCancelled) ...[
-                    CancelledPill(label: l10n.lessonCancelledBadge),
-                    const SizedBox(height: 3),
-                  ],
-                  Text(
-                    event.title,
-                    style: BbcTypography.cardTitle.copyWith(
-                      color: c.inkPrimary,
-                      decoration: event.isCancelled
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
+                      if (!isToday)
+                        Text(
+                          _formatShortDate(ZurichTime.toZurich(event.startDate)),
+                          style: BbcTypography.tabular(
+                            BbcTypography.caption.copyWith(color: c.inkTertiary),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (sub.isNotEmpty)
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: BbcTypography.caption
-                          .copyWith(color: c.inkSecondary),
-                    ),
-                ],
-              ),
+                ),
+                const SizedBox(width: BbcSpacing.xs),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (event.isCancelled) ...[
+                        CancelledPill(label: l10n.lessonCancelledBadge),
+                        const SizedBox(height: 3),
+                      ],
+                      Text(
+                        event.title,
+                        style: BbcTypography.cardTitle.copyWith(
+                          color: c.inkPrimary,
+                          decoration: event.isCancelled
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      if (sub.isNotEmpty)
+                        Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: BbcTypography.caption
+                              .copyWith(color: c.inkSecondary),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: BbcSpacing.xs),
+                Text(
+                  event.source.displayLabel,
+                  style: BbcTypography.micro.copyWith(
+                    color: _sourceColor(c, event.source),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: BbcSpacing.xs),
-            Text(
-              event.source.displayLabel,
-              style: BbcTypography.micro.copyWith(
-                color: _sourceColor(c, event.source),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -575,7 +584,7 @@ class _DashboardViewState extends State<DashboardView> {
   ) {
     if (commute.mode == CommuteMode.manual) {
       if (commute.manualTrains.isEmpty) {
-        return _configureWidgetRow(c, prompt: l10n.configureRoutePrompt);
+        return _buildNoTrainsConfiguredState(c, l10n);
       }
       return Column(
         children: [
@@ -588,7 +597,7 @@ class _DashboardViewState extends State<DashboardView> {
     }
 
     if (!commute.hasConfiguredRoute) {
-      return _configureWidgetRow(c, prompt: l10n.configureRoutePrompt);
+      return _buildNoTrainsConfiguredState(c, l10n);
     }
 
     if (!commute.hasAnyPeriodEnabled) {
@@ -1863,65 +1872,71 @@ class _DashboardViewState extends State<DashboardView> {
         .where((s) => s.isNotEmpty)
         .join(' · ');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BbcSpacing.md,
-        vertical: BbcSpacing.sm,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Container(
-              width: 3,
-              margin: const EdgeInsets.symmetric(vertical: 2),
-              decoration: BoxDecoration(
-                color: c.critical,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exam.title,
-                    style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => _store.openCalendarOnEvent(exam),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BbcSpacing.md,
+            vertical: BbcSpacing.sm,
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: BoxDecoration(
+                    color: c.critical,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  if (sub.isNotEmpty)
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: BbcTypography.caption
-                          .copyWith(color: c.inkSecondary),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: BbcSpacing.xs),
-            Text(
-              _formatShortDateTime(ZurichTime.toZurich(exam.startDate)),
-              style: BbcTypography.tabular(
-                BbcTypography.captionBold.copyWith(color: c.critical),
-              ),
-            ),
-            if (exam.id.startsWith('manual-exam-'))
-              IconButton(
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: c.inkTertiary,
                 ),
-                onPressed: () {
-                  _store.updatePreferences((prefs) {
-                    prefs.manualExams.removeWhere(
-                      (e) => 'manual-exam-${e.id}' == exam.id,
-                    );
-                  });
-                },
-              ),
-          ],
+                const SizedBox(width: BbcSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exam.title,
+                        style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
+                      ),
+                      if (sub.isNotEmpty)
+                        Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: BbcTypography.caption
+                              .copyWith(color: c.inkSecondary),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: BbcSpacing.xs),
+                Text(
+                  _formatShortDateTime(ZurichTime.toZurich(exam.startDate)),
+                  style: BbcTypography.tabular(
+                    BbcTypography.captionBold.copyWith(color: c.critical),
+                  ),
+                ),
+                if (exam.id.startsWith('manual-exam-'))
+                  IconButton(
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: c.inkTertiary,
+                    ),
+                    onPressed: () {
+                      _store.updatePreferences((prefs) {
+                        prefs.manualExams.removeWhere(
+                          (e) => 'manual-exam-${e.id}' == exam.id,
+                        );
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -2423,9 +2438,43 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  Widget _buildNoTrainsConfiguredState(BbcColors c, L10n l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BbcSpacing.md,
+        vertical: BbcSpacing.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.train_outlined, size: 24, color: c.inkTertiary),
+          const SizedBox(height: BbcSpacing.xs),
+          Text(
+            l10n.noTrainsTitle,
+            textAlign: TextAlign.center,
+            style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.noTrainsSetupSubtitle,
+            textAlign: TextAlign.center,
+            style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+          ),
+          const SizedBox(height: BbcSpacing.sm),
+          FilledButton.icon(
+            style: BbcButtonStyles.compactPrimary(context),
+            onPressed: () => _openCustomizeSheet(focusCommute: true),
+            icon: const Icon(Icons.edit_rounded, size: 15),
+            label: Text(l10n.editTrainTimesButton),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNoCommuteTimeState(BbcColors c, L10n l10n) {
     return InkWell(
-      onTap: _openCustomizeSheet,
+      onTap: () => _openCustomizeSheet(focusCommute: true),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: BbcSpacing.md,

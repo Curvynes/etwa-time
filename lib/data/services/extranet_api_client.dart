@@ -62,4 +62,50 @@ class ExtranetAPIClient {
       throw HttpError.decodingFailed(e.toString());
     }
   }
+
+  Future<T> post<T>(
+    String path,
+    Object body,
+    T Function(dynamic json) decoder,
+  ) async {
+    final baseUrl =
+        _authService.currentConfig.apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+    final url = Uri.tryParse('$baseUrl$normalizedPath');
+    if (url == null) {
+      throw const HttpError.invalidURL();
+    }
+
+    final token = await _authService.validAccessToken();
+    Uint8List data;
+    try {
+      data = await _httpClient.postJson(
+        url,
+        body: body,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+    } on HttpError catch (e) {
+      if (e.kind == HttpErrorKind.unauthorized) {
+        final refreshed = await _authService.refreshAccessTokenIfNeeded(
+          failingToken: token,
+        );
+        data = await _httpClient.postJson(
+          url,
+          body: body,
+          headers: {'Authorization': 'Bearer ${refreshed.accessToken}'},
+        );
+      } else {
+        rethrow;
+      }
+    }
+
+    try {
+      final rawText = utf8.decode(data).trim();
+      final decoded = rawText.isEmpty ? <String, dynamic>{} : jsonDecode(rawText);
+      return decoder(decoded);
+    } catch (e) {
+      if (e is HttpError) rethrow;
+      throw HttpError.decodingFailed(e.toString());
+    }
+  }
 }

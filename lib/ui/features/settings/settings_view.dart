@@ -10,6 +10,7 @@ import '../../../data/data.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 import '../../core/ui_sheets.dart';
+import '../dashboard/dashboard_customize_sheet.dart';
 
 /// Unified 3-tab Editorial Settings view (`Connections`, `Notifications`, `General`).
 class SettingsView extends StatefulWidget {
@@ -828,6 +829,21 @@ class _SettingsViewState extends State<SettingsView> {
         const SizedBox(height: BbcSpacing.md),
         SectionHeader(
           title: isDe ? 'Aktive Zeitfenster' : 'Alert Windows',
+          trailing: TextButton(
+            onPressed: () {
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                backgroundColor: c.canvas,
+                builder: (_) => DashboardCustomizeSheet(
+                  store: widget.store,
+                  focusCommuteSection: true,
+                ),
+              );
+            },
+            child: Text(l10n.editTrainTimesButton),
+          ),
         ),
         const SizedBox(height: BbcSpacing.xs),
         BbcCard(

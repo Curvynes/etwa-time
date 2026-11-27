@@ -513,7 +513,56 @@ class L10n {
   String get onboardingStepCommute =>
       _t('Pendelweg & Wetter', 'Commute & Weather');
   String get onboardingStepNotifications =>
-      _t('Mitteilungen', 'Notifications');
+      _t('Mitteilungen & Updates', 'Notifications & Updates');
+  String get onboardingInstallUpdatesTitle =>
+      _t('Nahtlose App-Updates', 'Seamless App Updates');
+  String get onboardingInstallUpdatesBody => _t(
+        'Erlaube Etwa Time das Installieren von Updates, damit neue Versionen direkt in der App geladen werden können.',
+        'Allow Etwa Time to install updates so new versions install seamlessly inside the app.',
+      );
+  String get onboardingAllowUpdatesButton =>
+      _t('Updates zulassen', 'Allow App Installs');
+  String get onboardingRequiredBadge => _t('Erforderlich', 'Required');
+  String get onboardingAllowedBadge => _t('Erlaubt', 'Allowed');
+  String get onboardingInstallPermissionRequiredHint => _t(
+        'Bitte zuerst «Updates zulassen» aktivieren, um fortzufahren.',
+        'Please enable "Allow App Installs" first to continue.',
+      );
+  String get noTrainsTitle => _t('Keine Züge', 'No trains');
+  String get noTrainsSetupSubtitle => _t(
+        'Zugzeiten und Pendelweg sind noch nicht eingerichtet.',
+        'Train times and commute route are not set up yet.',
+      );
+  String get editTrainTimesButton =>
+      _t('Zugzeiten bearbeiten', 'Edit train times');
+  String get tamExtranetSyncTitle =>
+      _t('TAM -> Extranet Sync', 'TAM -> Extranet Sync');
+  String get tamExtranetSyncSubtitle => _t(
+        'Neue TAM-Noten automatisch ins Extranet eintragen',
+        'Submit new TAM grades to Extranet automatically',
+      );
+  String get tamExtranetRiskWarning => _t(
+        'Auf eigene Gefahr: Eindeutig erkannte TAM-Noten werden per API direkt ins Extranet geschrieben. Prüfe unsichere Einträge selbst.',
+        'At your own risk: Unambiguously matched TAM grades are posted directly to Extranet. Verify uncertain entries manually.',
+      );
+  String get tamExtranetRiskCheckbox => _t(
+        'Ich trage die Noten auf eigene Gefahr ein',
+        'I understand and submit at my own risk',
+      );
+  String tamExtranetSubmitButton(int count) => _t(
+        '$count Noten ins Extranet eintragen',
+        'Submit $count grades to Extranet',
+      );
+  String get tamExtranetManualSectionTitle =>
+      _t('Manuell im Extranet prüfen / eintragen', 'Review & enter manually in Extranet');
+  String get tamExtranetReadySectionTitle =>
+      _t('Bereit zum Eintragen', 'Ready to submit');
+  String get tamExtranetOpenManualButton =>
+      _t('Im Extranet manuell eintragen', 'Open Extranet manually');
+  String get tamExtranetNothingPending => _t(
+        'Alle TAM-Noten sind bereits im Extranet vorhanden.',
+        'All TAM grades are already synced to Extranet.',
+      );
   String get onboardingNext => _t('Weiter', 'Next');
   String get onboardingBack => _t('Zurück', 'Back');
   String get onboardingFinish =>

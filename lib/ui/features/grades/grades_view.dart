@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../../core/ui_core.dart';
 import 'grade_calculator_view.dart';
 import 'grades_view_model.dart';
 import 'subject_grades_detail_page.dart';
+import 'tam_extranet_sync_sheet.dart';
 
 /// Grades screen supporting Berufsschule, Bbc, and BMS tabs, BMS promotion check,
 /// M162 remainder weights, custom weight overrides, manual grade entry, and grade calculator.
@@ -248,6 +251,40 @@ class _GradesViewState extends State<GradesView> {
     });
   }
 
+  Widget _buildTamExtranetSyncCard(
+    BuildContext context,
+    BbcColors c,
+    L10n l10n,
+  ) {
+    final plan = _store.analyzeTamToExtranetGrades();
+    final isDe = _store.preferences.language == AppLanguage.german;
+    final detail = plan.isEmpty
+        ? l10n.tamExtranetNothingPending
+        : (isDe
+            ? '${plan.ready.length} bereit · ${plan.needsManual.length} manuell · auf eigene Gefahr'
+            : '${plan.ready.length} ready · ${plan.needsManual.length} manual · at your own risk');
+
+    return BbcCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(
+          Icons.sync_alt_rounded,
+          color: plan.ready.isNotEmpty ? c.brandPrimary : c.inkSecondary,
+        ),
+        title: Text(
+          l10n.tamExtranetSyncTitle,
+          style: BbcTypography.bodyMedium.copyWith(color: c.inkPrimary),
+        ),
+        subtitle: Text(
+          detail,
+          style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: c.inkTertiary),
+        onTap: () => unawaited(TamExtranetSyncSheet.show(context, store: _store)),
+      ),
+    );
+  }
+
   bool get _hasTAMSessionOrData =>
       _store.preferences.tam.isConnected ||
       _store.preferences.tam.vocationalIsConnected ||
@@ -347,6 +384,11 @@ class _GradesViewState extends State<GradesView> {
                   ),
                 ),
                 const SizedBox(height: BbcSpacing.md),
+                if (_store.extranetConnection.isConnected &&
+                    _store.tamImportedGrades.isNotEmpty) ...[
+                  _buildTamExtranetSyncCard(context, c, l10n),
+                  const SizedBox(height: BbcSpacing.md),
+                ],
                 ..._buildSchoolTabContent(context, c, vm, l10n, activeTab),
                 const SizedBox(height: BbcSpacing.lg),
               ],

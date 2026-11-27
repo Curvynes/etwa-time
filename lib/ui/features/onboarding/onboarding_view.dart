@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_store.dart';
@@ -13,9 +14,11 @@ class OnboardingView extends StatefulWidget {
   const OnboardingView({
     super.key,
     required this.store,
+    this.overrideCanInstallPackages,
   });
 
   final AppStore store;
+  final bool? overrideCanInstallPackages;
 
   @override
   State<OnboardingView> createState() => _OnboardingViewState();
@@ -26,6 +29,17 @@ class _OnboardingViewState extends State<OnboardingView> {
 
   final PageController _pageController = PageController();
   int _currentStep = 0;
+
+  bool _canInstallPackages = true;
+  AppLifecycleListener? _lifecycleListener;
+
+  bool get _requiresInstallPermission =>
+      widget.overrideCanInstallPackages != null ||
+      (defaultTargetPlatform == TargetPlatform.android &&
+          widget.store.container.enablePlatformChannels);
+
+  bool get _installPermissionSatisfied =>
+      !_requiresInstallPermission || _canInstallPackages;
 
   late final TextEditingController _nameController;
   late final TextEditingController _stationController;
@@ -56,10 +70,39 @@ class _OnboardingViewState extends State<OnboardingView> {
     _stationController = TextEditingController(text: prefs.commute.homeStation);
     _cityController =
         TextEditingController(text: prefs.weather.homePlace?.name ?? '');
+    if (widget.overrideCanInstallPackages != null) {
+      _canInstallPackages = widget.overrideCanInstallPackages!;
+    } else if (_requiresInstallPermission) {
+      _canInstallPackages = false;
+      unawaited(_refreshInstallPermission());
+      _lifecycleListener = AppLifecycleListener(
+        onResume: () => unawaited(_refreshInstallPermission()),
+      );
+    }
+  }
+
+  Future<void> _refreshInstallPermission() async {
+    if (widget.overrideCanInstallPackages != null) return;
+    final allowed =
+        await widget.store.container.systemBridge.canInstallPackages();
+    if (!mounted) return;
+    if (allowed != _canInstallPackages) {
+      setState(() => _canInstallPackages = allowed);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OnboardingView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.overrideCanInstallPackages != oldWidget.overrideCanInstallPackages &&
+        widget.overrideCanInstallPackages != null) {
+      _canInstallPackages = widget.overrideCanInstallPackages!;
+    }
   }
 
   @override
   void dispose() {
+    _lifecycleListener?.dispose();
     _stationDebounce?.cancel();
     _weatherDebounce?.cancel();
     _pageController.dispose();
@@ -326,10 +369,16 @@ class _OnboardingViewState extends State<OnboardingView> {
                 ),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: widget.store.completeOnboarding,
-                child: Text(l10n.onboardingSkip),
-              ),
+              if (!_installPermissionSatisfied && _currentStep < _totalSteps - 1)
+                TextButton(
+                  onPressed: () => _goToStep(_totalSteps - 1),
+                  child: Text(l10n.onboardingSkip),
+                )
+              else if (_installPermissionSatisfied)
+                TextButton(
+                  onPressed: widget.store.completeOnboarding,
+                  child: Text(l10n.onboardingSkip),
+                ),
             ],
           ),
           const SizedBox(height: BbcSpacing.xs),
@@ -361,10 +410,28 @@ class _OnboardingViewState extends State<OnboardingView> {
   }
 
   Widget _buildFooterBar(BbcColors c, L10n l10n) {
+    final isLastStep = _currentStep == _totalSteps - 1;
+    final canGlowFinish =
+        _installPermissionSatisfied && widget.store.notificationAuthGranted;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const HairlineDivider(),
+        if (isLastStep && !_installPermissionSatisfied)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              BbcSpacing.md,
+              BbcSpacing.xs,
+              BbcSpacing.md,
+              0,
+            ),
+            child: Text(
+              l10n.onboardingInstallPermissionRequiredHint,
+              textAlign: TextAlign.center,
+              style: BbcTypography.caption.copyWith(color: c.warning),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: BbcSpacing.md,
@@ -384,18 +451,23 @@ class _OnboardingViewState extends State<OnboardingView> {
               ],
               Expanded(
                 flex: 2,
-                child: BbcGradientButton(
-                  label: _currentStep < _totalSteps - 1
-                      ? l10n.onboardingNext
-                      : l10n.onboardingFinish,
-                  onPressed: () {
-                    if (_currentStep < _totalSteps - 1) {
-                      _goToStep(_currentStep + 1);
-                    } else {
-                      widget.store.completeOnboarding();
-                    }
-                  },
-                ),
+                child: !isLastStep
+                    ? BbcGradientButton(
+                        label: l10n.onboardingNext,
+                        onPressed: () => _goToStep(_currentStep + 1),
+                      )
+                    : (canGlowFinish
+                        ? BbcGradientButton(
+                            label: l10n.onboardingFinish,
+                            onPressed: widget.store.completeOnboarding,
+                          )
+                        : OutlinedButton(
+                            onPressed: _installPermissionSatisfied
+                                ? widget.store.completeOnboarding
+                                : null,
+                            style: BbcButtonStyles.secondary(context),
+                            child: Text(l10n.onboardingFinish),
+                          )),
               ),
             ],
           ),
@@ -1233,6 +1305,53 @@ class _OnboardingViewState extends State<OnboardingView> {
     return ListView(
       padding: const EdgeInsets.all(BbcSpacing.md),
       children: [
+        if (_requiresInstallPermission) ...[
+          BbcCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _accountIcon(Icons.system_update_rounded, c.brandPrimary),
+                    const SizedBox(width: BbcSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.onboardingInstallUpdatesTitle,
+                        style: BbcTypography.sectionTitle.copyWith(
+                          color: c.inkPrimary,
+                        ),
+                      ),
+                    ),
+                    SourceBadge(
+                      label: _canInstallPackages
+                          ? l10n.onboardingAllowedBadge
+                          : l10n.onboardingRequiredBadge,
+                      color: _canInstallPackages ? c.positive : c.warning,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: BbcSpacing.xs),
+                Text(
+                  l10n.onboardingInstallUpdatesBody,
+                  style: BbcTypography.caption.copyWith(color: c.inkSecondary),
+                ),
+                const SizedBox(height: BbcSpacing.sm),
+                FilledButton(
+                  onPressed: () async {
+                    await widget.store.container.systemBridge
+                        .openInstallUnknownAppsSettings();
+                    await _refreshInstallPermission();
+                  },
+                  style: _canInstallPackages
+                      ? BbcButtonStyles.secondary(context)
+                      : BbcButtonStyles.primary(context),
+                  child: Text(l10n.onboardingAllowUpdatesButton),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: BbcSpacing.md),
+        ],
         BbcCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

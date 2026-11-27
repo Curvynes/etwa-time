@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:bbc_student/app/app_container.dart';
 import 'package:bbc_student/app/app_store.dart';
+import 'package:bbc_student/app/root_tab_view.dart';
 import 'package:bbc_student/core/core.dart';
 import 'package:bbc_student/data/data.dart';
 import 'package:bbc_student/domain/domain.dart';
@@ -15,6 +16,8 @@ import 'package:bbc_student/ui/features/courses/courses_list_view.dart';
 import 'package:bbc_student/ui/features/dashboard/dashboard_customize_sheet.dart';
 import 'package:bbc_student/ui/features/dashboard/dashboard_view.dart';
 import 'package:bbc_student/ui/features/grades/grades_view.dart';
+import 'package:bbc_student/ui/features/grades/tam_extranet_sync_sheet.dart';
+import 'package:bbc_student/ui/features/onboarding/onboarding_view.dart';
 import 'package:bbc_student/ui/features/settings/settings_view.dart';
 import 'package:bbc_student/ui/features/working_hours/working_hours_view.dart';
 import 'package:crypto/crypto.dart';
@@ -1384,7 +1387,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.11 (11), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.12 (12), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1480,8 +1483,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.11 (11)');
-      expect(find.text('1.0.0-beta.11 (11)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.12 (12)');
+      expect(find.text('1.0.0-beta.12 (12)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1791,8 +1794,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.11');
-      expect(decoded['appVersion'], '1.0.0-beta.11');
+      expect(AppVersion.versionName, '1.0.0-beta.12');
+      expect(decoded['appVersion'], '1.0.0-beta.12');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -3228,6 +3231,223 @@ void main() {
       expect(store.selectedTab, AppTab.hours);
       expect(store.handleAppDeepLink('bbcstudent://tab/grades'), isTrue);
       expect(store.selectedTab, AppTab.grades);
+    });
+
+    testWidgets('TamToExtranetMatcher classifies unambiguous vs manual grades and TamExtranetSyncSheet enforces risk checkbox', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final tamReady = ExtranetGrade(
+        id: 'tam-1',
+        moduleName: 'M241 Betriebssysteme',
+        institutionName: 'Berufsschule · TBZ',
+        grade: 5.5,
+        weight: 1.0,
+      );
+      final tamNoWeight = ExtranetGrade(
+        id: 'tam-2',
+        moduleName: 'M320 OOP',
+        institutionName: 'Berufsschule · TBZ',
+        grade: 5.0,
+        weight: null,
+      );
+      final tamUnclearCat = ExtranetGrade(
+        id: 'tam-3',
+        moduleName: 'Biologie',
+        institutionName: 'BMS · BMZ',
+        grade: 4.5,
+        weight: 0.5,
+      );
+      final tamAlreadySynced = ExtranetGrade(
+        id: 'tam-4',
+        moduleName: 'M114',
+        institutionName: 'Berufsschule · TBZ',
+        grade: 5.0,
+        weight: 1.0,
+      );
+
+      final extranetGrades = [
+        ExtranetGrade(
+          id: 'ex-1',
+          moduleID: '241',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 241: Betriebssysteme',
+          institutionName: 'Berufsschule',
+          grade: 4.5,
+          weight: 1.0,
+        ),
+        ExtranetGrade(
+          id: 'ex-2',
+          moduleID: '320',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 320: OOP',
+          institutionName: 'Berufsschule',
+          grade: 4.0,
+          weight: 1.0,
+        ),
+        ExtranetGrade(
+          id: 'ex-3',
+          moduleID: '114',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 114',
+          institutionName: 'Berufsschule',
+          grade: 5.0,
+          weight: 1.0,
+        ),
+      ];
+      const books = [
+        ExtranetGradeBook(id: 'gb-voc', name: 'Berufsschule'),
+      ];
+
+      final plan = TamToExtranetMatcher.analyze(
+        tamGrades: [tamReady, tamNoWeight, tamUnclearCat, tamAlreadySynced],
+        extranetGrades: extranetGrades,
+        gradeBooks: books,
+      );
+      expect(plan.alreadySyncedCount, 1);
+      expect(plan.ready.map((c) => c.tamGrade.id), ['tam-1']);
+      expect(plan.needsManual, hasLength(2));
+      expect(
+        plan.needsManual.first.uncertainties,
+        contains(TamSyncUncertainty.missingWeight),
+      );
+      expect(
+        plan.needsManual.last.uncertainties,
+        contains(TamSyncUncertainty.unclearCategory),
+      );
+
+      final cache = LocalCacheStore(
+        directory: Directory.systemTemp.createTempSync('bbc_tam_sync_ui_'),
+        enablePlatformChannels: false,
+      );
+      final store = _createTestStore(cacheStore: cache);
+      addTearDown(store.dispose);
+      await tester.runAsync(() async {
+        await cache.saveExtranetSnapshot(
+          ExtranetDashboardSnapshot(grades: extranetGrades, gradeBooks: books),
+        );
+        await cache.save<List<ExtranetGrade>>(
+          AppCacheKey.tamImportedGrades,
+          [tamReady, tamNoWeight, tamUnclearCat],
+          (l) => l.map((e) => e.toJson()).toList(),
+        );
+        await store.bootstrap();
+      });
+
+      await tester.pumpWidget(_wrapWithApp(TamExtranetSyncSheet(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Auf eigene Gefahr'), findsOneWidget);
+      expect(find.text('1 Noten ins Extranet eintragen'), findsOneWidget);
+      final submitBtn = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, '1 Noten ins Extranet eintragen'),
+      );
+      expect(submitBtn.onPressed, isNull);
+
+      await tester.tap(find.text('Ich trage die Noten auf eigene Gefahr ein'));
+      await tester.pumpAndSettle();
+
+      final enabledBtn = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, '1 Noten ins Extranet eintragen'),
+      );
+      expect(enabledBtn.onPressed, isNotNull);
+      expect(find.text('Gewichtung fehlt'), findsOneWidget);
+      expect(find.text('Kategorie / Modul unklar'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('OnboardingView Step 4 requires install-updates permission and keeps Finish unhighlighted before notifications', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(hasCompletedOnboarding: false),
+      );
+      addTearDown(store.dispose);
+
+      // Required install permission missing -> disabled Finish OutlinedButton + hint
+      await tester.pumpWidget(
+        _wrapWithApp(
+          OnboardingView(store: store, overrideCanInstallPackages: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Weiter'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Updates zulassen'), findsOneWidget);
+      expect(find.text('Erforderlich'), findsOneWidget);
+      expect(find.byType(BbcGradientButton), findsNothing);
+      final blockedFinish = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Einrichtung abschliessen'),
+      );
+      expect(blockedFinish.onPressed, isNull);
+
+      // Install permission granted, notifications NOT yet enabled -> enabled non-glowing OutlinedButton
+      await tester.pumpWidget(
+        _wrapWithApp(
+          OnboardingView(store: store, overrideCanInstallPackages: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BbcGradientButton), findsNothing);
+      final readyNonGlowFinish = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Einrichtung abschliessen'),
+      );
+      expect(readyNonGlowFinish.onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Overview unconfigured train shows Keine Züge CTA and tapping upcoming event opens Calendar on that day', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final futureExamDate = ZurichTime.addZurichDays(
+        ZurichTime.startOfDayUtc(DateTime.now().toUtc()),
+        3,
+      ).add(const Duration(hours: 10));
+
+      final store = _createTestStore(
+        preferences: DisplayPreferences(
+          hasCompletedOnboarding: true,
+          userDisplayName: 'Alex',
+          commute: CommutePreferences(
+            homeStation: '',
+            workplaceStation: '',
+          ),
+          manualExams: [
+            ManualExamEntry(
+              id: 'm1',
+              title: 'Mathe Prüfung Linear',
+              subject: 'Mathematik',
+              date: futureExamDate,
+              location: 'Raum 302',
+            ),
+          ],
+        ),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(_wrapWithApp(RootTabView(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keine Züge'), findsOneWidget);
+      expect(find.text('Zugzeiten bearbeiten'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Mathe Prüfung Linear'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mathe Prüfung Linear').first);
+      await tester.pumpAndSettle();
+
+      expect(store.selectedTab, AppTab.calendar);
+      // Event detail sheet displays the exam date & location on Calendar tab
+      expect(find.text('Raum 302'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
     });
   });
 }

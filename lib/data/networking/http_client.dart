@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -167,6 +168,27 @@ class HttpClient {
       url,
       () => _client
           .post(url, headers: mergedHeaders, body: body)
+          .timeout(requestTimeout),
+    );
+    return response.bodyBytes;
+  }
+
+  Future<Uint8List> postJson(
+    Uri url, {
+    required Object body,
+    Map<String, String> headers = const {},
+  }) async {
+    final mergedHeaders = <String, String>{
+      'Content-Type': 'application/json; charset=utf-8',
+      'Accept': 'application/json',
+      ...headers,
+    };
+
+    final encoded = jsonEncode(body);
+    final response = await _send(
+      url,
+      () => _client
+          .post(url, headers: mergedHeaders, body: encoded)
           .timeout(requestTimeout),
     );
     return response.bodyBytes;

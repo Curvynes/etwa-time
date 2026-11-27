@@ -21,5 +21,6 @@ export 'services/notification_manager.dart';
 export 'services/outlook_calendar_service.dart';
 export 'services/sbb_transport_service.dart';
 export 'services/tam_intranet_service.dart';
+export 'services/tam_to_extranet_sync_service.dart';
 export 'services/weather_service.dart';
 export 'services/widget_snapshot_builder.dart';

@@ -240,6 +240,49 @@ class ExtranetService {
     );
   }
 
+  /// Creates a grade entry on BBCAG Extranet (`POST /api/gradebook/v1/grade`) on the user's own risk.
+  Future<ExtranetGrade> createGrade({
+    required String personID,
+    required String moduleID,
+    String? gradeBookID,
+    required double grade,
+    required double weight,
+    String? semester,
+    String? comment,
+  }) {
+    final sixtiethWeight = (weight * 60.0).round().clamp(1, 6000);
+    final payload = <String, dynamic>{
+      'personId': int.tryParse(personID) ?? personID,
+      'moduleId': int.tryParse(moduleID) ?? moduleID,
+      if (gradeBookID != null && gradeBookID.trim().isNotEmpty)
+        'gradeBookId': int.tryParse(gradeBookID) ?? gradeBookID,
+      'grade': grade,
+      'weight': sixtiethWeight,
+      if (semester != null && semester.trim().isNotEmpty) 'semester': semester.trim(),
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+    };
+
+    return _apiClient.post(
+      '/api/gradebook/v1/grade',
+      payload,
+      (json) {
+        if (json is Map<String, dynamic>) {
+          return ExtranetGrade.fromJson(json, fromExtranetApi: true);
+        }
+        return ExtranetGrade(
+          id: 'created-${DateTime.now().microsecondsSinceEpoch}',
+          personID: personID,
+          moduleID: moduleID,
+          gradeBookID: gradeBookID,
+          grade: grade,
+          weight: weight,
+          semester: semester,
+          comment: comment,
+        );
+      },
+    );
+  }
+
   Future<List<ExtranetGradeBook>> fetchGradeBooks(String personID) {
     return _apiClient.get(
       '/api/gradebook/v1/gradebook',

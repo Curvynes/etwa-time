@@ -13,9 +13,11 @@ class DashboardCustomizeSheet extends StatelessWidget {
   const DashboardCustomizeSheet({
     super.key,
     required this.store,
+    this.focusCommuteSection = false,
   });
 
   final AppStore store;
+  final bool focusCommuteSection;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,10 @@ class DashboardCustomizeSheet extends StatelessWidget {
               ),
             ],
           ),
-          body: OverviewSettingsBody(store: store),
+          body: OverviewSettingsBody(
+            store: store,
+            focusCommuteSection: focusCommuteSection,
+          ),
         );
       },
     );
@@ -54,9 +59,11 @@ class OverviewSettingsBody extends StatefulWidget {
   const OverviewSettingsBody({
     super.key,
     required this.store,
+    this.focusCommuteSection = false,
   });
 
   final AppStore store;
+  final bool focusCommuteSection;
 
   @override
   State<OverviewSettingsBody> createState() => _OverviewSettingsBodyState();
@@ -65,6 +72,7 @@ class OverviewSettingsBody extends StatefulWidget {
 enum _RouteEndpoint { home, workplace }
 
 class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
+  final _commuteSectionKey = GlobalKey();
   final _homeStationController = TextEditingController();
   final _workStationController = TextEditingController();
   final _homeCityController = TextEditingController();
@@ -81,6 +89,18 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
   void initState() {
     super.initState();
     _syncControllersFromStore();
+    if (widget.focusCommuteSection) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _commuteSectionKey.currentContext;
+        if (ctx != null && mounted) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 220),
+            alignment: 0.08,
+          );
+        }
+      });
+    }
   }
 
   void _syncControllersFromStore() {
@@ -332,6 +352,7 @@ class _OverviewSettingsBodyState extends State<OverviewSettingsBody> {
   ) {
     final commute = _store.preferences.commute;
     return Column(
+      key: _commuteSectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
