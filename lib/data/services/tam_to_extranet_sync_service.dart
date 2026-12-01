@@ -22,6 +22,24 @@ class ExtranetModuleTarget {
   final String? gradeBookName;
 }
 
+class TamGradeManualOverride {
+  const TamGradeManualOverride({
+    this.target,
+    this.customModuleName,
+    this.weight,
+    this.weightDisplay,
+    this.grade,
+    this.comment,
+  });
+
+  final ExtranetModuleTarget? target;
+  final String? customModuleName;
+  final double? weight;
+  final String? weightDisplay;
+  final double? grade;
+  final String? comment;
+}
+
 class TamSyncCandidate {
   const TamSyncCandidate({
     required this.tamGrade,
@@ -57,12 +75,14 @@ class TamToExtranetPlan {
     required this.ready,
     required this.needsManual,
     this.alreadySynced = const [],
+    this.availableTargets = const [],
     int? alreadySyncedCount,
   }) : _alreadySyncedCount = alreadySyncedCount;
 
   final List<TamSyncCandidate> ready;
   final List<TamSyncCandidate> needsManual;
   final List<TamSyncExistingMatch> alreadySynced;
+  final List<ExtranetModuleTarget> availableTargets;
   final int? _alreadySyncedCount;
 
   int get alreadySyncedCount => _alreadySyncedCount ?? alreadySynced.length;
@@ -93,12 +113,17 @@ abstract final class TamToExtranetMatcher {
     required List<ExtranetGrade> extranetGrades,
     required List<ExtranetGradeBook> gradeBooks,
     Map<String, String> customWeights = const {},
+    Map<String, TamGradeManualOverride> manualOverrides = const {},
   }) {
     final booksById = _gradeBooksById(gradeBooks);
     final targets = _collectTargets(
       extranetGrades: extranetGrades,
       booksById: booksById,
     );
+    final sortedTargets = List<ExtranetModuleTarget>.from(targets)
+      ..sort(
+        (a, b) => a.moduleName.toLowerCase().compareTo(b.moduleName.toLowerCase()),
+      );
 
     // Build consumable multiset of existing Extranet grades so duplicates are matched 1-to-1.
     final remainingExtranet = List<ExtranetGrade>.from(extranetGrades);
@@ -106,7 +131,22 @@ abstract final class TamToExtranetMatcher {
     final ready = <TamSyncCandidate>[];
     final needsManual = <TamSyncCandidate>[];
 
-    for (final tam in tamGrades) {
+    for (final rawTam in tamGrades) {
+      final override = manualOverrides[rawTam.id];
+      final effectiveModuleName =
+          override?.target?.moduleName ??
+          ((override?.customModuleName ?? '').trim().isNotEmpty
+              ? override!.customModuleName!.trim()
+              : rawTam.moduleName);
+      final tam = override == null
+          ? rawTam
+          : rawTam.copyWith(
+              grade: override.grade,
+              comment: override.comment,
+              weight: override.weight,
+              weightDisplay: override.weightDisplay,
+              moduleName: effectiveModuleName,
+            );
       final subjectName = GradeAggregationHelper.subjectName(tam);
       final existingIdx = _findBestExistingMatchIndex(
         tam: tam,
@@ -134,16 +174,37 @@ abstract final class TamToExtranetMatcher {
         uncertainties.add(TamSyncUncertainty.invalidGrade);
       }
 
-      // 2. Match unambiguous Extranet module + gradebook category.
-      final matchedTarget = _matchUniqueTarget(tam: tam, targets: targets);
+      // 2. Match unambiguous Extranet module + gradebook category (or apply user manual fix).
+      ExtranetModuleTarget? matchedTarget = override?.target;
+      if (matchedTarget == null &&
+          (override?.customModuleName ?? '').trim().isNotEmpty) {
+        final customName = override!.customModuleName!.trim();
+        matchedTarget = ExtranetModuleTarget(
+          moduleId: 'custom:$customName',
+          moduleName: customName,
+          moduleNumber: GradeAggregationHelper.extractModuleNumber(customName),
+        );
+      }
+      matchedTarget ??= _matchUniqueTarget(tam: tam, targets: targets);
       if (matchedTarget == null) {
         uncertainties.add(TamSyncUncertainty.unclearCategory);
       }
 
-      // 3. Validate explicit positive weight (custom override or parsed weight).
-      final resolvedWeight = _resolveWeight(tam, customWeights: customWeights);
-      if (resolvedWeight == null) {
+      // 3. Validate explicit positive weight (manual override, custom override, or parsed weight).
+      double? resolvedWeight =
+          (override?.weight != null &&
+                  override!.weight!.isFinite &&
+                  override.weight! > 0)
+              ? override.weight
+              : null;
+      if (resolvedWeight == null &&
+          (override?.weightDisplay ?? '').trim().isNotEmpty) {
+        resolvedWeight = GradeWeight.parse(override!.weightDisplay!.trim());
+      }
+      resolvedWeight ??= _resolveWeight(tam, customWeights: customWeights);
+      if (resolvedWeight == null || !resolvedWeight.isFinite || resolvedWeight <= 0) {
         uncertainties.add(TamSyncUncertainty.missingWeight);
+        resolvedWeight = null;
       }
 
       final candidate = TamSyncCandidate(
@@ -165,6 +226,7 @@ abstract final class TamToExtranetMatcher {
       ready: ready,
       needsManual: needsManual,
       alreadySynced: alreadySynced,
+      availableTargets: sortedTargets,
     );
   }
 

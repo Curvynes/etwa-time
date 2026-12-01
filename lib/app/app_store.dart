@@ -2460,13 +2460,61 @@ class AppStore extends ChangeNotifier {
 
   // MARK: - Web Fallbacks
 
-  TamToExtranetPlan analyzeTamToExtranetGrades() {
+  TamToExtranetPlan analyzeTamToExtranetGrades({
+    Map<String, TamGradeManualOverride> manualOverrides = const {},
+  }) {
     return TamToExtranetMatcher.analyze(
       tamGrades: _tamImportedGrades,
       extranetGrades: _extranetSnapshot?.grades ?? const [],
       gradeBooks: _extranetSnapshot?.gradeBooks ?? const [],
       customWeights: _preferences.customWeightsByGradeID,
+      manualOverrides: manualOverrides,
     );
+  }
+
+  /// Refreshes Extranet grades live and returns only the selected candidates that do not
+  /// yet exist in Extranet so WebView automation never re-enters duplicates.
+  Future<({List<TamSyncCandidate> toSubmit, List<TamSyncCandidate> skippedExisting})>
+      filterNewTamCandidatesForWebSync(
+    List<TamSyncCandidate> candidates, {
+    Map<String, TamGradeManualOverride> manualOverrides = const {},
+  }) async {
+    await refreshExtranetGradesForSync();
+    final currentSnapshotGrades = List<ExtranetGrade>.from(
+      _extranetSnapshot?.grades ?? const [],
+    );
+    final currentGradeBooks = _extranetSnapshot?.gradeBooks ?? const [];
+    final preflightPlan = TamToExtranetMatcher.analyze(
+      tamGrades: _tamImportedGrades,
+      extranetGrades: currentSnapshotGrades,
+      gradeBooks: currentGradeBooks,
+      customWeights: _preferences.customWeightsByGradeID,
+      manualOverrides: manualOverrides,
+    );
+    final alreadyPresentIds = preflightPlan.alreadySynced
+        .map((m) => m.tamGrade.id)
+        .toSet();
+    final trackedTamIds = _tamImportedGrades.map((g) => g.id).toSet();
+    final seenQueuedIds = <String>{};
+
+    final toSubmit = <TamSyncCandidate>[];
+    final skippedExisting = <TamSyncCandidate>[];
+    for (final c in candidates) {
+      final isAlreadyInExtranet = alreadyPresentIds.contains(c.tamGrade.id) ||
+          (!trackedTamIds.contains(c.tamGrade.id) &&
+              TamToExtranetMatcher.existsInExtranet(
+                tam: c.tamGrade,
+                extranetGrades: currentSnapshotGrades,
+                gradeBooks: currentGradeBooks,
+                customWeights: _preferences.customWeightsByGradeID,
+              ));
+      if (isAlreadyInExtranet || !seenQueuedIds.add(c.tamGrade.id)) {
+        skippedExisting.add(c);
+      } else {
+        toSubmit.add(c);
+      }
+    }
+    return (toSubmit: toSubmit, skippedExisting: skippedExisting);
   }
 
   /// Refreshes gradebooks and grades directly from Extranet before checking or writing TAM grades.
@@ -2594,7 +2642,7 @@ class AppStore extends ChangeNotifier {
     return results;
   }
 
-  void openExtranetGradeBookWeb() {
+  Uri get extranetGradeBookUri {
     final relative = _extranetSnapshot?.profile?.gradebookURL;
     final String urlString;
     if (relative != null && relative.isNotEmpty) {
@@ -2611,15 +2659,19 @@ class AppStore extends ChangeNotifier {
     }
 
     final url = Uri.tryParse(urlString);
-    if (url == null ||
-        (url.scheme.toLowerCase() != 'https' &&
-            url.scheme.toLowerCase() != 'http')) {
-      return;
+    if (url != null &&
+        (url.scheme.toLowerCase() == 'https' ||
+            url.scheme.toLowerCase() == 'http')) {
+      return url;
     }
+    return Uri.parse('https://extranet.bbcag.ch/gradebook/show/my');
+  }
+
+  void openExtranetGradeBookWeb() {
     _activeWebDestination = WebFallbackDestination(
       title: 'GradeBook',
       sourceLabel: 'Extranet Web View',
-      url: url,
+      url: extranetGradeBookUri,
     );
     _notify();
   }

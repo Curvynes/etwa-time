@@ -168,6 +168,11 @@ class _AuthenticatedWebViewSheetState extends State<AuthenticatedWebViewSheet> {
           Expanded(
             child: IsolatedWebView(
               controller: _controller,
+              profileName: widget.destination.sourceLabel
+                      .toLowerCase()
+                      .contains('extranet')
+                  ? 'extranet'
+                  : null,
               initialUrl: widget.destination.url.toString(),
               onPageStarted: (url) {
                 if (!mounted) return;

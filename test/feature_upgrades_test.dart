@@ -1388,7 +1388,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.14 (14), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.15 (15), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1484,8 +1484,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.14 (14)');
-      expect(find.text('1.0.0-beta.14 (14)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.15 (15)');
+      expect(find.text('1.0.0-beta.15 (15)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1795,8 +1795,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.14');
-      expect(decoded['appVersion'], '1.0.0-beta.14');
+      expect(AppVersion.versionName, '1.0.0-beta.15');
+      expect(decoded['appVersion'], '1.0.0-beta.15');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -3339,9 +3339,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Auf eigene Gefahr'), findsOneWidget);
-      expect(find.text('1 Noten ins Extranet eintragen'), findsOneWidget);
+      expect(find.text('1 Noten per WebView eintragen'), findsOneWidget);
       final submitBtn = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, '1 Noten ins Extranet eintragen'),
+        find.widgetWithText(FilledButton, '1 Noten per WebView eintragen'),
       );
       expect(submitBtn.onPressed, isNull);
 
@@ -3349,7 +3349,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final enabledBtn = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, '1 Noten ins Extranet eintragen'),
+        find.widgetWithText(FilledButton, '1 Noten per WebView eintragen'),
       );
       expect(enabledBtn.onPressed, isNotNull);
       expect(find.text('Gewichtung fehlt'), findsOneWidget);
@@ -3844,6 +3844,202 @@ void main() {
 
       expect(store.preferences.enableTamToExtranetAutoTransfer, isTrue);
       expect(tester.takeException(), isNull);
+    });
+
+    test('TamToExtranetMatcher applies manual overrides and lists availableTargets sorted alphabetically', () {
+      const books = [
+        ExtranetGradeBook(id: 'gb-voc', name: 'Berufsschule'),
+        ExtranetGradeBook(id: 'gb-bms', name: 'BMS'),
+      ];
+      final extranetGrades = [
+        ExtranetGrade(
+          id: 'ex-m241',
+          moduleID: '241',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 241: Betriebssysteme',
+          institutionName: 'Berufsschule',
+          grade: 4.5,
+          weight: 1.0,
+        ),
+        ExtranetGrade(
+          id: 'ex-bio',
+          moduleID: '900',
+          gradeBookID: 'gb-bms',
+          moduleName: 'Chemie',
+          institutionName: 'BMS',
+          grade: 5.0,
+          weight: 1.0,
+        ),
+      ];
+      final tamUncertain = ExtranetGrade(
+        id: 'tam-u1',
+        moduleName: 'Naturwissenschaften',
+        institutionName: 'BMS · BMZ',
+        grade: 5.25,
+        weight: null,
+        comment: 'Probe',
+      );
+
+      final beforeFix = TamToExtranetMatcher.analyze(
+        tamGrades: [tamUncertain],
+        extranetGrades: extranetGrades,
+        gradeBooks: books,
+      );
+      expect(beforeFix.availableTargets.map((t) => t.moduleName).toList(), [
+        'Chemie',
+        'Modul 241: Betriebssysteme',
+      ]);
+      expect(beforeFix.ready, isEmpty);
+      expect(beforeFix.needsManual, hasLength(1));
+
+      final chemieTarget = beforeFix.availableTargets.first;
+      final afterFix = TamToExtranetMatcher.analyze(
+        tamGrades: [tamUncertain],
+        extranetGrades: extranetGrades,
+        gradeBooks: books,
+        manualOverrides: {
+          'tam-u1': TamGradeManualOverride(
+            target: chemieTarget,
+            weightDisplay: '0.5',
+            grade: 5.5,
+            comment: 'Chemie Probe 1',
+          ),
+        },
+      );
+
+      expect(afterFix.needsManual, isEmpty);
+      expect(afterFix.ready, hasLength(1));
+      expect(afterFix.ready.single.target?.moduleId, '900');
+      expect(afterFix.ready.single.resolvedWeight, 0.5);
+      expect(afterFix.ready.single.tamGrade.grade, 5.5);
+      expect(afterFix.ready.single.tamGrade.comment, 'Chemie Probe 1');
+    });
+
+    testWidgets('TamExtranetSyncSheet Fix editor fixes uncertain exam in-app and promotes it to Ready', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final tamNoWeight = ExtranetGrade(
+        id: 'tam-fix-1',
+        moduleName: 'M241 Betriebssysteme',
+        institutionName: 'Berufsschule · TBZ',
+        grade: 5.25,
+        weight: null,
+        comment: 'LB1',
+      );
+      final extranetGrades = [
+        ExtranetGrade(
+          id: 'ex-241',
+          moduleID: '241',
+          gradeBookID: 'gb-voc',
+          moduleName: 'Modul 241: Betriebssysteme',
+          institutionName: 'Berufsschule',
+          grade: 4.5,
+          weight: 1.0,
+        ),
+      ];
+      const books = [
+        ExtranetGradeBook(id: 'gb-voc', name: 'Berufsschule'),
+      ];
+
+      final cache = LocalCacheStore(
+        directory: Directory.systemTemp.createTempSync('bbc_tam_fix_ui_'),
+        enablePlatformChannels: false,
+      );
+      final store = _createTestStore(cacheStore: cache);
+      addTearDown(store.dispose);
+      await tester.runAsync(() async {
+        await cache.saveExtranetSnapshot(
+          ExtranetDashboardSnapshot(grades: extranetGrades, gradeBooks: books),
+        );
+        await cache.save<List<ExtranetGrade>>(
+          AppCacheKey.tamImportedGrades,
+          [tamNoWeight],
+          (l) => l.map((e) => e.toJson()).toList(),
+        );
+        await store.bootstrap();
+      });
+
+      await tester.pumpWidget(_wrapWithApp(TamExtranetSyncSheet(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gewichtung fehlt'), findsOneWidget);
+      expect(find.text('Korrigieren'), findsOneWidget);
+
+      await tester.tap(find.text('Korrigieren'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Prüfung zuordnen'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, '0.5'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Übernehmen'));
+      await tester.pumpAndSettle();
+
+      // Fixed item should promote into Ready with updated WebView transfer button count
+      expect(find.text('Gewichtung fehlt'), findsNothing);
+      expect(find.text('1 Noten per WebView eintragen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('ExtranetWebViewAutomation builds normalized payloads and parses JS fill results cleanly', () {
+      final candidate = TamSyncCandidate(
+        tamGrade: ExtranetGrade(
+          id: 'tam-web-1',
+          moduleName: 'M162 - Daten',
+          grade: 5.5,
+          weight: 0.5,
+          semester: 'S2',
+          comment: 'Prüfung SQL',
+          createdAt: DateTime.utc(2026, 11, 20, 12, 0),
+        ),
+        subjectName: 'M162 - Daten',
+        target: const ExtranetModuleTarget(
+          moduleId: '162',
+          moduleName: 'Modul 162: Daten analysieren',
+          moduleNumber: '162',
+          gradeBookId: 'gb-voc',
+          gradeBookName: 'Berufsschule',
+        ),
+        resolvedWeight: 0.5,
+        uncertainties: const [],
+      );
+
+      final payload = ExtranetWebViewAutomation.buildPayload(
+        candidate,
+        autoSubmit: true,
+      );
+      expect(payload['moduleNumber'], '162');
+      expect(payload['grade'], '5.5');
+      expect(payload['weightDisplay'], '0.5');
+      expect(payload['dateIso'], '2026-11-20');
+      expect(payload['dateSwiss'], '20.11.2026');
+      expect(payload['autoSubmit'], isTrue);
+
+      final submitted = ExtranetWebFillResult.fromJsResult({
+        'status': 'submitted',
+        'filledFields': ['grade', 'weight', 'comment'],
+      });
+      expect(submitted.status, ExtranetWebFillStatus.submitted);
+      expect(submitted.filledFields, ['grade', 'weight', 'comment']);
+
+      final manualSave = ExtranetWebFillResult.fromJsResult({
+        'status': 'filledNeedsSave',
+        'filledFields': ['grade'],
+      });
+      expect(manualSave.status, ExtranetWebFillStatus.filledNeedsSave);
+
+      final login = ExtranetWebFillResult.fromJsResult({'status': 'needsLogin'});
+      expect(login.status, ExtranetWebFillStatus.needsLogin);
+
+      expect(
+        ExtranetWebViewAutomation.parsePageState({'state': 'gradeBookReady'}),
+        ExtranetWebPageState.gradeBookReady,
+      );
+      expect(
+        ExtranetWebViewAutomation.parsePageState({'state': 'needsLogin'}),
+        ExtranetWebPageState.needsLogin,
+      );
     });
   });
 }

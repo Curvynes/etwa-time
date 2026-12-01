@@ -11,6 +11,7 @@ export 'services/device_calendar_service.dart';
 export 'services/extranet_api_client.dart';
 export 'services/extranet_auth_service.dart';
 export 'services/extranet_service.dart';
+export 'services/extranet_webview_automation.dart';
 export 'services/file_download_service.dart';
 export 'services/ics_feed_service.dart';
 export 'services/moodle_api_client.dart';

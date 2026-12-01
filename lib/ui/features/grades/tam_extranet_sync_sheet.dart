@@ -7,9 +7,10 @@ import '../../../core/core.dart';
 import '../../../data/data.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
+import 'extranet_webview_grade_sync_page.dart';
 
-/// Modal sheet reviewing TAM grades ready for automatic Extranet entry (at user's own risk)
-/// vs. uncertain grades needing manual entry, with live duplicate checking against Extranet.
+/// Modal sheet reviewing TAM grades ready for Extranet WebView transfer (at user's own risk)
+/// vs. uncertain grades that can be fixed in-app and promoted directly into the WebView queue.
 class TamExtranetSyncSheet extends StatefulWidget {
   const TamExtranetSyncSheet({
     super.key,
@@ -38,6 +39,8 @@ class TamExtranetSyncSheet extends StatefulWidget {
 class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
   final Set<String> _selectedIds = <String>{};
   final Set<String> _deselectedIds = <String>{};
+  final Map<String, TamGradeManualOverride> _manualOverrides =
+      <String, TamGradeManualOverride>{};
   bool _acceptedRisk = false;
   bool _isCheckingExtranet = false;
   bool _isSubmitting = false;
@@ -46,7 +49,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
   @override
   void initState() {
     super.initState();
-    final plan = widget.store.analyzeTamToExtranetGrades();
+    final plan = widget.store.analyzeTamToExtranetGrades(
+      manualOverrides: _manualOverrides,
+    );
     for (final c in plan.ready) {
       _selectedIds.add(c.tamGrade.id);
     }
@@ -60,7 +65,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     setState(() => _isCheckingExtranet = true);
     await widget.store.refreshExtranetGradesForSync();
     if (!mounted) return;
-    final freshPlan = widget.store.analyzeTamToExtranetGrades();
+    final freshPlan = widget.store.analyzeTamToExtranetGrades(
+      manualOverrides: _manualOverrides,
+    );
     final freshReadyIds = freshPlan.ready.map((c) => c.tamGrade.id).toSet();
     setState(() {
       _isCheckingExtranet = false;
@@ -77,7 +84,10 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     final chosen = plan.ready
         .where((c) => _selectedIds.contains(c.tamGrade.id))
         .toList();
-    if (chosen.isEmpty || !_acceptedRisk || _isSubmitting || _isCheckingExtranet) {
+    if (chosen.isEmpty ||
+        !_acceptedRisk ||
+        _isSubmitting ||
+        _isCheckingExtranet) {
       return;
     }
 
@@ -85,18 +95,106 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
       _isSubmitting = true;
       _results = const [];
     });
-    final res = await widget.store.submitTamGradesToExtranet(chosen);
+
+    final filtered = await widget.store.filterNewTamCandidatesForWebSync(
+      chosen,
+      manualOverrides: _manualOverrides,
+    );
     if (!mounted) return;
-    final updatedPlan = widget.store.analyzeTamToExtranetGrades();
-    final updatedReadyIds = updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
+
+    final skippedResults = filtered.skippedExisting
+        .map(
+          (c) => TamGradeSubmitResult(
+            candidate: c,
+            success: false,
+            alreadyExists: true,
+          ),
+        )
+        .toList();
+
+    if (filtered.toSubmit.isEmpty) {
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
+        manualOverrides: _manualOverrides,
+      );
+      final updatedReadyIds =
+          updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
+      setState(() {
+        _isSubmitting = false;
+        _results = skippedResults;
+        _selectedIds.removeWhere((id) => !updatedReadyIds.contains(id));
+      });
+      return;
+    }
+
     setState(() {
       _isSubmitting = false;
-      _results = res;
-      _selectedIds.removeWhere((id) => !updatedReadyIds.contains(id));
-      for (final item in res) {
-        if (item.success || item.alreadyExists) {
+      _results = skippedResults;
+    });
+
+    final summary = await ExtranetWebViewGradeSyncPage.show(
+      context,
+      store: widget.store,
+      candidates: filtered.toSubmit,
+    );
+    if (!mounted) return;
+
+    if (summary != null) {
+      await widget.store.refreshExtranetGradesForSync();
+      if (!mounted) return;
+      final completedResults = filtered.toSubmit
+          .where((c) => summary.completedIds.contains(c.tamGrade.id))
+          .map((c) => TamGradeSubmitResult(candidate: c, success: true))
+          .toList();
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
+        manualOverrides: _manualOverrides,
+      );
+      final updatedReadyIds =
+          updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
+      setState(() {
+        _results = [...skippedResults, ...completedResults];
+        _selectedIds.removeWhere((id) => !updatedReadyIds.contains(id));
+        for (final id in summary.completedIds) {
+          _selectedIds.remove(id);
+        }
+        for (final item in skippedResults) {
           _selectedIds.remove(item.candidate.tamGrade.id);
         }
+      });
+    }
+  }
+
+  Future<void> _showFixCandidateDialog(
+    TamSyncCandidate candidate,
+    List<ExtranetModuleTarget> availableTargets,
+  ) async {
+    final override = await showDialog<TamGradeManualOverride>(
+      context: context,
+      builder: (_) => _FixCandidateDialog(
+        language: widget.store.preferences.language,
+        candidate: candidate,
+        availableTargets: availableTargets,
+        existingOverride: _manualOverrides[candidate.tamGrade.id],
+      ),
+    );
+    if (override == null || !mounted) return;
+
+    final weightStr = (override.weightDisplay ?? '').trim();
+    if (weightStr.isNotEmpty && GradeWeight.parse(weightStr) != null) {
+      widget.store.updatePreferences((prefs) {
+        prefs.customWeightsByGradeID[candidate.tamGrade.id] = weightStr;
+      });
+    }
+
+    setState(() {
+      _manualOverrides[candidate.tamGrade.id] = override;
+      _deselectedIds.remove(candidate.tamGrade.id);
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
+        manualOverrides: _manualOverrides,
+      );
+      final nowReady = updatedPlan.ready
+          .any((c) => c.tamGrade.id == candidate.tamGrade.id);
+      if (nowReady) {
+        _selectedIds.add(candidate.tamGrade.id);
       }
     });
   }
@@ -117,7 +215,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     final c = context.bbcColors;
     final l10n = L10n(widget.store.preferences.language);
     final isDe = widget.store.preferences.language == AppLanguage.german;
-    final plan = widget.store.analyzeTamToExtranetGrades();
+    final plan = widget.store.analyzeTamToExtranetGrades(
+      manualOverrides: _manualOverrides,
+    );
     final selectedReadyCount = plan.ready
         .where((item) => _selectedIds.contains(item.tamGrade.id))
         .length;
@@ -290,7 +390,8 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                                   subtitle: Text(
                                     [
                                       plan.ready[i].target?.moduleName ?? '',
-                                      if ((plan.ready[i].target?.gradeBookName ?? '')
+                                      if ((plan.ready[i].target?.gradeBookName ??
+                                              '')
                                           .isNotEmpty)
                                         plan.ready[i].target!.gradeBookName!,
                                       '${isDe ? 'Gewicht' : 'Weight'} ${GradeWeight.format(plan.ready[i].resolvedWeight!)}',
@@ -299,16 +400,38 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                                       color: c.inkSecondary,
                                     ),
                                   ),
-                                  secondary: Text(
-                                    plan.ready[i].tamGrade.grade
-                                        .toStringAsFixed(2),
-                                    style: BbcTypography.tabular(
-                                      BbcTypography.cardTitle.copyWith(
-                                        color: plan.ready[i].tamGrade.grade >= 4.0
-                                            ? c.positive
-                                            : c.critical,
+                                  secondary: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        plan.ready[i].tamGrade.grade
+                                            .toStringAsFixed(2),
+                                        style: BbcTypography.tabular(
+                                          BbcTypography.cardTitle.copyWith(
+                                            color: plan.ready[i].tamGrade.grade >=
+                                                    4.0
+                                                ? c.positive
+                                                : c.critical,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      IconButton(
+                                        tooltip: l10n.tamFixGradeButton,
+                                        onPressed: _isSubmitting
+                                            ? null
+                                            : () => unawaited(
+                                                  _showFixCandidateDialog(
+                                                    plan.ready[i],
+                                                    plan.availableTargets,
+                                                  ),
+                                                ),
+                                        icon: Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                          color: c.inkSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 if (i < plan.ready.length - 1)
@@ -324,7 +447,8 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                           activeColor: c.warning,
                           onChanged: _isSubmitting
                               ? null
-                              : (v) => setState(() => _acceptedRisk = v == true),
+                              : (v) =>
+                                  setState(() => _acceptedRisk = v == true),
                           title: Text(
                             l10n.tamExtranetRiskCheckbox,
                             style: BbcTypography.captionBold.copyWith(
@@ -350,9 +474,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.upload_rounded, size: 18),
+                              : const Icon(Icons.auto_fix_high_rounded, size: 18),
                           label: Text(
-                            l10n.tamExtranetSubmitButton(selectedReadyCount),
+                            l10n.tamWebSyncStartButton(selectedReadyCount),
                           ),
                         ),
                       ],
@@ -367,61 +491,102 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
-                              for (var i = 0; i < plan.needsManual.length; i++) ...[
-                                Padding(
-                                  padding: const EdgeInsets.all(BbcSpacing.md),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              plan.needsManual[i].subjectName,
-                                              style: BbcTypography.bodyMedium
-                                                  .copyWith(color: c.inkPrimary),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              plan.needsManual[i].uncertainties
-                                                  .map((u) =>
-                                                      _uncertaintyLabel(u, isDe))
-                                                  .join(' · '),
-                                              style: BbcTypography.caption
-                                                  .copyWith(color: c.warning),
-                                            ),
-                                            if ((plan.needsManual[i].tamGrade
-                                                        .comment ??
-                                                    '')
-                                                .trim()
-                                                .isNotEmpty)
+                              for (var i = 0;
+                                  i < plan.needsManual.length;
+                                  i++) ...[
+                                InkWell(
+                                  onTap: () => unawaited(
+                                    _showFixCandidateDialog(
+                                      plan.needsManual[i],
+                                      plan.availableTargets,
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(BbcSpacing.md),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
                                               Text(
-                                                plan.needsManual[i].tamGrade
-                                                    .comment!,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: BbcTypography.caption
+                                                plan.needsManual[i].subjectName,
+                                                style: BbcTypography.bodyMedium
                                                     .copyWith(
-                                                  color: c.inkTertiary,
+                                                  color: c.inkPrimary,
                                                 ),
                                               ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: BbcSpacing.sm),
-                                      Text(
-                                        plan.needsManual[i].tamGrade.grade
-                                            .toStringAsFixed(2),
-                                        style: BbcTypography.tabular(
-                                          BbcTypography.cardTitle.copyWith(
-                                            color: c.inkPrimary,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                plan.needsManual[i].uncertainties
+                                                    .map((u) =>
+                                                        _uncertaintyLabel(
+                                                          u,
+                                                          isDe,
+                                                        ))
+                                                    .join(' · '),
+                                                style: BbcTypography.caption
+                                                    .copyWith(color: c.warning),
+                                              ),
+                                              if ((plan.needsManual[i].tamGrade
+                                                          .comment ??
+                                                      '')
+                                                  .trim()
+                                                  .isNotEmpty)
+                                                Text(
+                                                  plan.needsManual[i].tamGrade
+                                                      .comment!,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: BbcTypography.caption
+                                                      .copyWith(
+                                                    color: c.inkTertiary,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: BbcSpacing.sm),
+                                        Text(
+                                          plan.needsManual[i].tamGrade.grade
+                                              .toStringAsFixed(2),
+                                          style: BbcTypography.tabular(
+                                            BbcTypography.cardTitle.copyWith(
+                                              color: c.inkPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: BbcSpacing.xs),
+                                        OutlinedButton(
+                                          style: BbcButtonStyles.secondary(
+                                            context,
+                                          ).copyWith(
+                                            minimumSize:
+                                                const WidgetStatePropertyAll(
+                                              Size(0, 34),
+                                            ),
+                                            padding:
+                                                const WidgetStatePropertyAll(
+                                              EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 6,
+                                              ),
+                                            ),
+                                          ),
+                                          onPressed: () => unawaited(
+                                            _showFixCandidateDialog(
+                                              plan.needsManual[i],
+                                              plan.availableTargets,
+                                            ),
+                                          ),
+                                          child: Text(l10n.tamFixGradeButton),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 if (i < plan.needsManual.length - 1)
@@ -437,7 +602,8 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                             widget.store.openExtranetGradeBookWeb();
                           },
                           style: BbcButtonStyles.secondary(context),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                          icon:
+                              const Icon(Icons.open_in_new_rounded, size: 16),
                           label: Text(l10n.tamExtranetOpenManualButton),
                         ),
                       ],
@@ -452,7 +618,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
-                              for (var i = 0; i < plan.alreadySynced.length; i++) ...[
+                              for (var i = 0;
+                                  i < plan.alreadySynced.length;
+                                  i++) ...[
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: BbcSpacing.md,
@@ -474,7 +642,9 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
                                             Text(
                                               plan.alreadySynced[i].subjectName,
                                               style: BbcTypography.bodyMedium
-                                                  .copyWith(color: c.inkPrimary),
+                                                  .copyWith(
+                                                color: c.inkPrimary,
+                                              ),
                                             ),
                                             if ((plan.alreadySynced[i].tamGrade
                                                         .comment ??
@@ -522,6 +692,237 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FixCandidateDialog extends StatefulWidget {
+  const _FixCandidateDialog({
+    required this.language,
+    required this.candidate,
+    required this.availableTargets,
+    this.existingOverride,
+  });
+
+  final AppLanguage language;
+  final TamSyncCandidate candidate;
+  final List<ExtranetModuleTarget> availableTargets;
+  final TamGradeManualOverride? existingOverride;
+
+  @override
+  State<_FixCandidateDialog> createState() => _FixCandidateDialogState();
+}
+
+class _FixCandidateDialogState extends State<_FixCandidateDialog> {
+  static const String _customKey = '__custom__';
+  static const List<String> _weightPresets = [
+    '1',
+    '0.5',
+    '0.25',
+    '1/3',
+    '1/20',
+    '2',
+  ];
+
+  late String _selectedTargetKey;
+  late final TextEditingController _customModuleController;
+  late final TextEditingController _weightController;
+  late final TextEditingController _gradeController;
+  late final TextEditingController _commentController;
+
+  String _keyForTarget(ExtranetModuleTarget t) =>
+      '${t.moduleId}|${t.gradeBookId ?? ''}';
+
+  @override
+  void initState() {
+    super.initState();
+    final initialTarget =
+        widget.existingOverride?.target ?? widget.candidate.target;
+    final matchedExisting = initialTarget != null &&
+        widget.availableTargets.any(
+          (t) => _keyForTarget(t) == _keyForTarget(initialTarget),
+        );
+
+    _selectedTargetKey = matchedExisting
+        ? _keyForTarget(initialTarget)
+        : (widget.availableTargets.isNotEmpty ? _customKey : _customKey);
+
+    _customModuleController = TextEditingController(
+      text: widget.existingOverride?.customModuleName ??
+          (matchedExisting ? '' : widget.candidate.subjectName),
+    );
+    final initialWeight = widget.existingOverride?.weightDisplay ??
+        (widget.candidate.resolvedWeight != null
+            ? GradeWeight.format(widget.candidate.resolvedWeight!)
+            : (widget.candidate.tamGrade.weightDisplay ?? ''));
+    _weightController = TextEditingController(text: initialWeight);
+    final initialGrade =
+        widget.existingOverride?.grade ?? widget.candidate.tamGrade.grade;
+    _gradeController = TextEditingController(
+      text: initialGrade.isFinite ? initialGrade.toStringAsFixed(2) : '',
+    );
+    _commentController = TextEditingController(
+      text: widget.existingOverride?.comment ??
+          (widget.candidate.tamGrade.comment ?? ''),
+    );
+  }
+
+  @override
+  void dispose() {
+    _customModuleController.dispose();
+    _weightController.dispose();
+    _gradeController.dispose();
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  ExtranetModuleTarget? get _resolvedTarget {
+    if (_selectedTargetKey == _customKey) return null;
+    for (final t in widget.availableTargets) {
+      if (_keyForTarget(t) == _selectedTargetKey) return t;
+    }
+    return null;
+  }
+
+  bool get _canApply {
+    final parsedGrade =
+        double.tryParse(_gradeController.text.trim().replaceAll(',', '.'));
+    final parsedWeight = GradeWeight.parse(_weightController.text.trim());
+    final hasModule = _resolvedTarget != null ||
+        _customModuleController.text.trim().isNotEmpty;
+    return hasModule &&
+        parsedGrade != null &&
+        parsedGrade >= 1.0 &&
+        parsedGrade <= 6.0 &&
+        parsedWeight != null &&
+        parsedWeight > 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bbcColors;
+    final l10n = L10n(widget.language);
+
+    return AlertDialog(
+      backgroundColor: c.surface,
+      title: Text(
+        l10n.tamFixGradeSheetTitle,
+        style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.availableTargets.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _selectedTargetKey,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.tamFixModuleLabel),
+                items: [
+                  for (final t in widget.availableTargets)
+                    DropdownMenuItem<String>(
+                      value: _keyForTarget(t),
+                      child: Text(
+                        (t.gradeBookName ?? '').isNotEmpty
+                            ? '${t.moduleName} (${t.gradeBookName})'
+                            : t.moduleName,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  DropdownMenuItem<String>(
+                    value: _customKey,
+                    child: Text(l10n.tamFixCustomModuleOption),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() => _selectedTargetKey = v);
+                },
+              ),
+              const SizedBox(height: BbcSpacing.sm),
+            ],
+            if (_selectedTargetKey == _customKey) ...[
+              TextField(
+                controller: _customModuleController,
+                onChanged: (_) => setState(() {}),
+                decoration:
+                    InputDecoration(labelText: l10n.tamFixCustomModuleLabel),
+              ),
+              const SizedBox(height: BbcSpacing.sm),
+            ],
+            TextField(
+              controller: _gradeController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+              decoration:
+                  InputDecoration(labelText: l10n.tamFixGradeValueLabel),
+            ),
+            const SizedBox(height: BbcSpacing.sm),
+            TextField(
+              controller: _weightController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l10n.weightLabel,
+                helperText: l10n.weightExamples,
+              ),
+            ),
+            const SizedBox(height: BbcSpacing.xs),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final preset in _weightPresets)
+                  ChoiceChip(
+                    label: Text(preset),
+                    selected: _weightController.text.trim() == preset,
+                    onSelected: (_) {
+                      setState(() => _weightController.text = preset);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: BbcSpacing.sm),
+            TextField(
+              controller: _commentController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: l10n.tamFixCommentLabel),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          style: BbcButtonStyles.compactPrimary(context),
+          onPressed: _canApply
+              ? () {
+                  final rawWeight = _weightController.text.trim();
+                  final parsedWeight = GradeWeight.parse(rawWeight);
+                  final parsedGrade = double.tryParse(
+                    _gradeController.text.trim().replaceAll(',', '.'),
+                  );
+                  Navigator.of(context).pop(
+                    TamGradeManualOverride(
+                      target: _resolvedTarget,
+                      customModuleName: _selectedTargetKey == _customKey
+                          ? _customModuleController.text.trim()
+                          : null,
+                      weight: parsedWeight,
+                      weightDisplay: rawWeight,
+                      grade: parsedGrade,
+                      comment: _commentController.text.trim(),
+                    ),
+                  );
+                }
+              : null,
+          child: Text(l10n.tamFixApplyButton),
+        ),
+      ],
     );
   }
 }

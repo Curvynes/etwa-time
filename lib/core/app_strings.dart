@@ -623,6 +623,46 @@ class L10n {
         'Auf eigene Gefahr aktivieren',
         'Enable at my own risk',
       );
+  String get tamFixGradeButton => _t('Korrigieren', 'Fix');
+  String get tamFixGradeSheetTitle =>
+      _t('Prüfung zuordnen', 'Fix exam details');
+  String get tamFixModuleLabel =>
+      _t('Extranet-Modul / Fach', 'Extranet module / subject');
+  String get tamFixCustomModuleLabel =>
+      _t('Eigenes Modul / Fachname', 'Custom module / subject name');
+  String get tamFixCustomModuleOption =>
+      _t('Anderes Fach eingeben', 'Enter custom subject');
+  String get tamFixGradeValueLabel =>
+      _t('Note (1.0 - 6.0)', 'Grade (1.0 - 6.0)');
+  String get tamFixCommentLabel =>
+      _t('Prüfung / Kommentar', 'Exam / comment');
+  String get tamFixApplyButton => _t('Übernehmen', 'Apply');
+  String get tamWebSyncTitle =>
+      _t('Extranet Web-Übertragung', 'Extranet Web Transfer');
+  String tamWebSyncStartButton(int count) => _t(
+        '$count Noten per WebView eintragen',
+        'Enter $count grades via WebView',
+      );
+  String get tamWebSyncAutoSaveLabel => _t('Auto-Speichern', 'Auto-save');
+  String get tamWebSyncFillNowButton => _t('Ausfüllen', 'Auto-fill');
+  String get tamWebSyncMarkDoneButton => _t('Weiter', 'Next');
+  String get tamWebSyncSkipButton => _t('Überspringen', 'Skip');
+  String get tamWebSyncLoginPrompt => _t(
+        'Bitte melde dich kurz im Extranet an. Danach geht es automatisch weiter.',
+        'Please sign in to Extranet briefly. Automation resumes automatically afterwards.',
+      );
+  String get tamWebSyncFilledManualSave => _t(
+        'Formular ausgefüllt. Prüfe kurz und tippe im Extranet auf Speichern, dann auf Weiter.',
+        'Form filled. Review briefly and tap Save in Extranet, then tap Next.',
+      );
+  String get tamWebSyncOpenModuleHint => _t(
+        'Modul nicht automatisch gefunden. Tippe das Fach unten im Extranet an und drücke Ausfüllen.',
+        'Module not found automatically. Tap the subject in Extranet below, then press Auto-fill.',
+      );
+  String tamWebSyncCompletedSummary(int count) => _t(
+        '$count Noten im WebView verarbeitet. Extranet wird abgeglichen...',
+        '$count grades processed in WebView. Syncing with Extranet...',
+      );
   String get onboardingNext => _t('Weiter', 'Next');
   String get onboardingBack => _t('Zurück', 'Back');
   String get onboardingFinish =>

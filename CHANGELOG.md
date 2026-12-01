@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-beta.15
+- Added in-app fixing (`Korrigieren / Fix`) inside `TamExtranetSyncSheet` so uncertain TAM exams (unclear module/category, missing weight, or grade adjustment) can be fixed right in the app and promoted into the transfer queue.
+- Replaced API-only TAM -> Extranet grade submission with an in-app Extranet WebView automation workflow (`ExtranetWebViewGradeSyncPage` + `ExtranetWebViewAutomation`) that fills Extranet GradeBook forms via JavaScript DOM automation and optionally auto-saves, with no write API required.
+
 ## 1.0.0-beta.14
 - Fixed `PathNotFoundException` (`extranet_snapshot_v1.json`) caused by concurrent cache writes between the foreground app and background refresh worker by switching to isolate-unique temp files and atomic rename-first writes, plus serialized cache removal.
 - Added an explicit opt-in toggle and dedicated full-screen disclaimer page (`TamAutoTransferDisclaimerPage`) before enabling TAM -> Extranet automatic grade transfer, clearly stating that the developer does not condone anything that happens or accept responsibility if anything breaks.
