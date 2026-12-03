@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-beta.16
+- Upgraded Extranet WebView grade automation (`ExtranetWebViewAutomation` + `ExtranetWebViewGradeSyncPage`) to handle BBCAG Extranet's cross-origin `legacy.extranet.bbcag.ch` iframe architecture, wait for `compatAuthService` iframe activation, follow legacy add-grade links cleanly (`navigateTo`), and support module dropdowns and sixtieth/fraction/percentage weight selects.
+- Extracted shared `TamGradeFixDialog` with persisted store overrides (`AppStore.setTamSyncManualOverride`) including module, weight, grade, comment, date, and semester editing from both the review sheet and inside the live WebView workflow.
+
 ## 1.0.0-beta.15
 - Added in-app fixing (`Korrigieren / Fix`) inside `TamExtranetSyncSheet` so uncertain TAM exams (unclear module/category, missing weight, or grade adjustment) can be fixed right in the app and promoted into the transfer queue.
 - Replaced API-only TAM -> Extranet grade submission with an in-app Extranet WebView automation workflow (`ExtranetWebViewGradeSyncPage` + `ExtranetWebViewAutomation`) that fills Extranet GradeBook forms via JavaScript DOM automation and optionally auto-saves, with no write API required.

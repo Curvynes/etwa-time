@@ -663,6 +663,16 @@ class L10n {
         '$count Noten im WebView verarbeitet. Extranet wird abgeglichen...',
         '$count grades processed in WebView. Syncing with Extranet...',
       );
+  String get tamFixDateLabel => _t('Datum (TT.MM.JJJJ)', 'Date (DD.MM.YYYY)');
+  String get tamFixSemesterLabel => _t('Semester (optional)', 'Semester (optional)');
+  String get tamWebSyncOpeningGradebook => _t(
+        'Öffne Extranet Notenbuch...',
+        'Opening Extranet GradeBook...',
+      );
+  String tamWebSyncFilledFields(String fields) => _t(
+        'Ausgefüllt: $fields',
+        'Filled: $fields',
+      );
   String get onboardingNext => _t('Weiter', 'Next');
   String get onboardingBack => _t('Zurück', 'Back');
   String get onboardingFinish =>

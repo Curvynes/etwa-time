@@ -7,6 +7,7 @@ import '../../../core/core.dart';
 import '../../../data/data.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
+import 'tam_grade_fix_dialog.dart';
 
 class ExtranetWebSyncSummary {
   const ExtranetWebSyncSummary({
@@ -18,23 +19,27 @@ class ExtranetWebSyncSummary {
   final Set<String> skippedIds;
 }
 
-/// Full-screen authenticated WebView automation workflow that logs into Extranet if needed,
-/// navigates the student's GradeBook, fills grade forms via JavaScript DOM automation, and
-/// walks sequentially through all queued TAM grades without requiring a write REST API.
+/// Full-screen authenticated WebView automation workflow that signs into Extranet if needed,
+/// breaks out of the Angular cross-origin `legacy.extranet.bbcag.ch` iframe, follows full-page
+/// links or opens inline modals, fills grade forms via JS DOM automation, and steps sequentially
+/// through all queued TAM grades without requiring a write REST API.
 class ExtranetWebViewGradeSyncPage extends StatefulWidget {
   const ExtranetWebViewGradeSyncPage({
     super.key,
     required this.store,
     required this.candidates,
+    this.availableTargets = const [],
   });
 
   final AppStore store;
   final List<TamSyncCandidate> candidates;
+  final List<ExtranetModuleTarget> availableTargets;
 
   static Future<ExtranetWebSyncSummary?> show(
     BuildContext context, {
     required AppStore store,
     required List<TamSyncCandidate> candidates,
+    List<ExtranetModuleTarget> availableTargets = const [],
   }) {
     return Navigator.of(context).push<ExtranetWebSyncSummary>(
       MaterialPageRoute<ExtranetWebSyncSummary>(
@@ -42,6 +47,7 @@ class ExtranetWebViewGradeSyncPage extends StatefulWidget {
         builder: (_) => ExtranetWebViewGradeSyncPage(
           store: store,
           candidates: candidates,
+          availableTargets: availableTargets,
         ),
       ),
     );
@@ -55,10 +61,13 @@ class ExtranetWebViewGradeSyncPage extends StatefulWidget {
 class _ExtranetWebViewGradeSyncPageState
     extends State<ExtranetWebViewGradeSyncPage> {
   final IsolatedWebViewController _controller = IsolatedWebViewController();
+  late final List<TamSyncCandidate> _queue;
   final Set<String> _completedIds = <String>{};
   final Set<String> _skippedIds = <String>{};
+  final Set<String> _loadedLegacyUrls = <String>{};
 
   int _currentIndex = 0;
+  int _hopsForCurrent = 0;
   bool _autoSubmit = true;
   bool _isPageLoading = true;
   bool _isRunningAutomation = false;
@@ -67,10 +76,16 @@ class _ExtranetWebViewGradeSyncPageState
   bool _statusIsError = false;
   String? _loadError;
 
-  bool get _isFinished => _currentIndex >= widget.candidates.length;
+  @override
+  void initState() {
+    super.initState();
+    _queue = List<TamSyncCandidate>.from(widget.candidates);
+  }
+
+  bool get _isFinished => _currentIndex >= _queue.length;
 
   TamSyncCandidate? get _currentCandidate =>
-      _isFinished ? null : widget.candidates[_currentIndex];
+      _isFinished ? null : _queue[_currentIndex];
 
   @override
   void dispose() {
@@ -92,6 +107,8 @@ class _ExtranetWebViewGradeSyncPageState
       _loadError = null;
       _isPageLoading = true;
       _attemptedForCurrentPage = false;
+      _isRunningAutomation = false;
+      _hopsForCurrent = 0;
     });
     if (_controller.isAttached) {
       final current = await _controller.getCurrentUrl();
@@ -104,6 +121,50 @@ class _ExtranetWebViewGradeSyncPageState
     }
   }
 
+  Future<void> _editCurrentCandidate() async {
+    final current = _currentCandidate;
+    if (current == null || _isRunningAutomation) return;
+
+    final existingOverride =
+        widget.store.tamSyncManualOverrides[current.tamGrade.id];
+    final override = await TamGradeFixDialog.show(
+      context,
+      language: widget.store.preferences.language,
+      candidate: current,
+      availableTargets: widget.availableTargets,
+      existingOverride: existingOverride,
+    );
+    if (override == null || !mounted) return;
+
+    widget.store.setTamSyncManualOverride(current.tamGrade.id, override);
+    final updatedPlan = widget.store.analyzeTamToExtranetGrades();
+    final updatedCandidate = updatedPlan.ready.firstWhere(
+      (c) => c.tamGrade.id == current.tamGrade.id,
+      orElse: () => TamSyncCandidate(
+        tamGrade: current.tamGrade.copyWith(
+          grade: override.grade,
+          comment: override.comment,
+          weight: override.weight,
+          weightDisplay: override.weightDisplay,
+          createdAt: override.createdAt,
+          semester: override.semester,
+        ),
+        subjectName: override.target?.moduleName ??
+            ((override.customModuleName ?? '').trim().isNotEmpty
+                ? override.customModuleName!.trim()
+                : current.subjectName),
+        target: override.target ?? current.target,
+        resolvedWeight: override.weight ?? current.resolvedWeight,
+        uncertainties: const [],
+      ),
+    );
+
+    setState(() {
+      _queue[_currentIndex] = updatedCandidate;
+      _attemptedForCurrentPage = false;
+    });
+  }
+
   Future<void> _handlePageFinished(String url) async {
     if (!mounted) return;
     setState(() {
@@ -114,32 +175,59 @@ class _ExtranetWebViewGradeSyncPageState
     if (_isFinished || _isRunningAutomation) return;
     final l10n = L10n(widget.store.preferences.language);
 
-    // Wait briefly so SPAs (Angular / Material) finish initial component mount.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted || !_controller.isAttached || _isFinished) return;
-
-    try {
-      final rawState = await _controller.callAsyncJavaScript(
-        ExtranetWebViewAutomation.detectPageStateFunctionBody,
+    // Poll briefly while Angular shell mounts or compatAuthService reveals the legacy iframe.
+    for (var attempt = 0; attempt < 12; attempt++) {
+      await Future<void>.delayed(
+        Duration(milliseconds: attempt == 0 ? 700 : 600),
       );
-      if (!mounted) return;
-      final state = ExtranetWebViewAutomation.parsePageState(rawState);
-      if (state == ExtranetWebPageState.needsLogin) {
-        setState(() {
-          _attemptedForCurrentPage = false;
-          _statusMessage = l10n.tamWebSyncLoginPrompt;
-          _statusIsError = false;
-        });
+      if (!mounted || !_controller.isAttached || _isFinished || _isRunningAutomation) {
         return;
       }
 
-      if (state == ExtranetWebPageState.gradeBookReady &&
-          !_attemptedForCurrentPage) {
-        _attemptedForCurrentPage = true;
-        await _runFillForCurrent();
+      try {
+        final rawProbe = await _controller
+            .callAsyncJavaScript(
+              ExtranetWebViewAutomation.detectPageStateFunctionBody,
+            )
+            .timeout(const Duration(seconds: 12));
+        if (!mounted || _isFinished || _isRunningAutomation) return;
+
+        final probe = ExtranetWebPageProbe.fromJsResult(rawProbe);
+        switch (probe.state) {
+          case ExtranetWebPageState.loading:
+            continue;
+          case ExtranetWebPageState.needsLogin:
+            setState(() {
+              _attemptedForCurrentPage = false;
+              _statusMessage = l10n.tamWebSyncLoginPrompt;
+              _statusIsError = false;
+            });
+            return;
+          case ExtranetWebPageState.legacyIframe:
+            final iframeUrl = probe.iframeUrl;
+            if (iframeUrl != null && _loadedLegacyUrls.add(iframeUrl)) {
+              setState(() {
+                _attemptedForCurrentPage = false;
+                _isPageLoading = true;
+                _statusMessage = l10n.tamWebSyncOpeningGradebook;
+                _statusIsError = false;
+              });
+              await _controller.loadUrl(iframeUrl);
+            }
+            return;
+          case ExtranetWebPageState.gradeBookReady:
+            if (!_attemptedForCurrentPage) {
+              _attemptedForCurrentPage = true;
+              await _runFillForCurrent();
+            }
+            return;
+          case ExtranetWebPageState.unknown:
+            return;
+        }
+      } catch (_) {
+        // Allow manual Auto-fill button if interrupted by navigation or redirect.
+        return;
       }
-    } catch (_) {
-      // Allow manual trigger via Auto-fill button if state probe is interrupted by redirect.
     }
   }
 
@@ -163,13 +251,19 @@ class _ExtranetWebViewGradeSyncPageState
         candidate,
         autoSubmit: _autoSubmit,
       );
-      final rawResult = await _controller.callAsyncJavaScript(
-        ExtranetWebViewAutomation.fillGradeFunctionBody,
-        arguments: payload,
-      );
+      final rawResult = await _controller
+          .callAsyncJavaScript(
+            ExtranetWebViewAutomation.fillGradeFunctionBody,
+            arguments: payload,
+          )
+          .timeout(const Duration(seconds: 12));
       if (!mounted) return;
 
       final result = ExtranetWebFillResult.fromJsResult(rawResult);
+      final fieldsNote = result.filledFields.isNotEmpty
+          ? ' (${l10n.tamWebSyncFilledFields(result.filledFields.join(', '))})'
+          : '';
+
       switch (result.status) {
         case ExtranetWebFillStatus.needsLogin:
           setState(() {
@@ -178,18 +272,38 @@ class _ExtranetWebViewGradeSyncPageState
             _statusMessage = l10n.tamWebSyncLoginPrompt;
             _statusIsError = false;
           });
+        case ExtranetWebFillStatus.navigateTo:
+          final nextUrl = result.nextUrl;
+          if (nextUrl != null && _hopsForCurrent < 3) {
+            _hopsForCurrent++;
+            setState(() {
+              _isRunningAutomation = false;
+              _attemptedForCurrentPage = false;
+              _isPageLoading = true;
+              _statusMessage = l10n.tamWebSyncOpeningGradebook;
+              _statusIsError = false;
+            });
+            await _controller.loadUrl(nextUrl);
+          } else {
+            setState(() {
+              _isRunningAutomation = false;
+              _statusMessage = l10n.tamWebSyncOpenModuleHint;
+              _statusIsError = false;
+            });
+          }
         case ExtranetWebFillStatus.submitted:
           setState(() {
             _completedIds.add(candidate.tamGrade.id);
             _currentIndex++;
+            _hopsForCurrent = 0;
             _isRunningAutomation = false;
             _attemptedForCurrentPage = false;
             _statusIsError = false;
             _statusMessage = _isFinished
                 ? l10n.tamWebSyncCompletedSummary(_completedIds.length)
                 : (isDe
-                    ? 'Gespeichert. Nächste Note wird vorbereitet...'
-                    : 'Saved. Preparing next grade...');
+                    ? 'Gespeichert$fieldsNote. Nächste Note wird vorbereitet...'
+                    : 'Saved$fieldsNote. Preparing next grade...');
           });
           if (!_isFinished) {
             await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -200,7 +314,7 @@ class _ExtranetWebViewGradeSyncPageState
         case ExtranetWebFillStatus.filledNeedsSave:
           setState(() {
             _isRunningAutomation = false;
-            _statusMessage = l10n.tamWebSyncFilledManualSave;
+            _statusMessage = '${l10n.tamWebSyncFilledManualSave}$fieldsNote';
             _statusIsError = false;
           });
         case ExtranetWebFillStatus.moduleNotFound:
@@ -240,6 +354,7 @@ class _ExtranetWebViewGradeSyncPageState
         _skippedIds.add(candidate.tamGrade.id);
       }
       _currentIndex++;
+      _hopsForCurrent = 0;
       _attemptedForCurrentPage = false;
       _isRunningAutomation = false;
       _statusIsError = false;
@@ -256,7 +371,7 @@ class _ExtranetWebViewGradeSyncPageState
     final c = context.bbcColors;
     final l10n = L10n(widget.store.preferences.language);
     final isDe = widget.store.preferences.language == AppLanguage.german;
-    final total = widget.candidates.length;
+    final total = _queue.length;
     final stepNumber = (_currentIndex + 1).clamp(1, total == 0 ? 1 : total);
     final current = _currentCandidate;
 
@@ -354,6 +469,17 @@ class _ExtranetWebViewGradeSyncPageState
                                   ? c.positive
                                   : c.critical,
                             ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.tamFixGradeButton,
+                          onPressed: _isRunningAutomation
+                              ? null
+                              : () => unawaited(_editCurrentCandidate()),
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: c.inkSecondary,
                           ),
                         ),
                       ],
@@ -457,6 +583,7 @@ class _ExtranetWebViewGradeSyncPageState
                   if (!mounted) return;
                   setState(() {
                     _isPageLoading = true;
+                    _isRunningAutomation = false;
                     _loadError = null;
                   });
                 },
@@ -466,6 +593,7 @@ class _ExtranetWebViewGradeSyncPageState
                   if (error.errorCode == -999 || error.errorCode == 102) return;
                   setState(() {
                     _isPageLoading = false;
+                    _isRunningAutomation = false;
                     _loadError = error.description;
                   });
                 },

@@ -8,6 +8,7 @@ import '../../../data/data.dart';
 import '../../../domain/domain.dart';
 import '../../core/ui_core.dart';
 import 'extranet_webview_grade_sync_page.dart';
+import 'tam_grade_fix_dialog.dart';
 
 /// Modal sheet reviewing TAM grades ready for Extranet WebView transfer (at user's own risk)
 /// vs. uncertain grades that can be fixed in-app and promoted directly into the WebView queue.
@@ -39,8 +40,6 @@ class TamExtranetSyncSheet extends StatefulWidget {
 class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
   final Set<String> _selectedIds = <String>{};
   final Set<String> _deselectedIds = <String>{};
-  final Map<String, TamGradeManualOverride> _manualOverrides =
-      <String, TamGradeManualOverride>{};
   bool _acceptedRisk = false;
   bool _isCheckingExtranet = false;
   bool _isSubmitting = false;
@@ -49,9 +48,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
   @override
   void initState() {
     super.initState();
-    final plan = widget.store.analyzeTamToExtranetGrades(
-      manualOverrides: _manualOverrides,
-    );
+    final plan = widget.store.analyzeTamToExtranetGrades();
     for (final c in plan.ready) {
       _selectedIds.add(c.tamGrade.id);
     }
@@ -65,9 +62,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     setState(() => _isCheckingExtranet = true);
     await widget.store.refreshExtranetGradesForSync();
     if (!mounted) return;
-    final freshPlan = widget.store.analyzeTamToExtranetGrades(
-      manualOverrides: _manualOverrides,
-    );
+    final freshPlan = widget.store.analyzeTamToExtranetGrades();
     final freshReadyIds = freshPlan.ready.map((c) => c.tamGrade.id).toSet();
     setState(() {
       _isCheckingExtranet = false;
@@ -98,7 +93,6 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
 
     final filtered = await widget.store.filterNewTamCandidatesForWebSync(
       chosen,
-      manualOverrides: _manualOverrides,
     );
     if (!mounted) return;
 
@@ -113,9 +107,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
         .toList();
 
     if (filtered.toSubmit.isEmpty) {
-      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
-        manualOverrides: _manualOverrides,
-      );
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades();
       final updatedReadyIds =
           updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
       setState(() {
@@ -135,6 +127,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
       context,
       store: widget.store,
       candidates: filtered.toSubmit,
+      availableTargets: plan.availableTargets,
     );
     if (!mounted) return;
 
@@ -145,9 +138,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
           .where((c) => summary.completedIds.contains(c.tamGrade.id))
           .map((c) => TamGradeSubmitResult(candidate: c, success: true))
           .toList();
-      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
-        manualOverrides: _manualOverrides,
-      );
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades();
       final updatedReadyIds =
           updatedPlan.ready.map((c) => c.tamGrade.id).toSet();
       setState(() {
@@ -167,32 +158,22 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     TamSyncCandidate candidate,
     List<ExtranetModuleTarget> availableTargets,
   ) async {
-    final override = await showDialog<TamGradeManualOverride>(
-      context: context,
-      builder: (_) => _FixCandidateDialog(
-        language: widget.store.preferences.language,
-        candidate: candidate,
-        availableTargets: availableTargets,
-        existingOverride: _manualOverrides[candidate.tamGrade.id],
-      ),
+    final override = await TamGradeFixDialog.show(
+      context,
+      language: widget.store.preferences.language,
+      candidate: candidate,
+      availableTargets: availableTargets,
+      existingOverride:
+          widget.store.tamSyncManualOverrides[candidate.tamGrade.id],
     );
     if (override == null || !mounted) return;
 
-    final weightStr = (override.weightDisplay ?? '').trim();
-    if (weightStr.isNotEmpty && GradeWeight.parse(weightStr) != null) {
-      widget.store.updatePreferences((prefs) {
-        prefs.customWeightsByGradeID[candidate.tamGrade.id] = weightStr;
-      });
-    }
-
+    widget.store.setTamSyncManualOverride(candidate.tamGrade.id, override);
     setState(() {
-      _manualOverrides[candidate.tamGrade.id] = override;
       _deselectedIds.remove(candidate.tamGrade.id);
-      final updatedPlan = widget.store.analyzeTamToExtranetGrades(
-        manualOverrides: _manualOverrides,
-      );
-      final nowReady = updatedPlan.ready
-          .any((c) => c.tamGrade.id == candidate.tamGrade.id);
+      final updatedPlan = widget.store.analyzeTamToExtranetGrades();
+      final nowReady =
+          updatedPlan.ready.any((c) => c.tamGrade.id == candidate.tamGrade.id);
       if (nowReady) {
         _selectedIds.add(candidate.tamGrade.id);
       }
@@ -215,9 +196,7 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
     final c = context.bbcColors;
     final l10n = L10n(widget.store.preferences.language);
     final isDe = widget.store.preferences.language == AppLanguage.german;
-    final plan = widget.store.analyzeTamToExtranetGrades(
-      manualOverrides: _manualOverrides,
-    );
+    final plan = widget.store.analyzeTamToExtranetGrades();
     final selectedReadyCount = plan.ready
         .where((item) => _selectedIds.contains(item.tamGrade.id))
         .length;
@@ -692,237 +671,6 @@ class _TamExtranetSyncSheetState extends State<TamExtranetSyncSheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _FixCandidateDialog extends StatefulWidget {
-  const _FixCandidateDialog({
-    required this.language,
-    required this.candidate,
-    required this.availableTargets,
-    this.existingOverride,
-  });
-
-  final AppLanguage language;
-  final TamSyncCandidate candidate;
-  final List<ExtranetModuleTarget> availableTargets;
-  final TamGradeManualOverride? existingOverride;
-
-  @override
-  State<_FixCandidateDialog> createState() => _FixCandidateDialogState();
-}
-
-class _FixCandidateDialogState extends State<_FixCandidateDialog> {
-  static const String _customKey = '__custom__';
-  static const List<String> _weightPresets = [
-    '1',
-    '0.5',
-    '0.25',
-    '1/3',
-    '1/20',
-    '2',
-  ];
-
-  late String _selectedTargetKey;
-  late final TextEditingController _customModuleController;
-  late final TextEditingController _weightController;
-  late final TextEditingController _gradeController;
-  late final TextEditingController _commentController;
-
-  String _keyForTarget(ExtranetModuleTarget t) =>
-      '${t.moduleId}|${t.gradeBookId ?? ''}';
-
-  @override
-  void initState() {
-    super.initState();
-    final initialTarget =
-        widget.existingOverride?.target ?? widget.candidate.target;
-    final matchedExisting = initialTarget != null &&
-        widget.availableTargets.any(
-          (t) => _keyForTarget(t) == _keyForTarget(initialTarget),
-        );
-
-    _selectedTargetKey = matchedExisting
-        ? _keyForTarget(initialTarget)
-        : (widget.availableTargets.isNotEmpty ? _customKey : _customKey);
-
-    _customModuleController = TextEditingController(
-      text: widget.existingOverride?.customModuleName ??
-          (matchedExisting ? '' : widget.candidate.subjectName),
-    );
-    final initialWeight = widget.existingOverride?.weightDisplay ??
-        (widget.candidate.resolvedWeight != null
-            ? GradeWeight.format(widget.candidate.resolvedWeight!)
-            : (widget.candidate.tamGrade.weightDisplay ?? ''));
-    _weightController = TextEditingController(text: initialWeight);
-    final initialGrade =
-        widget.existingOverride?.grade ?? widget.candidate.tamGrade.grade;
-    _gradeController = TextEditingController(
-      text: initialGrade.isFinite ? initialGrade.toStringAsFixed(2) : '',
-    );
-    _commentController = TextEditingController(
-      text: widget.existingOverride?.comment ??
-          (widget.candidate.tamGrade.comment ?? ''),
-    );
-  }
-
-  @override
-  void dispose() {
-    _customModuleController.dispose();
-    _weightController.dispose();
-    _gradeController.dispose();
-    _commentController.dispose();
-    super.dispose();
-  }
-
-  ExtranetModuleTarget? get _resolvedTarget {
-    if (_selectedTargetKey == _customKey) return null;
-    for (final t in widget.availableTargets) {
-      if (_keyForTarget(t) == _selectedTargetKey) return t;
-    }
-    return null;
-  }
-
-  bool get _canApply {
-    final parsedGrade =
-        double.tryParse(_gradeController.text.trim().replaceAll(',', '.'));
-    final parsedWeight = GradeWeight.parse(_weightController.text.trim());
-    final hasModule = _resolvedTarget != null ||
-        _customModuleController.text.trim().isNotEmpty;
-    return hasModule &&
-        parsedGrade != null &&
-        parsedGrade >= 1.0 &&
-        parsedGrade <= 6.0 &&
-        parsedWeight != null &&
-        parsedWeight > 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bbcColors;
-    final l10n = L10n(widget.language);
-
-    return AlertDialog(
-      backgroundColor: c.surface,
-      title: Text(
-        l10n.tamFixGradeSheetTitle,
-        style: BbcTypography.cardTitle.copyWith(color: c.inkPrimary),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.availableTargets.isNotEmpty) ...[
-              DropdownButtonFormField<String>(
-                initialValue: _selectedTargetKey,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.tamFixModuleLabel),
-                items: [
-                  for (final t in widget.availableTargets)
-                    DropdownMenuItem<String>(
-                      value: _keyForTarget(t),
-                      child: Text(
-                        (t.gradeBookName ?? '').isNotEmpty
-                            ? '${t.moduleName} (${t.gradeBookName})'
-                            : t.moduleName,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  DropdownMenuItem<String>(
-                    value: _customKey,
-                    child: Text(l10n.tamFixCustomModuleOption),
-                  ),
-                ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  setState(() => _selectedTargetKey = v);
-                },
-              ),
-              const SizedBox(height: BbcSpacing.sm),
-            ],
-            if (_selectedTargetKey == _customKey) ...[
-              TextField(
-                controller: _customModuleController,
-                onChanged: (_) => setState(() {}),
-                decoration:
-                    InputDecoration(labelText: l10n.tamFixCustomModuleLabel),
-              ),
-              const SizedBox(height: BbcSpacing.sm),
-            ],
-            TextField(
-              controller: _gradeController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {}),
-              decoration:
-                  InputDecoration(labelText: l10n.tamFixGradeValueLabel),
-            ),
-            const SizedBox(height: BbcSpacing.sm),
-            TextField(
-              controller: _weightController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: l10n.weightLabel,
-                helperText: l10n.weightExamples,
-              ),
-            ),
-            const SizedBox(height: BbcSpacing.xs),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final preset in _weightPresets)
-                  ChoiceChip(
-                    label: Text(preset),
-                    selected: _weightController.text.trim() == preset,
-                    onSelected: (_) {
-                      setState(() => _weightController.text = preset);
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: BbcSpacing.sm),
-            TextField(
-              controller: _commentController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: l10n.tamFixCommentLabel),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          style: BbcButtonStyles.compactPrimary(context),
-          onPressed: _canApply
-              ? () {
-                  final rawWeight = _weightController.text.trim();
-                  final parsedWeight = GradeWeight.parse(rawWeight);
-                  final parsedGrade = double.tryParse(
-                    _gradeController.text.trim().replaceAll(',', '.'),
-                  );
-                  Navigator.of(context).pop(
-                    TamGradeManualOverride(
-                      target: _resolvedTarget,
-                      customModuleName: _selectedTargetKey == _customKey
-                          ? _customModuleController.text.trim()
-                          : null,
-                      weight: parsedWeight,
-                      weightDisplay: rawWeight,
-                      grade: parsedGrade,
-                      comment: _commentController.text.trim(),
-                    ),
-                  );
-                }
-              : null,
-          child: Text(l10n.tamFixApplyButton),
-        ),
-      ],
     );
   }
 }

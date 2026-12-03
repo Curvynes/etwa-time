@@ -30,6 +30,8 @@ class TamGradeManualOverride {
     this.weightDisplay,
     this.grade,
     this.comment,
+    this.createdAt,
+    this.semester,
   });
 
   final ExtranetModuleTarget? target;
@@ -38,6 +40,8 @@ class TamGradeManualOverride {
   final String? weightDisplay;
   final double? grade;
   final String? comment;
+  final DateTime? createdAt;
+  final String? semester;
 }
 
 class TamSyncCandidate {
@@ -146,6 +150,8 @@ abstract final class TamToExtranetMatcher {
               weight: override.weight,
               weightDisplay: override.weightDisplay,
               moduleName: effectiveModuleName,
+              createdAt: override.createdAt,
+              semester: override.semester,
             );
       final subjectName = GradeAggregationHelper.subjectName(tam);
       final existingIdx = _findBestExistingMatchIndex(

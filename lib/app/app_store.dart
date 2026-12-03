@@ -2460,15 +2460,41 @@ class AppStore extends ChangeNotifier {
 
   // MARK: - Web Fallbacks
 
+  final Map<String, TamGradeManualOverride> _tamSyncManualOverrides =
+      <String, TamGradeManualOverride>{};
+  Map<String, TamGradeManualOverride> get tamSyncManualOverrides =>
+      Map.unmodifiable(_tamSyncManualOverrides);
+
+  void setTamSyncManualOverride(
+    String gradeId,
+    TamGradeManualOverride override,
+  ) {
+    _tamSyncManualOverrides[gradeId] = override;
+    final weightStr = (override.weightDisplay ?? '').trim();
+    if (weightStr.isNotEmpty && GradeWeight.parse(weightStr) != null) {
+      updatePreferences((prefs) {
+        prefs.customWeightsByGradeID[gradeId] = weightStr;
+      });
+      return;
+    }
+    _notify();
+  }
+
+  void clearTamSyncManualOverride(String gradeId) {
+    if (_tamSyncManualOverrides.remove(gradeId) != null) {
+      _notify();
+    }
+  }
+
   TamToExtranetPlan analyzeTamToExtranetGrades({
-    Map<String, TamGradeManualOverride> manualOverrides = const {},
+    Map<String, TamGradeManualOverride>? manualOverrides,
   }) {
     return TamToExtranetMatcher.analyze(
       tamGrades: _tamImportedGrades,
       extranetGrades: _extranetSnapshot?.grades ?? const [],
       gradeBooks: _extranetSnapshot?.gradeBooks ?? const [],
       customWeights: _preferences.customWeightsByGradeID,
-      manualOverrides: manualOverrides,
+      manualOverrides: manualOverrides ?? _tamSyncManualOverrides,
     );
   }
 
@@ -2477,7 +2503,7 @@ class AppStore extends ChangeNotifier {
   Future<({List<TamSyncCandidate> toSubmit, List<TamSyncCandidate> skippedExisting})>
       filterNewTamCandidatesForWebSync(
     List<TamSyncCandidate> candidates, {
-    Map<String, TamGradeManualOverride> manualOverrides = const {},
+    Map<String, TamGradeManualOverride>? manualOverrides,
   }) async {
     await refreshExtranetGradesForSync();
     final currentSnapshotGrades = List<ExtranetGrade>.from(
@@ -2489,7 +2515,7 @@ class AppStore extends ChangeNotifier {
       extranetGrades: currentSnapshotGrades,
       gradeBooks: currentGradeBooks,
       customWeights: _preferences.customWeightsByGradeID,
-      manualOverrides: manualOverrides,
+      manualOverrides: manualOverrides ?? _tamSyncManualOverrides,
     );
     final alreadyPresentIds = preflightPlan.alreadySynced
         .map((m) => m.tamGrade.id)

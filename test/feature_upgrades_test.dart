@@ -1388,7 +1388,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.15 (15), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
+    testWidgets('SettingsView renders 3 tabs without Übersicht, omits Standort/Farbschema/Oberfläche on Allgemein, keeps bmsRoundToggle/JSON export/delete/About-onboarding + 1.0.0-beta.16 (16), and DashboardCustomizeSheet holds the single Standort selector', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1484,8 +1484,8 @@ void main() {
       );
       expect(find.text('Über die App'), findsOneWidget);
       expect(find.text('Etwa Time'), findsOneWidget);
-      expect(AppVersion.displayVersion, '1.0.0-beta.15 (15)');
-      expect(find.text('1.0.0-beta.15 (15)'), findsOneWidget);
+      expect(AppVersion.displayVersion, '1.0.0-beta.16 (16)');
+      expect(find.text('1.0.0-beta.16 (16)'), findsOneWidget);
       expect(find.text('Onboarding wiederholen'), findsOneWidget);
       expect(find.text('Alle lokalen Daten löschen'), findsOneWidget);
 
@@ -1795,8 +1795,8 @@ void main() {
       final jsonString = store.buildLocalDataExportJson();
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      expect(AppVersion.versionName, '1.0.0-beta.15');
-      expect(decoded['appVersion'], '1.0.0-beta.15');
+      expect(AppVersion.versionName, '1.0.0-beta.16');
+      expect(decoded['appVersion'], '1.0.0-beta.16');
       expect(decoded['exportedAt'], isA<String>());
 
       final prefsJson = decoded['preferences'] as Map<String, dynamic>;
@@ -4040,6 +4040,99 @@ void main() {
         ExtranetWebViewAutomation.parsePageState({'state': 'needsLogin'}),
         ExtranetWebPageState.needsLogin,
       );
+
+      final iframeProbe = ExtranetWebPageProbe.fromJsResult({
+        'state': 'legacyIframe',
+        'url': 'https://extranet.bbcag.ch/gradebook/show/my',
+        'iframeUrl': 'https://legacy.extranet.bbcag.ch/gradebook/show/my',
+      });
+      expect(iframeProbe.state, ExtranetWebPageState.legacyIframe);
+      expect(
+        iframeProbe.iframeUrl,
+        'https://legacy.extranet.bbcag.ch/gradebook/show/my',
+      );
+
+      final navRes = ExtranetWebFillResult.fromJsResult({
+        'status': 'navigateTo',
+        'nextUrl': 'https://legacy.extranet.bbcag.ch/gradebook/grade/add/162',
+      });
+      expect(navRes.status, ExtranetWebFillStatus.navigateTo);
+      expect(
+        navRes.nextUrl,
+        'https://legacy.extranet.bbcag.ch/gradebook/grade/add/162',
+      );
+    });
+
+    testWidgets('AppStore.setTamSyncManualOverride persists module, weight, grade, comment, date, and semester across TamExtranetSyncSheet rebuilds', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final tamUncertain = ExtranetGrade(
+        id: 'tam-persist-1',
+        moduleName: 'Unbekanntes Fach',
+        institutionName: 'BMS · BMZ',
+        grade: 5.0,
+        weight: null,
+        comment: 'Alte Probe',
+      );
+      final extranetGrades = [
+        ExtranetGrade(
+          id: 'ex-math',
+          moduleID: '555',
+          gradeBookID: 'gb-bms',
+          moduleName: 'Mathematik',
+          institutionName: 'BMS',
+          grade: 4.5,
+          weight: 1.0,
+        ),
+      ];
+      const books = [ExtranetGradeBook(id: 'gb-bms', name: 'BMS')];
+
+      final cache = LocalCacheStore(
+        directory: Directory.systemTemp.createTempSync('bbc_tam_override_persist_'),
+        enablePlatformChannels: false,
+      );
+      final store = _createTestStore(cacheStore: cache);
+      addTearDown(store.dispose);
+
+      await tester.runAsync(() async {
+        await cache.saveExtranetSnapshot(
+          ExtranetDashboardSnapshot(grades: extranetGrades, gradeBooks: books),
+        );
+        await cache.save<List<ExtranetGrade>>(
+          AppCacheKey.tamImportedGrades,
+          [tamUncertain],
+          (l) => l.map((e) => e.toJson()).toList(),
+        );
+        await store.bootstrap();
+      });
+
+      final initialPlan = store.analyzeTamToExtranetGrades();
+      expect(initialPlan.ready, isEmpty);
+      expect(initialPlan.needsManual, hasLength(1));
+
+      final mathTarget = initialPlan.availableTargets.single;
+      store.setTamSyncManualOverride(
+        'tam-persist-1',
+        TamGradeManualOverride(
+          target: mathTarget,
+          weight: 0.5,
+          weightDisplay: '0.5',
+          grade: 5.75,
+          comment: 'Lineare Gleichungen',
+          createdAt: ZurichTime.wallClockToUtc(2026, 11, 25, 12, 0),
+          semester: '3',
+        ),
+      );
+
+      // Rebuild TamExtranetSyncSheet fresh from store and confirm override persisted cleanly
+      await tester.pumpWidget(_wrapWithApp(TamExtranetSyncSheet(store: store)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Noten per WebView eintragen'), findsOneWidget);
+      expect(find.text('5.75'), findsOneWidget);
+      expect(find.textContaining('Mathematik'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 }
